@@ -1,4 +1,4 @@
-from betting import remove_broke_players
+from betting import remove_broke_players, estimated_edge, result_label
 from constants import (MIN_BET, PLAYING, SETTLED, BOT_STANDS_ON,
                        BETTING, DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN,
                        DEALER_TURN, SETTLE, ROUND_OVER)
@@ -19,6 +19,7 @@ class Table:
 
     def __init__(self, players, num_decks=6):
         self.players = players
+        self.seats = list(players)  # every seat that ever sat down, kept for the summary screen
         self.shoe = Shoe(num_decks)
         self.dealer = Dealer()
         self.phase = BETTING
@@ -60,9 +61,10 @@ class Table:
         # bets = {player: amount} for human seats; bots bet the table minimum.
         # Returns the players whose bet was refused (they sit this round out)
         refused = []
+        edge = estimated_edge(self.shoe)     # same shoe state for every seat, before any card is dealt
         for player in self.players:
             amount = MIN_BET if player.is_bot else bets.get(player)
-            if amount is None or not player.place_bet(amount):
+            if amount is None or not player.place_bet(amount, edge):
                 refused.append(player)
         if self.seated():
             # 1 card to each seat, dealer up card, 2nd card to each seat, dealer hole card
@@ -189,6 +191,15 @@ class Table:
                     player.settle_hand(hand, self.dealer.hand)
         self.phase = ROUND_OVER
 
+    def round_results(self):
+        # One row per hand for the results screen: (player, hand, WINS/LOSSES/PUSHES, net $)
+        return [(player, hand, result_label(hand.outcome), hand.net)
+                for player in self.seated() for hand in player.hands]
+
+    def session_stats(self):
+        # Per-seat summary (Player.stats) for every seat, including ones that went broke and left
+        return [player.stats() for player in self.seats]
+
     # 8. End of round + reshuffle check
     def end_round(self):
         # Clears hands, drops broke seats; returns True if the shoe was reshuffled
@@ -211,7 +222,7 @@ class Table:
 
 if __name__ == "__main__":
     from betting import is_valid_bet
-    from constants import MAX_BET
+    from constants import MAX_BET, WINS, LOSSES, PUSHES
     from player import Player
 
     you = Player("You", 100)
@@ -261,13 +272,17 @@ if __name__ == "__main__":
                 print(f"Dealer: {table.dealer}")
 
         print(f"\nDealer final: {table.dealer}")
-        for player in table.seated():
-            for hand in player.hands:
-                print(f"  {player.name}: {hand} -> {hand.outcome}")
+        for player, hand, result, net in table.round_results():
+            print(f"  {player.name}: {hand} -> {result} {net:+}")
 
         if table.end_round():
             print("Cut card reached, shoe reshuffled")
         if you not in table.players:
             print("You're broke and leave the table")
 
-    print(f"\nFinal: {you}  results {you.results}  history {you.bankroll_history}")
+    print("\n===== Session summary =====")
+    for s in table.session_stats():
+        print(f"{s['name']}: {s['hands_played']} hands  W/L/P {s[WINS]}/{s[LOSSES]}/{s[PUSHES]}  "
+              f"net {s['net']:+}  bankroll ${s['bankroll']}")
+        print(f"  bankroll history {s['bankroll_history']}")
+        print(f"  EV history       {[round(ev, 2) for ev in s['ev_history']]}")

@@ -1,4 +1,15 @@
-from constants import MIN_BET, MAX_BET, BLACKJACK_PAYOUT, WINS, LOSSES, PUSHES, BLACKJACK
+from constants import MIN_BET, MAX_BET, BLACKJACK_PAYOUT, BASE_EDGE, WINS, LOSSES, PUSHES, BLACKJACK
+
+
+def estimated_edge(shoe):
+    # Player's estimated edge for the next round as a fraction of the bet (negative = house favored).
+    # TODO BJ-54: replace with the real estimate from the shoe (e.g. true count); for now a flat house edge
+    return BASE_EDGE
+
+
+def result_label(outcome):
+    # A natural blackjack counts as a win in the W/L/P stats
+    return WINS if outcome == BLACKJACK else outcome
 
 
 def is_valid_bet(amount, bankroll):

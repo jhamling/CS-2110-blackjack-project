@@ -9,6 +9,7 @@ class Hand:
         self.is_split = is_split    # split hands can't be a natural blackjack
         self.status = PLAYING
         self.outcome = None         # WINS / LOSSES / PUSHES / BLACKJACK once settled
+        self.net = 0                # $ won (+) or lost (-) on this hand once settled
 
     def add_card(self, card):
         self.cards.append(card)
@@ -57,9 +58,10 @@ class Hand:
         if self.status == PLAYING:
             self.status = STOOD
 
-    def settle(self, outcome=None):
+    def settle(self, outcome=None, net=0):
         self.status = SETTLED
         self.outcome = outcome
+        self.net = net
 
     def __str__(self):
         return ", ".join(str(card) for card in self.cards) + f" ({self.get_value()})"
