@@ -1,10 +1,10 @@
 from betting import remove_broke_players, estimated_edge, result_label
-from constants import (MIN_BET, PLAYING, SETTLED, BOT_STANDS_ON,
+from constants import (MIN_BET, PLAYING, SETTLED, HIT, STAND, SPLIT,
                        BETTING, DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN,
                        DEALER_TURN, SETTLE, ROUND_OVER)
 from counter import Counter
 from dealer import Dealer
-from shoe import Shoe
+from shoe import Shoe, ShoeView
 
 
 class Table:
@@ -22,7 +22,10 @@ class Table:
         self.players = players
         self.seats = list(players)  # every seat that ever sat down, kept for the summary screen
         self.shoe = Shoe(num_decks)
+        self.shoe_view = ShoeView(self.shoe)   # what bots get: cards/decks left, never the cards
         self.counter = Counter()    # one shared Hi-Lo count: bots read it, the UI shows it
+        self.round_number = 0
+        self.decision_log = []      # every bot decision record this session, oldest first (UI draws it)
         self.dealer = Dealer(self.counter)
         self.phase = BETTING
         self.active = None          # player whose turn it is (PLAYER_TURN / BOT_TURN)
@@ -65,12 +68,16 @@ class Table:
 
     # 1. Bets
     def take_bets(self, bets):
-        # bets = {player: amount} for human seats; bots bet the table minimum.
+        # bets = {player: amount} for human seats; each bot chooses its own (Bot.choose_bet).
         # Returns the players whose bet was refused (they sit this round out)
+        self.round_number += 1
         refused = []
         edge = estimated_edge(self.shoe)     # same shoe state for every seat, before any card is dealt
         for player in self.players:
-            amount = MIN_BET if player.is_bot else bets.get(player)
+            if player.is_bot:
+                amount = self._log(player.choose_bet(self.counter, self.shoe_view, MIN_BET))["amount"]
+            else:
+                amount = bets.get(player)
             if amount is None or not player.place_bet(amount, edge):
                 refused.append(player)
         if self.seated():
@@ -164,15 +171,29 @@ class Table:
 
     # 5. Bot turns
     def bot_step(self, bot):
-        # One bot decision per call; returns False once the bot has no hands left to play
+        # Asks the bot for one decision and plays it; returns the decision record,
+        # or None once the bot has no hands left to play.
+        # The bot sees only its own hand, the dealer's up card, the shared count, and the ShoeView
         hand = self.current_hand(bot)
         if hand is None:
-            return False
-        if hand.get_value() < BOT_STANDS_ON:
+            return None
+        record = self._log(bot.choose_action(hand, self.dealer.get_up_card(), self.counter, self.shoe_view))
+        action = record["action"]
+        if action == HIT:
             self.hit(bot, hand)
-        else:
+        elif action == STAND:
             self.stand(hand)
-        return True
+        elif action == SPLIT and self.split(bot, hand):
+            pass
+        else:
+            raise ValueError(f"{bot.name} chose an illegal action: {action!r} on {hand}")
+        return record
+
+    def _log(self, record):
+        # Adds a bot decision record to the session log (tagged with the round) and returns it
+        record["round"] = self.round_number
+        self.decision_log.append(record)
+        return record
 
     # 6. Dealer turn
     def dealer_should_play(self):
@@ -233,10 +254,11 @@ class Table:
 if __name__ == "__main__":
     from betting import is_valid_bet
     from constants import MAX_BET, WINS, LOSSES, PUSHES
+    from bot import Bot
     from player import Player
 
     you = Player("You", 100)
-    table = Table([you, Player("Bot 1", 100, is_bot=True), Player("Bot 2", 100, is_bot=True)])
+    table = Table([you, Bot("Bot 1", 100), Bot("Bot 2", 100)])
 
     while you in table.players:
         print(f"\n===== New round =====  {', '.join(str(p) for p in table.players)}")
@@ -277,8 +299,11 @@ if __name__ == "__main__":
                     print(f"Dealer has blackjack! {table.dealer}")
                 elif table.phase == SETTLE:
                     print("Every hand is settled, dealer doesn't play")
-            elif phase == BOT_TURN and bot is not None and table.active is not bot:
-                print(f"{bot.name}: {' | '.join(str(h) for h in bot.hands)}")
+            elif phase == BOT_TURN and bot is not None:
+                last = table.decision_log[-1]
+                print(f"  {bot.name} {last['action']}s: {last['reason']}")
+                if table.active is not bot:
+                    print(f"{bot.name}: {' | '.join(str(h) for h in bot.hands)}")
             elif phase == DEALER_TURN and table.phase == DEALER_TURN:
                 print(f"Dealer: {table.dealer}")
 

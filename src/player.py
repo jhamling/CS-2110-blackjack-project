@@ -5,11 +5,12 @@ from hand import Hand
 
 class Player:
 
-    def __init__(self, name, bankroll, is_bot=False):
+    is_bot = False      # Bot (bot.py) overrides this; bots make their own decisions
+
+    def __init__(self, name, bankroll):
         if bankroll < 0:
             raise ValueError(f"Bankroll can't be negative, got {bankroll}")
         self.name = name
-        self.is_bot = is_bot
         self.bankroll = bankroll
         self.hands = []                                       # Hand objects for the current round
         self.results = {WINS: 0, LOSSES: 0, PUSHES: 0}        # per hand, blackjacks count as wins
