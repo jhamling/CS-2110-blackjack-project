@@ -43,6 +43,14 @@ BLACKJACK_PAYOUT = 1.5   # 3:2
 # Bots
 BOT_STANDS_ON = 17   # simple bot strategy: hit below 17
 
+# Counting (Hi-Lo): low cards +1, neutral 0, tens and aces -1
+HI_LO_VALUES = {
+    "2": 1, "3": 1, "4": 1, "5": 1, "6": 1,
+    "7": 0, "8": 0, "9": 0,
+    "10": -1, "J": -1, "Q": -1, "K": -1, "A": -1
+}
+MIN_DECKS_LEFT = 0.5   # true count divides by at least this, so it can't divide by zero
+
 # Round phases (Table.phase), in order
 BETTING = "betting"             # waiting on bets (input)
 DEALING = "dealing"             # one card per step

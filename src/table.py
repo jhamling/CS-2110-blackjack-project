@@ -2,6 +2,7 @@ from betting import remove_broke_players
 from constants import (MIN_BET, PLAYING, SETTLED, BOT_STANDS_ON,
                        BETTING, DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN,
                        DEALER_TURN, SETTLE, ROUND_OVER)
+from counter import Counter
 from dealer import Dealer
 from shoe import Shoe
 
@@ -20,7 +21,8 @@ class Table:
     def __init__(self, players, num_decks=6):
         self.players = players
         self.shoe = Shoe(num_decks)
-        self.dealer = Dealer()
+        self.counter = Counter()    # one shared Hi-Lo count: bots read it, the UI shows it
+        self.dealer = Dealer(self.counter)
         self.phase = BETTING
         self.active = None          # player whose turn it is (PLAYER_TURN / BOT_TURN)
         self._deal_order = []       # hands still waiting on a card during DEALING
@@ -30,9 +32,14 @@ class Table:
         # Players in the current round (they placed a bet)
         return [player for player in self.players if player.hands]
 
-    def deal_to(self, hand):
+    def deal_to(self, hand, face_up=True):
+        # The one place cards leave the shoe, for players and dealer alike, so every face-up card
+        # is counted here. The dealer's hole card is dealt face down and counted when it flips
+        # (Dealer.reveal_hole_card)
         card = self.shoe.deal_out()
         hand.add_card(card)
+        if face_up:
+            self.counter.seeCard(card)
         return card
 
     def waiting_for_input(self):
@@ -74,7 +81,9 @@ class Table:
     # 2. Deal, one card per call
     def deal_step(self):
         # Deals the next card in deal order and returns it
-        card = self.deal_to(self._deal_order.pop(0))
+        hand = self._deal_order.pop(0)
+        is_hole_card = hand is self.dealer.hand and len(hand.cards) == 1
+        card = self.deal_to(hand, face_up=not is_hole_card)
         if not self._deal_order:
             self.phase = DEALER_CHECK
         return card
@@ -174,7 +183,7 @@ class Table:
             self.dealer.reveal_hole_card()
             return True
         if self.dealer.should_hit():
-            self.dealer.take_card(self.shoe)
+            self.deal_to(self.dealer.hand)
             return True
         self.phase = SETTLE
         return False
@@ -202,6 +211,7 @@ class Table:
         self.phase = BETTING
         if self.shoe.needs_shuffle():
             self.shoe.shuffle()
+            self.counter.reset()
             return True
         return False
 
@@ -231,7 +241,8 @@ if __name__ == "__main__":
             phase = table.phase
             if phase == PLAYER_TURN:
                 hand = table.current_hand(table.active)
-                print(f"\nYour hand: {hand}   Dealer shows: {table.dealer.get_up_card()}")
+                print(f"\nYour hand: {hand}   Dealer shows: {table.dealer.get_up_card()}   "
+                      f"{table.counter}  true {table.counter.trueCount(table.shoe):+.1f}")
                 action = input("(h)it, (s)tand, s(p)lit: ").strip()
                 if action == "h":
                     print(f"You draw {table.hit(table.active, hand)} -> {hand}")
