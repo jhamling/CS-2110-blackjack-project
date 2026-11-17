@@ -48,6 +48,20 @@ class Shoe:
     def needs_shuffle(self):
         return self.dealt >= self.cut_position
 
+
+class ShoeView:
+    # What a real player can see of the shoe: how much is left (from the discard tray),
+    # never which cards are in it. Bots get this instead of the Shoe itself.
+
+    def __init__(self, shoe):
+        self._shoe = shoe
+
+    def cards_left(self):
+        return self._shoe.cards_left()
+
+    def decks_left(self):
+        return self._shoe.decks_left()
+
 # test
 
 # shoe = Shoe(6)

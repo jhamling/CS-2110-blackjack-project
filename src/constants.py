@@ -42,7 +42,13 @@ BLACKJACK_PAYOUT = 1.5   # 3:2
 BASE_EDGE = -0.005       # player's edge off the top (~0.5% house edge); placeholder until BJ-54
 
 # Bots
-BOT_STANDS_ON = 17   # simple bot strategy: hit below 17
+BOT_STANDS_ON = 17   # Mimic bot: hit below 17 like the dealer
+
+# Decision actions (bot decision records)
+BET = "bet"
+HIT = "hit"
+STAND = "stand"
+SPLIT = "split"
 
 # Counting (Hi-Lo): low cards +1, neutral 0, tens and aces -1
 HI_LO_VALUES = {
