@@ -1,5 +1,5 @@
-from betting import is_valid_bet, get_outcome, payout
-from constants import WINS, LOSSES, PUSHES, BLACKJACK, MIN_BET
+from betting import is_valid_bet, get_outcome, payout, result_label
+from constants import WINS, LOSSES, PUSHES, MIN_BET
 from hand import Hand
 
 
@@ -12,15 +12,21 @@ class Player:
         self.is_bot = is_bot
         self.bankroll = bankroll
         self.hands = []                                       # Hand objects for the current round
-        self.results = {WINS: 0, LOSSES: 0, PUSHES: 0}
+        self.results = {WINS: 0, LOSSES: 0, PUSHES: 0}        # per hand, blackjacks count as wins
+        self.hands_played = 0                                 # settled hands (a split counts as two)
+        self.net = 0                                          # total $ won (+) or lost (-) this session
         self.bankroll_history = [bankroll]                    # starting bankroll, then one entry per round
+        self.ev_history = [0]                                 # running total of bet x edge, one entry per round
+        self.round_ev = 0                                     # bet x edge for the current round
 
-    def place_bet(self, amount):
-        # Takes the bet out of the bankroll and starts a hand for it; False if the bet isn't valid
+    def place_bet(self, amount, edge=0):
+        # Takes the bet out of the bankroll and starts a hand for it; False if the bet isn't valid.
+        # edge = estimated player edge at bet time, used for ev_history
         if not is_valid_bet(amount, self.bankroll):
             return False
         self.bankroll -= amount
         self.hands.append(Hand(bet=amount))
+        self.round_ev += amount * edge
         return True
 
     def split_hand(self, hand):
@@ -35,8 +41,11 @@ class Player:
     def settle_hand(self, hand, dealer_hand):
         # Pays out one hand against the dealer and records the result; returns the outcome
         outcome = get_outcome(hand, dealer_hand)
-        self.record_result(WINS if outcome == BLACKJACK else outcome, payout(hand.bet, outcome))
-        hand.settle(outcome)
+        paid = payout(hand.bet, outcome)
+        self.record_result(result_label(outcome), paid)
+        hand.settle(outcome, paid - hand.bet)
+        self.hands_played += 1
+        self.net += hand.net
         return outcome
 
     def record_result(self, outcome, amount=0):
@@ -47,9 +56,26 @@ class Player:
         self.bankroll += amount
 
     def end_round(self):
-        # Clear hands for the next round; bankroll and stats stay
+        # Clear hands for the next round; bankroll and stats stay.
+        # Seats that sat out still get an entry so every history lines up round by round
         self.bankroll_history.append(self.bankroll)
+        self.ev_history.append(self.ev_history[-1] + self.round_ev)
+        self.round_ev = 0
         self.hands = []
+
+    def stats(self):
+        # Session summary for the results / summary screen
+        return {
+            "name": self.name,
+            "hands_played": self.hands_played,
+            WINS: self.results[WINS],
+            LOSSES: self.results[LOSSES],
+            PUSHES: self.results[PUSHES],
+            "net": self.net,
+            "bankroll": self.bankroll,
+            "bankroll_history": list(self.bankroll_history),
+            "ev_history": list(self.ev_history),
+        }
 
     def is_broke(self):
         # Broke = can't cover the table minimum
