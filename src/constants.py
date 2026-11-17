@@ -42,3 +42,13 @@ BLACKJACK_PAYOUT = 1.5   # 3:2
 
 # Bots
 BOT_STANDS_ON = 17   # simple bot strategy: hit below 17
+
+# Round phases (Table.phase), in order
+BETTING = "betting"             # waiting on bets (input)
+DEALING = "dealing"             # one card per step
+DEALER_CHECK = "dealer_check"   # dealer blackjack check
+PLAYER_TURN = "player_turn"     # waiting on a human's hit/stand/split (input)
+BOT_TURN = "bot_turn"           # one bot decision per step
+DEALER_TURN = "dealer_turn"     # reveal, then one dealer hit per step
+SETTLE = "settle"               # pay out every hand
+ROUND_OVER = "round_over"       # showing results, waiting for end_round (input)
