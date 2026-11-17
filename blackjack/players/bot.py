@@ -1,5 +1,5 @@
-from constants import MIN_BET, MAX_BET, BOT_STANDS_ON, HIT, STAND, SPLIT, BET
-from player import Player
+from blackjack.constants import MIN_BET, MAX_BET, BOT_STANDS_ON, HIT, STAND, SPLIT, BET
+from blackjack.players.player import Player
 
 
 class Bot(Player):
@@ -73,33 +73,3 @@ class Bot(Player):
 
     def __repr__(self):
         return f"{type(self).__name__}({self.name!r}, {self.bankroll!r})"
-
-
-# test
-
-if __name__ == "__main__":
-    from card import Card
-    from counter import Counter
-    from hand import Hand
-    from shoe import Shoe, ShoeView
-
-    bot = Bot("Bot 1", 100)
-    counter = Counter()
-    shoe = ShoeView(Shoe(6))
-    print(bot.choose_bet(counter, shoe, MIN_BET))           # action bet, amount 10, bet_units 1.0
-
-    hand = Hand(bet=10)
-    hand.add_card(Card("10", "Spades"))
-    hand.add_card(Card("6", "Hearts"))
-    print(bot.choose_action(hand, Card("10", "Clubs"), counter, shoe)["reason"])   # 16 is under 17, hit
-    print(bot.chart_key(hand, Card("10", "Clubs")))         # ('hard', 16, 10)
-
-    soft = Hand(bet=10)
-    soft.add_card(Card("A", "Spades"))
-    soft.add_card(Card("7", "Hearts"))
-    print(bot.chart_key(soft, Card("6", "Clubs")))          # ('soft', 18, 6)
-
-    pair = Hand(bet=10)
-    pair.add_card(Card("8", "Spades"))
-    pair.add_card(Card("8", "Hearts"))
-    print(bot.chart_key(pair, Card("A", "Clubs")))          # ('pairs', 8, 11)

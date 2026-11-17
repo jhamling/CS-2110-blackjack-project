@@ -1,4 +1,4 @@
-from constants import PLAYING, STOOD, BUST, BLACKJACK, SETTLED
+from blackjack.constants import PLAYING, STOOD, BUST, BLACKJACK, SETTLED
 
 
 class Hand:
@@ -65,39 +65,3 @@ class Hand:
 
     def __str__(self):
         return ", ".join(str(card) for card in self.cards) + f" ({self.get_value()})"
-
-
-# test
-
-# from card import Card
-#
-# hand = Hand(bet=10)
-# hand.add_card(Card("A", "Spades"))
-# hand.add_card(Card("K", "Hearts"))
-# print(hand)                     # A of Spades, K of Hearts (21)
-# print(hand.is_blackjack())      # True
-# print(hand.status)              # blackjack
-#
-# soft = Hand()
-# soft.add_card(Card("A", "Spades"))
-# soft.add_card(Card("6", "Hearts"))
-# print(soft.get_value(), soft.is_soft())   # 17 True
-# soft.add_card(Card("9", "Clubs"))
-# print(soft.get_value(), soft.is_soft())   # 16 False
-#
-# pair = Hand(bet=25)
-# pair.add_card(Card("8", "Spades"))
-# pair.add_card(Card("8", "Hearts"))
-# print(pair.can_split())         # True
-# second = pair.split()
-# print(pair, "|", second, "|", second.bet)  # 8 of Spades (8) | 8 of Hearts (8) | 25
-#
-# split_bj = Hand(is_split=True)
-# split_bj.add_card(Card("A", "Spades"))
-# split_bj.add_card(Card("K", "Hearts"))
-# print(split_bj.is_blackjack())  # False (split hand)
-#
-# bust = Hand()
-# for rank in ("K", "Q", "5"):
-#     bust.add_card(Card(rank, "Diamonds"))
-# print(bust.is_bust(), bust.status)  # True bust

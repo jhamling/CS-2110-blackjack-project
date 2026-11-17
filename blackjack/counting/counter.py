@@ -1,4 +1,4 @@
-from constants import HI_LO_VALUES, MIN_DECKS_LEFT
+from blackjack.constants import HI_LO_VALUES, MIN_DECKS_LEFT
 
 
 class Counter:
@@ -25,24 +25,3 @@ class Counter:
 
     def __str__(self):
         return f"Running count: {self.running_count:+}"
-
-
-# test
-
-if __name__ == "__main__":
-    from card import Card
-    from shoe import Shoe
-
-    counter = Counter()
-    for rank in ("2", "5", "K", "A", "9", "3"):
-        counter.seeCard(Card(rank, "Spades"))
-    print(counter)                          # Running count: +1  (2, 5, 3 = +3; K, A = -2; 9 = 0)
-
-    shoe = Shoe(6)
-    print(counter.trueCount(shoe))          # 1 / 6 decks = 0.1666...
-    while shoe.cards_left() > 10:
-        shoe.deal_out()
-    print(counter.trueCount(shoe))          # 2.0 (10 cards < half a deck, so divides by 0.5)
-
-    counter.reset()
-    print(counter)                          # Running count: +0

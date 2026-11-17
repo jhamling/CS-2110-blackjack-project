@@ -1,11 +1,61 @@
 # CS-2110-blackjack-project
 
+Blackjack with card-counting bots. Terminal version for now, pygame screens coming.
+
+## Run it
+
+From the repo root (needs Python 3.8+):
+
+```bash
+python main.py
+```
+
+Type a bet, then `h` hit, `s` stand, `p` split. `q` at the bet prompt quits and shows the session summary.
+
+## Run the tests
+
+```bash
+python -m unittest            # all tests
+python -m unittest -v         # with each test's name
+python -m unittest tests.test_cards   # one file
+```
+
+Uses the built-in `unittest`, nothing to install. Add tests in `tests/test_*.py` instead of commented-out
+blocks at the bottom of a file.
+
+## Where things are
+
+```
+main.py                 starts the game
+blackjack/
+  constants.py          every shared number and name (ranks, bet limits, phases, ...)
+  cards/
+    card.py             Card
+    hand.py             Hand: value, soft aces, blackjack/bust, split
+    shoe.py             Shoe (deck penetration, reshuffle) and ShoeView (what bots may see)
+  game/
+    table.py            Table: runs a round one step at a time (table.phase / table.step())
+    dealer.py           Dealer: hole card, hits to 17
+    betting.py          bet limits, win/loss/push, payouts
+  players/
+    player.py           Player: bankroll, hands, stats and history
+    bot.py              Bot base class: choose_bet / choose_action + decision records
+  counting/
+    counter.py          Hi-Lo Counter shared by the table
+  ui/
+    terminal.py         terminal game (the pygame screens go in ui/ too)
+tests/                  unittest tests, one file per area
+```
+
+Imports always start from the package: `from blackjack.cards.card import Card`. Run things from the repo root
+(`python main.py`, `python -m unittest`), not from inside a folder.
+
 # Git Crash Course
 
 Run these in Terminal from inside the project folder.
 
 ```Bash
-cd Documents/CS-2110-blackjack-project
+cd Documents/repos/CS-2110-blackjack-project
 ```
 
 Makes sure you always check to see what branch you are in 
@@ -26,7 +76,7 @@ Makes sure you always check to see what branch you are in
 | `git checkout -b name` | Create a branch and move to it |
 | `git switch main` | Go back to main |
 | `git branch` | To see current branches |
-| `git branch name` | Switch to desired branch |
+| `git switch name` | Switch to desired branch |
 
 
 ## Merge conflicts

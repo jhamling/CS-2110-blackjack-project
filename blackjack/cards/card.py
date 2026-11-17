@@ -1,4 +1,4 @@
-from constants import RANK_VALUES, SUITS
+from blackjack.constants import RANK_VALUES, SUITS
 
 
 class Card:
@@ -31,11 +31,3 @@ class Card:
 
     def __str__(self):
         return f"{self.rank} of {self.suit}"           # K of Spades
-
-# test
-
-# card1 = Card("K", "Spades")
-# card2 = Card("9", "Hearts")
-#
-# print(card1.get_value())
-# print(card1.get_value() > card2.get_value())
