@@ -1,4 +1,4 @@
-from constants import MIN_BET, MAX_BET, BLACKJACK_PAYOUT, BASE_EDGE, WINS, LOSSES, PUSHES, BLACKJACK
+from blackjack.constants import MIN_BET, MAX_BET, BLACKJACK_PAYOUT, BASE_EDGE, WINS, LOSSES, PUSHES, BLACKJACK
 
 
 def estimated_edge(shoe):
@@ -50,20 +50,3 @@ def payout(bet, outcome):
 def remove_broke_players(players):
     # Seats that can't cover the minimum bet leave the table
     return [player for player in players if not player.is_broke()]
-
-# test
-
-# from card import Card
-# from hand import Hand
-#
-# print(is_valid_bet(5, 100))     # False (under min)
-# print(is_valid_bet(50, 40))     # False (more than bankroll)
-# print(is_valid_bet(25, 100))    # True
-#
-# bj = Hand(); bj.add_card(Card("A", "Spades")); bj.add_card(Card("K", "Hearts"))
-# twenty = Hand(); twenty.add_card(Card("K", "Clubs")); twenty.add_card(Card("Q", "Clubs"))
-# print(get_outcome(bj, twenty))  # blackjack
-# print(payout(10, BLACKJACK))    # 25.0
-# print(payout(10, WINS))         # 20
-# print(payout(10, PUSHES))       # 10
-# print(payout(10, LOSSES))       # 0

@@ -1,6 +1,6 @@
-from betting import is_valid_bet, get_outcome, payout, result_label
-from constants import WINS, LOSSES, PUSHES, MIN_BET
-from hand import Hand
+from blackjack.game.betting import is_valid_bet, get_outcome, payout, result_label
+from blackjack.constants import WINS, LOSSES, PUSHES, MIN_BET
+from blackjack.cards.hand import Hand
 
 
 class Player:
@@ -87,18 +87,3 @@ class Player:
 
     def __str__(self):
         return f"{self.name}: ${self.bankroll}"
-
-# test
-
-# p = Player("Alice", 100)
-# print(p.place_bet(150))         # False (more than bankroll)
-# print(p.place_bet(25))          # True
-# print(p.bankroll)               # 75
-# print(p.hands[0].bet)           # 25
-# p.record_result(WINS, 50)       # bet 25 back + 25 winnings
-# p.end_round()
-# print(p.bankroll)               # 125
-# print(p.results)                # {'wins': 1, 'losses': 0, 'pushes': 0}
-# print(p.bankroll_history)       # [100, 125]
-# print(p.hands)                  # []
-# print(p.is_broke())             # False
