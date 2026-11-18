@@ -58,6 +58,10 @@ HI_LO_VALUES = {
 }
 MIN_DECKS_LEFT = 0.5   # true count divides by at least this, so it can't divide by zero
 
+# Hi-Lo bet ramp: 1 unit (min bet) at true count <= RAMP_START_TC, otherwise floor(TC) units, max RAMP_MAX_UNITS
+RAMP_START_TC = 1
+RAMP_MAX_UNITS = 8
+
 # Round phases (Table.phase), in order
 BETTING = "betting"             # waiting on bets (input)
 DEALING = "dealing"             # one card per step
