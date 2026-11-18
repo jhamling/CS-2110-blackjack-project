@@ -1,0 +1,81 @@
+from blackjack.constants import HIT, STAND, SPLIT
+
+# Simplified basic strategy (project board, "Simplified basic strategy chart"; no double down).
+# Each chart is a dict keyed by (total, dealer up value). Dealer Ace = 11.
+#   HARD[(16, 10)] -> HIT        SOFT[(18, 9)] -> HIT        PAIRS[(8, 10)] -> True (split)
+# Shared by every chart-playing bot (Basic Strategy, Hi-Lo): import lookup, don't copy the charts.
+
+UP_VALUES = range(2, 12)        # dealer up card: 2-10, Ace = 11
+
+
+def _hard(total, up):
+    if total >= 17:
+        return STAND
+    if total >= 13:
+        return STAND if up <= 6 else HIT        # 13-16: stand vs 2-6, hit vs 7-A
+    if total == 12:
+        return STAND if 4 <= up <= 6 else HIT   # 12: stand vs 4-6
+    return HIT                                  # 11 or less
+
+
+def _soft(total, up):
+    if total >= 19:
+        return STAND
+    if total == 18:
+        return STAND if up <= 8 else HIT        # soft 18: stand vs 2-8, hit vs 9, 10, A
+    return HIT                                  # soft 17 or less
+
+
+def _split(pair_value, up):
+    # pair_value = value of one card of the pair (A = 11)
+    if pair_value in (11, 8):
+        return True                             # A,A and 8,8: always split
+    if pair_value in (10, 5):
+        return False                            # 10,10 and 5,5: never (5,5 plays as hard 10)
+    if pair_value in (2, 3, 7):
+        return up <= 7                          # split vs 2-7
+    if pair_value == 6:
+        return up <= 6                          # split vs 2-6
+    if pair_value == 9:
+        return up <= 6 or up in (8, 9)          # split vs 2-6 and 8-9, stand vs 7, 10, A
+    if pair_value == 4:
+        return up in (5, 6)                     # split vs 5-6, otherwise hit
+    return False
+
+
+HARD = {(total, up): _hard(total, up) for total in range(4, 22) for up in UP_VALUES}
+SOFT = {(total, up): _soft(total, up) for total in range(12, 22) for up in UP_VALUES}
+PAIRS = {(value, up): _split(value, up) for value in range(2, 12) for up in UP_VALUES}
+CHARTS = {"pairs": PAIRS, "soft": SOFT, "hard": HARD}
+
+
+def chart_key(hand, dealer_up_card, can_split):
+    # The first key to look up: pairs (only if the split is allowed), then soft, then hard.
+    # e.g. ("hard", 16, 10), ("soft", 18, 6), ("pairs", 8, 11)
+    up = dealer_up_card.get_value()
+    if can_split:
+        return ("pairs", hand.cards[0].get_value(), up)
+    return ("soft" if hand.is_soft() else "hard", hand.get_value(), up)
+
+
+def lookup(hand, dealer_up_card, can_split):
+    # Returns (action, key, tables_checked).
+    # A pair the chart doesn't split falls through to its soft / hard total (5,5 -> hard 10)
+    key = chart_key(hand, dealer_up_card, can_split)
+    checked = [key[0]]
+    if key[0] == "pairs":
+        if PAIRS[key[1:]]:
+            return SPLIT, key, checked
+        key = chart_key(hand, dealer_up_card, can_split=False)
+        checked.append(key[0])
+    table, total, up = key
+    return CHARTS[table][(total, up)], key, checked
+
+
+def describe(key):
+    # Short label for the log, e.g. "hard 16 vs 10", "soft 18 vs A", "pair of 8s vs 6"
+    table, total, up = key
+    up_label = "A" if up == 11 else str(up)
+    if table == "pairs":
+        return f"pair of {'A' if total == 11 else total}s vs {up_label}"
+    return f"{table} {total} vs {up_label}"

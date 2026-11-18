@@ -8,6 +8,7 @@ from blackjack.constants import (BET, BETTING, BOT_TURN, DEALER_CHECK, DEALER_TU
                                  ROUND_OVER, SETTLE, SETTLED, SPLIT, STAND, WINS)
 from blackjack.counting.counter import Counter
 from blackjack.game.table import Table
+from blackjack.players.basic_strategy_bot import BasicStrategyBot
 from blackjack.players.mimic_bot import MimicBot
 from blackjack.players.player import Player
 
@@ -43,6 +44,34 @@ class TestCounter(unittest.TestCase):
         self.assertEqual(counter.running_count, 0)
 
 
+class TestMidRoundReshuffle(unittest.TestCase):
+    # A shoe that runs out mid-round shuffles the discards back in, keeping table cards out
+
+    def test_keep_out(self):
+        shoe = Shoe(1)
+        kept = [Card("A", "Spades"), Card("K", "Hearts")]
+        shoe.shuffle(keep_out=kept)
+        self.assertEqual(shoe.cards_left(), 50)
+        self.assertFalse(any((c.rank, c.suit) in {("A", "Spades"), ("K", "Hearts")} for c in shoe.cards))
+
+    def test_empty_shoe_mid_round(self):
+        you = Player("You", 500)
+        table = Table([you], num_decks=1)
+        table.take_bets({you: 10})
+        table.deal()
+        while table.shoe.cards_left():                  # drain the shoe before the player acts
+            table.shoe.deal_out()
+        hand = you.hands[0]
+        card = table.hit(you, hand)                     # used to crash: deal_out() returned None
+        self.assertIsNotNone(card)
+        on_table = len(hand.cards) + len(table.dealer.hand.cards)
+        self.assertEqual(table.shoe.cards_left(), 52 - on_table)
+        # count = every face-up card on the table (hole card still hidden)
+        hole = table.dealer.hand.cards[1]
+        expected = sum(HI_LO_VALUES[c.rank] for c in hand.cards + table.dealer.hand.cards) - HI_LO_VALUES[hole.rank]
+        self.assertEqual(table.counter.running_count, expected)
+
+
 class TestRoundFlow(unittest.TestCase):
     # Plays a lot of random rounds and checks the rules hold after every single step
 
@@ -51,7 +80,7 @@ class TestRoundFlow(unittest.TestCase):
         for _ in range(games):
             you = Player("You", 500)
             spy = SpyBot("Spy", 300)
-            table = spy.table = Table([you, MimicBot("Mimic", 300), spy], num_decks=random.choice([1, 2, 6, 8]))
+            table = spy.table = Table([you, MimicBot("Mimic", 300), BasicStrategyBot("Basic", 300), spy], num_decks=random.choice([1, 2, 6, 8]))
             for _ in range(rounds):
                 if you not in table.players:
                     break

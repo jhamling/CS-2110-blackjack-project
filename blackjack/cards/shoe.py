@@ -21,12 +21,16 @@ class Shoe:
         self.dealt = 0
         self.shuffle()
 
-    def shuffle(self):
-        # Rebuild the full shoe so dealt cards come back in
+    def shuffle(self, keep_out=()):
+        # Rebuild the full shoe so dealt cards come back in.
+        # keep_out = cards still on the table (mid-round reshuffle); they stay out of the new shoe
         self.cards = [Card(rank, suit)
                       for _ in range(self.num_decks)
                       for suit in SUITS
                       for rank in RANK_VALUES]
+        for card in keep_out:
+            match = next(c for c in self.cards if c.rank == card.rank and c.suit == card.suit)
+            self.cards.remove(match)
         random.shuffle(self.cards)
         low, high = penetration_range(self.num_decks)
         self.cut_position = int(len(self.cards) * random.uniform(low, high))

@@ -1,4 +1,5 @@
 from blackjack.constants import MIN_BET, MAX_BET, BET
+from blackjack.players import strategy_chart
 from blackjack.players.player import Player
 
 
@@ -37,20 +38,16 @@ class Bot(Player):
         return hand.can_split() and hand.bet <= self.bankroll
 
     def chart_key(self, hand, dealer_up_card):
-        # Which strategy table to check and the key to look up, e.g. ("hard", 16, 10).
-        # Pairs (if splittable) first, then soft totals, then hard. Aces count as 11 (pairs, up card)
-        up = dealer_up_card.get_value()
-        if self.can_split(hand):
-            return ("pairs", hand.cards[0].get_value(), up)
-        if hand.is_soft():
-            return ("soft", hand.get_value(), up)
-        return ("hard", hand.get_value(), up)
+        # Which strategy table to check first and the key to look up, e.g. ("hard", 16, 10).
+        # Pairs (if this bot can split them) first, then soft totals, then hard. Aces count as 11
+        return strategy_chart.chart_key(hand, dealer_up_card, self.can_split(hand))
 
     def clamp_bet(self, amount, min_bet=MIN_BET):
         # Keeps a wanted bet inside the table limits and the bankroll
         return max(min_bet, min(amount, MAX_BET, self.bankroll))
 
-    def make_record(self, action, reason, chart_key=None, true_count=None, amount=None, bet_units=None):
+    def make_record(self, action, reason, chart_key=None, tables_checked=None, true_count=None,
+                    amount=None, bet_units=None):
         # One decision for the log. The UI only draws these (BJ-31, BJ-56)
         return {
             "bot": self.name,
@@ -58,7 +55,8 @@ class Bot(Player):
             "action": action,                                   # BET / HIT / STAND / SPLIT
             "reason": reason,                                   # short sentence for the log
             "chart_key": chart_key,                             # e.g. ("hard", 16, 10); None if no chart
-            "table": chart_key[0] if chart_key else None,       # "pairs" / "soft" / "hard"
+            "table": chart_key[0] if chart_key else None,       # table the action came from
+            "tables_checked": tables_checked or ([chart_key[0]] if chart_key else []),  # e.g. ["pairs", "hard"]
             "true_count": true_count,
             "amount": amount,                                   # bet size (BET records only)
             "bet_units": bet_units,                             # bet / table minimum

@@ -5,8 +5,11 @@ from blackjack.cards.shoe import Shoe, ShoeView
 from blackjack.constants import BET, BLACKJACK, HIT, LOSSES, PUSHES, STAND, WINS
 from blackjack.counting.counter import Counter
 from blackjack.game.betting import get_outcome, is_valid_bet, payout
+from blackjack.constants import SPLIT
+from blackjack.players.basic_strategy_bot import BasicStrategyBot
 from blackjack.players.bot import Bot
 from blackjack.players.mimic_bot import MimicBot
+from blackjack.players.strategy_chart import HARD, PAIRS, SOFT
 from blackjack.players.player import Player
 from tests.test_cards import make_hand
 
@@ -113,6 +116,63 @@ class TestMimicBot(unittest.TestCase):
         record = self.action("10", "6")
         self.assertIsNone(record["chart_key"])
         self.assertEqual(record["reason"], "16 is under 17, hit like the dealer")
+
+
+class TestBasicStrategyBot(unittest.TestCase):
+    # BJ-18: always bets the minimum, chart lookup checks pairs -> soft -> hard,
+    # splits only when the hand can split and the bankroll covers it
+
+    def setUp(self):
+        self.bot = BasicStrategyBot("Basic", 1000)
+        self.counter = Counter()
+        self.shoe = ShoeView(Shoe(6))
+
+    def action(self, *ranks, up="10", bot=None):
+        bot = bot or self.bot
+        return bot.choose_action(make_hand(*ranks, bet=10), Card(up, "Clubs"), self.counter, self.shoe)
+
+    def test_always_bets_minimum(self):
+        self.counter.running_count = 30
+        record = self.bot.choose_bet(self.counter, self.shoe, 10)
+        self.assertEqual((record["amount"], record["strategy"]), (10, "Basic"))
+
+    def test_charts_are_dicts_keyed_by_total_and_up(self):
+        self.assertEqual(HARD[(16, 10)], HIT)
+        self.assertEqual(SOFT[(18, 6)], STAND)
+        self.assertTrue(PAIRS[(8, 11)])
+        for chart in (HARD, SOFT, PAIRS):
+            self.assertEqual({up for _, up in chart}, set(range(2, 12)))    # every up card, Ace = 11
+
+    def test_chart_spot_checks(self):
+        # From BJ-36: 16 vs 10 hit, 12 vs 4 stand, soft 18 vs 9 hit, A,A split, 10,10 stand, 9,9 vs 7 stand
+        cases = [(("10", "6"), "10", HIT), (("10", "2"), "4", STAND), (("A", "7"), "9", HIT),
+                 (("A", "A"), "10", SPLIT), (("10", "10"), "6", STAND), (("9", "9"), "7", STAND),
+                 (("10", "3"), "6", STAND), (("10", "3"), "7", HIT), (("A", "7"), "8", STAND),
+                 (("8", "8"), "A", SPLIT), (("9", "9"), "8", SPLIT), (("4", "4"), "5", SPLIT),
+                 (("4", "4"), "4", HIT), (("6", "6"), "7", HIT), (("2", "2"), "7", SPLIT)]
+        for ranks, up, expected in cases:
+            self.assertEqual(self.action(*ranks, up=up)["action"], expected, (ranks, up))
+
+    def test_lookup_order_and_record(self):
+        record = self.action("8", "8", up="6")
+        self.assertEqual((record["chart_key"], record["tables_checked"]), (("pairs", 8, 6), ["pairs"]))
+        record = self.action("10", "10", up="6")              # pair the chart doesn't split -> hard
+        self.assertEqual((record["chart_key"], record["tables_checked"]), (("hard", 20, 6), ["pairs", "hard"]))
+        record = self.action("A", "7", up="9")
+        self.assertEqual((record["chart_key"], record["tables_checked"]), (("soft", 18, 9), ["soft"]))
+        self.assertEqual(record["reason"], "soft 18 vs 9 -> hit")
+
+    def test_five_five_plays_as_hard_ten(self):
+        record = self.action("5", "5", up="6")
+        self.assertEqual((record["action"], record["chart_key"]), (HIT, ("hard", 10, 6)))
+
+    def test_no_split_without_bankroll(self):
+        broke = BasicStrategyBot("Broke", 5)                  # can't cover a second $10 bet
+        record = self.action("8", "8", up="6", bot=broke)
+        self.assertEqual((record["action"], record["chart_key"]), (STAND, ("hard", 16, 6)))
+        self.assertIn("can't afford to split", record["reason"])
+        record = self.action("A", "A", up="6", bot=broke)     # A,A unsplit = soft 12
+        self.assertEqual((record["action"], record["chart_key"]), (HIT, ("soft", 12, 6)))
 
 
 if __name__ == "__main__":
