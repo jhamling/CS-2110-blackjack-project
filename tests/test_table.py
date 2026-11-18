@@ -9,6 +9,7 @@ from blackjack.constants import (BET, BETTING, BOT_TURN, DEALER_CHECK, DEALER_TU
 from blackjack.counting.counter import Counter
 from blackjack.game.table import Table
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
+from blackjack.players.hilo_bot import HiLoBot
 from blackjack.players.mimic_bot import MimicBot
 from blackjack.players.player import Player
 
@@ -80,7 +81,7 @@ class TestRoundFlow(unittest.TestCase):
         for _ in range(games):
             you = Player("You", 500)
             spy = SpyBot("Spy", 300)
-            table = spy.table = Table([you, MimicBot("Mimic", 300), BasicStrategyBot("Basic", 300), spy], num_decks=random.choice([1, 2, 6, 8]))
+            table = spy.table = Table([you, MimicBot("Mimic", 300), BasicStrategyBot("Basic", 300), HiLoBot("Hi-Lo", 300), spy], num_decks=random.choice([1, 2, 6, 8]))
             for _ in range(rounds):
                 if you not in table.players:
                     break

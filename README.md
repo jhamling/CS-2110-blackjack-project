@@ -43,6 +43,7 @@ blackjack/
     mimic_bot.py        MimicBot: min bet, hits below 17 like the dealer, never splits
     strategy_chart.py   basic strategy charts (hard / soft / pairs dicts) + lookup()
     basic_strategy_bot.py  BasicStrategyBot: min bet, plays the chart
+    hilo_bot.py         HiLoBot: same chart, bets 1-8 units from the true count
   counting/
     counter.py          Hi-Lo Counter shared by the table
   ui/

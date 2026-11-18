@@ -8,6 +8,7 @@ from blackjack.game.betting import get_outcome, is_valid_bet, payout
 from blackjack.constants import SPLIT
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
 from blackjack.players.bot import Bot
+from blackjack.players.hilo_bot import HiLoBot, ramp_units
 from blackjack.players.mimic_bot import MimicBot
 from blackjack.players.strategy_chart import HARD, PAIRS, SOFT
 from blackjack.players.player import Player
@@ -173,6 +174,57 @@ class TestBasicStrategyBot(unittest.TestCase):
         self.assertIn("can't afford to split", record["reason"])
         record = self.action("A", "A", up="6", bot=broke)     # A,A unsplit = soft 12
         self.assertEqual((record["action"], record["chart_key"]), (HIT, ("soft", 12, 6)))
+
+
+class FakeShoe:
+    # Only what a bot can see: decks left. Lets a test pick an exact true count
+    def __init__(self, decks_left):
+        self._decks = decks_left
+
+    def decks_left(self):
+        return self._decks
+
+
+class TestHiLoBot(unittest.TestCase):
+    # BJ-19: same chart as Basic Strategy, bets with the ramp, reason shows the count
+
+    def bet(self, running_count, decks_left=1.0, bankroll=1000):
+        counter = Counter()
+        counter.running_count = running_count
+        return HiLoBot("Hi-Lo", bankroll).choose_bet(counter, FakeShoe(decks_left), 10)
+
+    def test_ramp_units(self):
+        # From BJ-36: TC 0 -> 1 unit, TC 3.7 -> 3 units, TC 12 -> 8 units
+        for tc, units in ((-4, 1), (0, 1), (1, 1), (1.9, 1), (2, 2), (3.7, 3), (8, 8), (12, 8)):
+            self.assertEqual(ramp_units(tc), units, tc)
+
+    def test_bets_follow_the_ramp(self):
+        self.assertEqual(self.bet(0)["amount"], 10)
+        self.assertEqual(self.bet(-6)["amount"], 10)
+        self.assertEqual(self.bet(9, decks_left=3.0)["amount"], 30)     # RC +9 / 3 decks = TC +3 -> 3 units
+        record = self.bet(12)
+        self.assertEqual((record["amount"], record["bet_units"]), (80, 8))
+
+    def test_never_over_bankroll(self):
+        record = self.bet(6, bankroll=35)                               # wants 6 units = $60
+        self.assertEqual((record["amount"], record["bet_units"]), (30, 3))
+        self.assertIn("bankroll only covers 3", record["reason"])
+
+    def test_reason_shows_count(self):
+        record = self.bet(9.3, decks_left=3.0)                          # TC +3.1
+        self.assertEqual(record["reason"], "TC +3.1 -> bet $30")
+        self.assertAlmostEqual(record["true_count"], 3.1)
+        self.assertEqual(record["strategy"], "Hi-Lo")
+
+    def test_plays_same_chart_as_basic(self):
+        self.assertIs(HiLoBot.choose_action, BasicStrategyBot.choose_action)   # reused, not copied
+        counter, shoe = Counter(), ShoeView(Shoe(6))
+        hilo, basic = HiLoBot("Hi-Lo", 1000), BasicStrategyBot("Basic", 1000)
+        for ranks in (("10", "6"), ("A", "7"), ("8", "8"), ("10", "10"), ("5", "5"), ("10", "2")):
+            for up in ("2", "4", "7", "9", "10", "A"):
+                a = hilo.choose_action(make_hand(*ranks, bet=10), Card(up, "Clubs"), counter, shoe)
+                b = basic.choose_action(make_hand(*ranks, bet=10), Card(up, "Clubs"), counter, shoe)
+                self.assertEqual((a["action"], a["chart_key"]), (b["action"], b["chart_key"]), (ranks, up))
 
 
 if __name__ == "__main__":
