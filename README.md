@@ -12,6 +12,36 @@ python main.py
 
 Type a bet, then `h` hit, `s` stand, `p` split. `q` at the bet prompt quits and shows the session summary.
 
+## Simulate the bots
+
+Bots-only rounds, no drawing, to measure each bot's edge:
+
+```bash
+python simulate.py                              # 100,000 rounds per bot, 6 decks, seed 1
+python simulate.py --rounds 500000 --seed 7     # longer run, different shoes
+python simulate.py --bots basic hilo --decks 1  # pick bots (mimic, basic, hilo) and decks (1-8)
+```
+
+Each bot plays alone with unlimited bankroll on a shoe seeded the same way. Edge is net ÷ money
+wagered, shown with a 95% confidence range; if two bots' ranges overlap, run more rounds.
+
+### Results so far (Nov 18, seed 1, no double down)
+
+| Rounds per bot | Decks | Mimic | Basic | Hi-Lo |
+| --- | --- | --- | --- | --- |
+| 5,000 | 1 | not run | −4.05% ± 2.73% | −4.75% ± 3.86% |
+| 20,000 | 6 | −5.84% ± 1.36% | −1.89% ± 1.37% | −2.01% ± 1.71% |
+| 100,000 | 6 | −5.56% ± 0.61% | −1.50% ± 0.61% | −1.16% ± 0.76% |
+
+Edge is % of money wagered. Short runs swing a lot: the ranges shrink as rounds go up, and only
+the 100,000-round run separates Mimic (about −5.5%) from the chart bots (about −1.5%).
+
+Hi-Lo isn't clearly ahead of Basic yet. The two play identical hands (same chart, same seed), so
+the gap comes only from bet size, and their ranges still overlap at 100,000 rounds. Measured by
+true count, the game only favors the player at TC +2 and up (about 15% of rounds); everything
+below that loses about 2% of each 1-unit bet. Ideas to try later: double down (BJ-44), a steeper
+bet ramp, sitting out negative counts, and play deviations (BJ-45).
+
 ## Run the tests
 
 ```bash
@@ -27,6 +57,7 @@ blocks at the bottom of a file.
 
 ```
 main.py                 starts the game
+simulate.py             bots-only simulation: each bot's edge over many rounds
 blackjack/
   constants.py          every shared number and name (ranks, bet limits, phases, ...)
   cards/
@@ -37,6 +68,7 @@ blackjack/
     table.py            Table: runs a round one step at a time (table.phase / table.step())
     dealer.py           Dealer: hole card, hits to 17
     betting.py          bet limits, win/loss/push, payouts
+    simulation.py       simulate(): runs bot-only rounds and measures the edge
   players/
     player.py           Player: bankroll, hands, stats and history
     bot.py              Bot base class: choose_bet / choose_action + decision records
