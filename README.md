@@ -4,13 +4,16 @@ Blackjack with card-counting bots. Terminal version for now, pygame screens comi
 
 ## Run it
 
-From the repo root (needs Python 3.8+):
+From the repo root (needs Python 3.8+ and pygame):
 
 ```bash
-python main.py
+pip install pygame
+python main.py              # pygame, opens fullscreen: F11 for a resizable window, Esc to quit
+python main.py --terminal   # terminal version
 ```
 
-First pick the bots to seat (`mimic`, `basic`, `hilo`, any 0–3, or `all`) and the number of decks
+The pygame window is just the table so far; the screens come next (BJ-22 onward). The full game
+runs in the terminal version: first pick the bots to seat (`mimic`, `basic`, `hilo`, any 0–3, or `all`) and the number of decks
 (1–8). Everyone starts with $1,000. Then type a bet, then `h` hit, `s` stand, `d` double down, `p` split. `q` at the bet prompt quits and shows the session summary.
 
 ## Simulate the bots
@@ -157,7 +160,7 @@ blocks at the bottom of a file.
 ## Where things are
 
 ```
-main.py                 starts the game
+main.py                 starts the game (pygame window; --terminal for the terminal version)
 simulate.py             bots-only simulation: each bot's edge over many rounds
 blackjack/
   constants.py          every shared number and name (ranks, bet limits, phases, ...)
@@ -182,7 +185,10 @@ blackjack/
   counting/
     counter.py          Hi-Lo Counter shared by the table
   ui/
-    terminal.py         terminal game (the pygame screens go in ui/ too)
+    terminal.py         terminal game
+    app.py              App: resizable window + main loop (events -> update -> draw -> present -> tick);
+                        screens draw on a fixed 1280x720 canvas that's scaled to fit the window
+    settings.py         canvas size, min window size, title, FPS, colors, fonts
 tests/                  unittest tests, one file per area
 ```
 

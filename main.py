@@ -1,7 +1,13 @@
-# Start the game: python main.py  (run from the repo root)
-# Terminal version for now; the pygame screens will start from here later (blackjack/ui/)
+# Start the game (run from the repo root):
+#   python main.py              pygame window
+#   python main.py --terminal   terminal version
 
-from blackjack.ui.terminal import play
+import sys
 
 if __name__ == "__main__":
-    play()
+    if "--terminal" in sys.argv[1:]:
+        from blackjack.ui.terminal import play
+        play()
+    else:
+        from blackjack.ui.app import run
+        run()
