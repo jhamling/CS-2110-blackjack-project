@@ -10,7 +10,8 @@ From the repo root (needs Python 3.8+):
 python main.py
 ```
 
-Type a bet, then `h` hit, `s` stand, `d` double down, `p` split. `q` at the bet prompt quits and shows the session summary.
+First pick the bots to seat (`mimic`, `basic`, `hilo`, any 0–3, or `all`) and the number of decks
+(1–8). Everyone starts with $1,000. Then type a bet, then `h` hit, `s` stand, `d` double down, `p` split. `q` at the bet prompt quits and shows the session summary.
 
 ## Simulate the bots
 
@@ -169,6 +170,7 @@ blackjack/
     dealer.py           Dealer: hole card, hits to 17
     betting.py          bet limits, win/loss/push, payouts
     simulation.py       simulate(): runs bot-only rounds and measures the edge
+    seating.py          create_table(): seats the player + 0-3 chosen bots (setup screen calls this)
   players/
     player.py           Player: bankroll, hands, stats and history
     bot.py              Bot base class: choose_bet / choose_action + decision records
@@ -176,6 +178,7 @@ blackjack/
     strategy_chart.py   basic strategy charts (hard / soft / pairs dicts) + lookup()
     basic_strategy_bot.py  BasicStrategyBot: min bet, plays the chart
     hilo_bot.py         HiLoBot: same chart, bets 1-8 units from the true count
+    roster.py           BOTS: every bot type by key (mimic, basic, hilo)
   counting/
     counter.py          Hi-Lo Counter shared by the table
   ui/

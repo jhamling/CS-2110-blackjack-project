@@ -38,6 +38,8 @@ DEALER_STANDS_ON = 17   # dealer hits on 16 or less
 # Betting
 MIN_BET = 10
 MAX_BET = 500
+STARTING_BANKROLL = 1000    # every seat starts with this (table rules)
+MAX_BOTS = 3                # bots that can sit next to the player
 BLACKJACK_PAYOUT = 1.5   # 3:2
 BASE_EDGE = -0.005       # player's edge off the top (~0.5% house edge); placeholder until BJ-54
 
