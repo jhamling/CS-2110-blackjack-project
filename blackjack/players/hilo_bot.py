@@ -2,6 +2,7 @@ import math
 
 from blackjack.constants import BET, MIN_BET, MAX_BET, RAMP_START_TC, RAMP_MAX_UNITS
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
+from blackjack.players.strategy_chart import HI_LO_DEVIATIONS, describe
 
 
 def ramp_units(true_count):
@@ -13,12 +14,26 @@ def ramp_units(true_count):
 
 
 class HiLoBot(BasicStrategyBot):
-    # Card counter: plays the same chart as BasicStrategyBot (inherits choose_action, so it reuses
-    # strategy_chart.lookup) and only differs in how much it bets. Counting helps through bet size.
-    #   - true count from the table's shared Hi-Lo counter
+    # Card counter: plays the same chart as BasicStrategyBot (reuses its choose_action and
+    # strategy_chart.lookup), with two counting changes:
     #   - bet = ramp_units(TC) x table minimum, never over the bankroll (or the table max)
+    #   - play deviations (HI_LO_DEVIATIONS): at certain true counts it overrides the chart
 
     strategy = "Hi-Lo"
+
+    def choose_action(self, hand, dealer_up_card, counter, shoe):
+        record = super().choose_action(hand, dealer_up_card, counter, shoe)    # the chart play
+        deviation = HI_LO_DEVIATIONS.get(record["chart_key"])
+        if deviation is None:
+            return record
+        index, play = deviation
+        true_count = record["true_count"]
+        if true_count >= index and record["action"] != play:
+            record["reason"] = (f"{describe(record['chart_key'])}: chart says {record['action']}, "
+                                f"TC {true_count:+.1f} >= {index:+d} -> {play} (deviation)")
+            record["action"] = play
+            record["deviation"] = True
+        return record
 
     def choose_bet(self, counter, shoe, min_bet=MIN_BET):
         true_count = counter.trueCount(shoe)

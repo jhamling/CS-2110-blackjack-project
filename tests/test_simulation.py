@@ -1,6 +1,8 @@
 import unittest
+from unittest.mock import patch
 
 from blackjack.constants import LOSSES, MIN_BET, PUSHES, WINS
+from blackjack.players.strategy_chart import HI_LO_DEVIATIONS
 from blackjack.game.simulation import BOTS, simulate
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
 from blackjack.players.hilo_bot import HiLoBot
@@ -26,9 +28,12 @@ class TestSimulation(unittest.TestCase):
     def test_mimic_flat_bets(self):
         self.assertEqual(simulate(MimicBot, 300, seed=1)["avg_bet"], MIN_BET)
 
-    def test_hilo_sees_same_hands_as_basic(self):
-        # Same chart + same seed = identical cards and results; only the bet sizes differ
-        basic, hilo = simulate(BasicStrategyBot, 2000, seed=9), simulate(HiLoBot, 2000, seed=9)
+    def test_hilo_without_deviations_sees_same_hands_as_basic(self):
+        # Same chart + same seed = identical cards and results; only the bet sizes differ.
+        # Deviations (BJ-45) change some plays, so they're switched off for this check
+        basic = simulate(BasicStrategyBot, 2000, seed=9)
+        with patch.dict(HI_LO_DEVIATIONS, clear=True):
+            hilo = simulate(HiLoBot, 2000, seed=9)
         for key in ("hands", WINS, LOSSES, PUSHES):
             self.assertEqual(basic[key], hilo[key], key)
         self.assertGreater(hilo["avg_bet"], basic["avg_bet"])

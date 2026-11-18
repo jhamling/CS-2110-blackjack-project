@@ -54,6 +54,15 @@ SOFT = {(total, up): _soft(total, up) for total in range(12, 22) for up in UP_VA
 PAIRS = {(value, up): _split(value, up) for value in range(2, 12) for up in UP_VALUES}
 CHARTS = {"pairs": PAIRS, "soft": SOFT, "hard": HARD}
 
+# Hi-Lo play deviations (BJ-45): chart key -> (true count index, play at or above that index).
+# Only the Hi-Lo bot uses these; below the index it plays the chart like Basic Strategy
+HI_LO_DEVIATIONS = {
+    ("hard", 16, 10): (0, STAND),       # 16 vs 10: stand at TC >= 0
+    ("hard", 15, 10): (4, STAND),       # 15 vs 10: stand at TC >= +4
+    ("hard", 12, 3): (2, STAND),        # 12 vs 3:  stand at TC >= +2
+    ("hard", 12, 2): (3, STAND),        # 12 vs 2:  stand at TC >= +3
+}
+
 
 def chart_key(hand, dealer_up_card, can_split):
     # The first key to look up: pairs (only if the split is allowed), then soft, then hard.

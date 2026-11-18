@@ -238,14 +238,53 @@ class TestHiLoBot(unittest.TestCase):
         self.assertEqual(record["strategy"], "Hi-Lo")
 
     def test_plays_same_chart_as_basic(self):
-        self.assertIs(HiLoBot.choose_action, BasicStrategyBot.choose_action)   # reused, not copied
-        counter, shoe = Counter(), ShoeView(Shoe(6))
+        # Below every deviation index (TC -1), Hi-Lo plays exactly the Basic Strategy chart
+        counter, shoe = Counter(), FakeShoe(6.0)
+        counter.running_count = -6
         hilo, basic = HiLoBot("Hi-Lo", 1000), BasicStrategyBot("Basic", 1000)
         for ranks in (("10", "6"), ("A", "7"), ("8", "8"), ("10", "10"), ("5", "5"), ("10", "2")):
             for up in ("2", "4", "7", "9", "10", "A"):
                 a = hilo.choose_action(make_hand(*ranks, bet=10), Card(up, "Clubs"), counter, shoe)
                 b = basic.choose_action(make_hand(*ranks, bet=10), Card(up, "Clubs"), counter, shoe)
                 self.assertEqual((a["action"], a["chart_key"]), (b["action"], b["chart_key"]), (ranks, up))
+                self.assertFalse(a["deviation"])
+
+
+class TestHiLoDeviations(unittest.TestCase):
+    # BJ-45: the counter changes plays at certain true counts; the log shows "deviation"
+
+    def action(self, *ranks, up, true_count, bot_class: type[BasicStrategyBot] = HiLoBot):
+        counter = Counter()
+        counter.running_count = true_count              # 1 deck left, so running count = true count
+        return bot_class("Bot", 1000).choose_action(make_hand(*ranks, bet=10), Card(up, "Clubs"),
+                                                    counter, FakeShoe(1.0))
+
+    def test_each_deviation_at_its_index(self):
+        # (hand, up card, index): chart says hit below the index, stand at or above it
+        for ranks, up, index in ((("10", "6"), "10", 0), (("10", "5"), "10", 4),
+                                 (("10", "2"), "3", 2), (("10", "2"), "2", 3)):
+            below = self.action(*ranks, up=up, true_count=index - 1)
+            at = self.action(*ranks, up=up, true_count=index)
+            self.assertEqual((below["action"], below["deviation"]), (HIT, False), (ranks, up))
+            self.assertEqual((at["action"], at["deviation"], at["chart_action"]), (STAND, True, HIT), (ranks, up))
+
+    def test_log_shows_deviation(self):
+        record = self.action("10", "6", up="10", true_count=1)
+        self.assertEqual(record["reason"], "hard 16 vs 10: chart says hit, TC +1.0 >= +0 -> stand (deviation)")
+
+    def test_multi_card_hard_total_counts(self):
+        self.assertEqual(self.action("4", "5", "7", up="10", true_count=0)["action"], STAND)    # 16 in 3 cards
+
+    def test_pairs_come_first(self):
+        record = self.action("8", "8", up="10", true_count=10)                  # 8,8 is a split, not hard 16
+        self.assertEqual((record["action"], record["deviation"]), (SPLIT, False))
+
+    def test_soft_hands_untouched(self):
+        self.assertEqual(self.action("A", "5", up="10", true_count=10)["action"], HIT)          # soft 16
+
+    def test_basic_never_deviates(self):
+        record = self.action("10", "6", up="10", true_count=10, bot_class=BasicStrategyBot)
+        self.assertEqual((record["action"], record["deviation"]), (HIT, False))
 
 
 if __name__ == "__main__":
