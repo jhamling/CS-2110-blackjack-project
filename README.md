@@ -223,6 +223,11 @@ Makes sure you always check to see what branch you are in
 | `git branch` | To see current branches |
 | `git switch name` | Switch to desired branch |
 
+Name each branch after its ticket, e.g. `git checkout -b BJ-22`. When you open the PR, a GitHub Action
+(`.github/workflows/link-ticket.yml`) finds the "BJ-22 ..." issue and adds `Closes #<issue>` to the
+description, so the PR shows up on the ticket and the Project board, and merging it closes the ticket.
+If it can't tell which ticket you mean, it leaves a comment on the PR instead.
+
 
 ## Merge conflicts
 
