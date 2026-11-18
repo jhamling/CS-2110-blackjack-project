@@ -1,0 +1,19 @@
+from blackjack.ui.screens.betting import BettingScreen
+from blackjack.ui.screens.results import ResultsScreen
+from blackjack.ui.screens.round import BotTurnsScreen, DealerTurnScreen, DealingScreen, PlayerTurnScreen
+from blackjack.ui.screens.setup import SetupScreen
+from blackjack.ui.screens.summary import SummaryScreen
+from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS, SETUP,
+                                 SUMMARY)
+
+# Which screen class runs each game state
+SCREEN_FOR_STATE = {
+    SETUP: SetupScreen,
+    BETTING: BettingScreen,
+    DEALING: DealingScreen,
+    PLAYER_TURN: PlayerTurnScreen,
+    BOT_TURNS: BotTurnsScreen,
+    DEALER_TURN: DealerTurnScreen,
+    RESULTS: ResultsScreen,
+    SUMMARY: SummaryScreen,
+}
