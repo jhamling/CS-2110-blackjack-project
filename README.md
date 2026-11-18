@@ -10,7 +10,7 @@ From the repo root (needs Python 3.8+):
 python main.py
 ```
 
-Type a bet, then `h` hit, `s` stand, `p` split. `q` at the bet prompt quits and shows the session summary.
+Type a bet, then `h` hit, `s` stand, `d` double down, `p` split. `q` at the bet prompt quits and shows the session summary.
 
 ## Simulate the bots
 
@@ -41,6 +41,64 @@ the gap comes only from bet size, and their ranges still overlap at 100,000 roun
 true count, the game only favors the player at TC +2 and up (about 15% of rounds); everything
 below that loses about 2% of each 1-unit bet. Ideas to try later: double down (BJ-44), a steeper
 bet ramp, sitting out negative counts, and play deviations (BJ-45).
+
+### With double down (BJ-44, Nov 18)
+
+Double on the first 2 cards (split hands too): 11 vs 2–10, 10 vs 2–9, 9 vs 3–6.
+
+| Rounds per bot | Decks | Seed | Mimic | Basic | Hi-Lo |
+| --- | --- | --- | --- | --- | --- |
+| 100,000 | 6 | 1 | −5.56% ± 0.61% | +0.22% ± 0.63% | +0.45% ± 0.78% |
+| 300,000 | 6 | 2 | not run | −0.31% ± 0.36% | not run |
+| 300,000 | 6 | 3 | not run | −0.18% ± 0.36% | not run |
+
+Double down moved both chart bots up by about 1.2–1.3% (Mimic never doubles, so it didn't change).
+Basic is now about −0.2% to −0.3%, close to the usual figure for these rules. The +0.22% at
+seed 1 is a lucky 100,000 rounds: the longer runs on other seeds land just below zero. Hi-Lo
+still plays the same hands as Basic and only bets more on high counts, so it should now sit just
+above break-even, but the ranges still overlap; next up are a steeper ramp and sitting out
+negative counts.
+
+### Full comparison (Nov 18, seed 1, with double down)
+
+**1,000,000 rounds per bot, 6 decks**
+
+| Bot | Edge (% of wagered) | $ per 100 rounds | Avg bet |
+| --- | --- | --- | --- |
+| Mimic | −5.67% ± 0.19% | −$56.73 ± 1.92 | $10.00 |
+| Basic | −0.11% ± 0.20% | −$1.18 ± 2.22 | $11.15 |
+| Hi-Lo | +0.39% ± 0.25% | +$5.82 ± 3.61 | $14.75 |
+
+At a million rounds the ranges finally separate: Basic tops out at +0.09% and Hi-Lo's lowest is
++0.14%, so counting measurably beats Basic Strategy, and Hi-Lo's whole range is above zero.
+Basic and Hi-Lo played the exact same 1,028,513 hands with identical wins, losses and pushes, so
+the whole gain comes from Hi-Lo betting more on high counts. Basic is about break-even; Mimic
+loses about 5.7%.
+
+**300,000 rounds per bot, by number of decks**
+
+| Decks | Mimic | Basic | Hi-Lo | Hi-Lo avg bet |
+| --- | --- | --- | --- | --- |
+| 1 | −5.75% ± 0.35% | −0.01% ± 0.36% | +0.79% ± 0.50% | $19.55 |
+| 2 | −5.61% ± 0.35% | −0.02% ± 0.36% | +0.70% ± 0.48% | $17.39 |
+| 6 | −5.53% ± 0.35% | +0.10% ± 0.36% | +0.59% ± 0.45% | $14.78 |
+| 8 | −5.70% ± 0.35% | −0.03% ± 0.36% | +0.24% ± 0.43% | $13.92 |
+
+Counting is strongest with fewer decks: each card moves the true count more in a small shoe, so
+high counts come up more often and Hi-Lo bets bigger on them. Within one deck count the ranges
+still overlap, but the trend runs the same way across all four. Mimic and Basic never look at
+the count, so their edges don't change with the number of decks.
+
+For a demo: +$5.82 per 100 rounds at a $10 minimum is about 6 cents a round, so Hi-Lo still loses
+plenty of short sessions. A 1-deck table roughly doubles its edge, which makes counting easiest
+to see.
+
+To repeat these runs:
+
+```bash
+python simulate.py --rounds 1000000 --seed 1                          # main comparison (~1.5 min per bot)
+python simulate.py --rounds 300000 --seed 1 --decks 1                 # repeat with --decks 2, 6, 8
+```
 
 ## Run the tests
 

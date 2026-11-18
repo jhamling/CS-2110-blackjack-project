@@ -39,6 +39,16 @@ class Player:
         self.hands.insert(self.hands.index(hand) + 1, new_hand)   # play it right after the original
         return True
 
+    def double_hand(self, hand):
+        # Double down needs a second bet equal to the first; False if the hand can't double
+        # or the bankroll can't cover it
+        if not hand.can_double() or hand.bet > self.bankroll:
+            return False
+        self.bankroll -= hand.bet
+        hand.bet *= 2
+        hand.doubled = True
+        return True
+
     def settle_hand(self, hand, dealer_hand):
         # Pays out one hand against the dealer and records the result; returns the outcome
         outcome = get_outcome(hand, dealer_hand)

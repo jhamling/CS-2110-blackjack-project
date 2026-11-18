@@ -1,4 +1,4 @@
-from blackjack.constants import PLAYING, STOOD, BUST, BLACKJACK, SETTLED
+from blackjack.constants import PLAYING, STOOD, BUST, BLACKJACK, SETTLED, DOUBLE_AFTER_SPLIT
 
 
 class Hand:
@@ -10,6 +10,7 @@ class Hand:
         self.status = PLAYING
         self.outcome = None         # WINS / LOSSES / PUSHES / BLACKJACK once settled
         self.net = 0                # $ won (+) or lost (-) on this hand once settled
+        self.doubled = False        # doubled down: bet doubled, exactly one more card
 
     def add_card(self, card):
         self.cards.append(card)
@@ -44,6 +45,11 @@ class Hand:
 
     def can_split(self):
         return len(self.cards) == 2 and self.cards[0].rank == self.cards[1].rank
+
+    def can_double(self):
+        # First 2 cards only, still being played (split hands too if DOUBLE_AFTER_SPLIT)
+        return (len(self.cards) == 2 and self.status == PLAYING
+                and (DOUBLE_AFTER_SPLIT or not self.is_split))
 
     def split(self):
         # Moves the second card into a new hand with the same bet; returns the new hand

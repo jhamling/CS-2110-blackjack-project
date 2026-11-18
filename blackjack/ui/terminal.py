@@ -21,11 +21,17 @@ def play_round(table):
             hand = table.current_hand(table.active)
             print(f"\nYour hand: {hand}   Dealer shows: {table.dealer.get_up_card()}   "
                   f"{table.counter}  true {table.counter.trueCount(table.shoe):+.1f}")
-            action = input("(h)it, (s)tand, s(p)lit: ").strip()
+            action = input("(h)it, (s)tand, (d)ouble, s(p)lit: ").strip()
             if action == "h":
                 print(f"You draw {table.hit(table.active, hand)} -> {hand}")
             elif action == "s":
                 table.stand(hand)
+            elif action == "d":
+                card = table.double(table.active, hand)
+                if card is None:
+                    print("Can't double: only on your first 2 cards, with enough bankroll to match the bet")
+                else:
+                    print(f"You double to ${hand.bet} and draw {card} -> {hand}")
             elif action == "p":
                 if not table.split(table.active, hand):
                     print("Can't split that hand")
