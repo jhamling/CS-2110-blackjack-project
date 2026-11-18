@@ -3,7 +3,7 @@ from blackjack.constants import (MIN_BET, MAX_BET, WINS, LOSSES, PUSHES,
                                  SETTLE, ROUND_OVER)
 from blackjack.game.betting import is_valid_bet
 from blackjack.game.table import Table
-from blackjack.players.bot import Bot
+from blackjack.players.mimic_bot import MimicBot
 from blackjack.players.player import Player
 
 
@@ -66,7 +66,7 @@ def print_summary(table):
 
 def play():
     you = Player("You", 100)
-    table = Table([you, Bot("Bot 1", 100), Bot("Bot 2", 100)])
+    table = Table([you, MimicBot("Mimic 1", 100), MimicBot("Mimic 2", 100)])
 
     while you in table.players:
         print(f"\n===== New round =====  {', '.join(str(p) for p in table.players)}")

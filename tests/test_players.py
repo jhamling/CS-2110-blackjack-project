@@ -6,6 +6,7 @@ from blackjack.constants import BET, BLACKJACK, HIT, LOSSES, PUSHES, STAND, WINS
 from blackjack.counting.counter import Counter
 from blackjack.game.betting import get_outcome, is_valid_bet, payout
 from blackjack.players.bot import Bot
+from blackjack.players.mimic_bot import MimicBot
 from blackjack.players.player import Player
 from tests.test_cards import make_hand
 
@@ -59,10 +60,9 @@ class TestBot(unittest.TestCase):
         self.assertEqual((record["action"], record["amount"], record["bet_units"]), (BET, 10, 1.0))
         self.assertTrue(record["reason"])
 
-    def test_mimic_rule(self):
-        up = Card("10", "Clubs")
-        self.assertEqual(self.bot.choose_action(make_hand("10", "6", bet=10), up, self.counter, self.shoe)["action"], HIT)
-        self.assertEqual(self.bot.choose_action(make_hand("10", "7", bet=10), up, self.counter, self.shoe)["action"], STAND)
+    def test_base_bot_has_no_strategy(self):
+        with self.assertRaises(NotImplementedError):
+            self.bot.choose_action(make_hand("10", "6", bet=10), Card("10", "Clubs"), self.counter, self.shoe)
 
     def test_chart_keys(self):
         self.assertEqual(self.bot.chart_key(make_hand("10", "6", bet=10), Card("10", "Clubs")), ("hard", 16, 10))
@@ -72,6 +72,47 @@ class TestBot(unittest.TestCase):
     def test_unaffordable_pair_uses_hard_table(self):
         broke = Bot("Broke", 5)
         self.assertEqual(broke.chart_key(make_hand("8", "8", bet=10), Card("A", "Clubs"))[0], "hard")
+
+
+class TestMimicBot(unittest.TestCase):
+    # BJ-17: always bets the minimum, hits below 17, stands on 17+, never splits
+
+    def setUp(self):
+        self.bot = MimicBot("Mimic", 1000)
+        self.counter = Counter()
+        self.shoe = ShoeView(Shoe(6))
+
+    def action(self, *ranks, up="10"):
+        return self.bot.choose_action(make_hand(*ranks, bet=10), Card(up, "Clubs"), self.counter, self.shoe)
+
+    def test_always_bets_minimum(self):
+        self.counter.running_count = 30                 # a huge count changes nothing
+        record = self.bot.choose_bet(self.counter, self.shoe, 10)
+        self.assertEqual((record["amount"], record["bet_units"], record["strategy"]), (10, 1.0, "Mimic"))
+
+    def test_hits_below_17(self):
+        for ranks in (("10", "6"), ("2", "3"), ("A", "5"), ("10", "2", "4")):
+            self.assertEqual(self.action(*ranks)["action"], HIT, ranks)
+
+    def test_stands_on_17_and_up(self):
+        for ranks in (("10", "7"), ("A", "6"), ("10", "8"), ("9", "5", "4")):   # soft 17 stands too
+            self.assertEqual(self.action(*ranks)["action"], STAND, ranks)
+
+    def test_never_splits(self):
+        for ranks, expected in ((("8", "8"), HIT), (("A", "A"), HIT), (("10", "10"), STAND)):
+            record = self.action(*ranks)
+            self.assertEqual(record["action"], expected, ranks)
+            self.assertIn("never splits", record["reason"])
+
+    def test_ignores_up_card(self):
+        for up in ("2", "6", "10", "A"):
+            self.assertEqual(self.action("10", "6", up=up)["action"], HIT)
+            self.assertEqual(self.action("10", "7", up=up)["action"], STAND)
+
+    def test_record_has_no_chart(self):
+        record = self.action("10", "6")
+        self.assertIsNone(record["chart_key"])
+        self.assertEqual(record["reason"], "16 is under 17, hit like the dealer")
 
 
 if __name__ == "__main__":

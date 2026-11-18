@@ -1,4 +1,4 @@
-from blackjack.constants import MIN_BET, MAX_BET, BOT_STANDS_ON, HIT, STAND, SPLIT, BET
+from blackjack.constants import MIN_BET, MAX_BET, BET
 from blackjack.players.player import Player
 
 
@@ -11,31 +11,24 @@ class Bot(Player):
     # Bots only see what a real player sees: their own hand, the dealer's up card, the shared
     # counter, and a ShoeView (how much is left, not which cards). Never the hole card or the shoe.
     #
-    # This base class plays the Mimic rule: flat minimum bet, hit below 17 like the dealer.
-    # Strategy bots subclass it and override choose_bet / choose_action.
+    # Each strategy is a subclass (MimicBot, ...) that defines choose_action, and choose_bet
+    # if it doesn't flat-bet the minimum.
 
     is_bot = True
-    strategy = "Mimic"
+    strategy = "Bot"            # subclasses name their strategy; shows up in every decision record
 
     # Decisions
 
     def choose_bet(self, counter, shoe, min_bet=MIN_BET):
-        # Returns a bet record; record["amount"] is the bet. Mimic always bets the minimum
+        # Returns a bet record; record["amount"] is the bet. Default: flat bet, always the minimum
         amount = self.clamp_bet(min_bet, min_bet)
-        return self.make_record(BET, "Flat bet: always the table minimum",
+        return self.make_record(BET, f"Flat bet: always the table minimum (${amount})",
                                 true_count=counter.trueCount(shoe),
                                 amount=amount, bet_units=amount / min_bet)
 
     def choose_action(self, hand, dealer_up_card, counter, shoe):
-        # Returns an action record; record["action"] is HIT, STAND or SPLIT.
-        # Mimic ignores the up card and the count and plays like the dealer
-        total = hand.get_value()
-        if total < BOT_STANDS_ON:
-            action, reason = HIT, f"{total} is under {BOT_STANDS_ON}, hit like the dealer"
-        else:
-            action, reason = STAND, f"{total} is {BOT_STANDS_ON}+, stand like the dealer"
-        return self.make_record(action, reason, true_count=counter.trueCount(shoe),
-                                bet_units=hand.bet / MIN_BET)
+        # Returns an action record; record["action"] is HIT, STAND or SPLIT. Every strategy defines this
+        raise NotImplementedError(f"{type(self).__name__} must define choose_action")
 
     # Helpers for subclasses
 

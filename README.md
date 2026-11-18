@@ -40,6 +40,7 @@ blackjack/
   players/
     player.py           Player: bankroll, hands, stats and history
     bot.py              Bot base class: choose_bet / choose_action + decision records
+    mimic_bot.py        MimicBot: min bet, hits below 17 like the dealer, never splits
   counting/
     counter.py          Hi-Lo Counter shared by the table
   ui/
