@@ -8,13 +8,13 @@ from blackjack.constants import (BET, BETTING, BOT_TURN, DEALER_CHECK, DEALER_TU
                                  ROUND_OVER, SETTLE, SETTLED, SPLIT, STAND, WINS)
 from blackjack.counting.counter import Counter
 from blackjack.game.table import Table
-from blackjack.players.bot import Bot
+from blackjack.players.mimic_bot import MimicBot
 from blackjack.players.player import Player
 
 PHASE_ORDER = [BETTING, DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN, DEALER_TURN, SETTLE, ROUND_OVER]
 
 
-class SpyBot(Bot):
+class SpyBot(MimicBot):
     # Checks it only ever sees what a real player sees, and splits sometimes to exercise that path
     strategy = "Spy"
     table: Table        # set by the test right after the Table is built
@@ -51,7 +51,7 @@ class TestRoundFlow(unittest.TestCase):
         for _ in range(games):
             you = Player("You", 500)
             spy = SpyBot("Spy", 300)
-            table = spy.table = Table([you, Bot("Bot", 300), spy], num_decks=random.choice([1, 2, 6, 8]))
+            table = spy.table = Table([you, MimicBot("Mimic", 300), spy], num_decks=random.choice([1, 2, 6, 8]))
             for _ in range(rounds):
                 if you not in table.players:
                     break
