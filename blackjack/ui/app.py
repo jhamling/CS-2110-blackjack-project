@@ -1,8 +1,10 @@
 import pygame
 
-from blackjack.ui.settings import (FELT_DARK, FELT_GREEN, FONT_NAME, FPS, GOLD, LETTERBOX, MIN_WINDOW_SIZE,
-                                   START_FULLSCREEN, TEXT_SIZE, TITLE_SIZE, WHITE, WINDOW_HEIGHT, WINDOW_SIZE,
-                                   WINDOW_TITLE, WINDOW_WIDTH)
+from blackjack.game.table import Table
+from blackjack.ui.screens import SCREEN_FOR_STATE
+from blackjack.ui.settings import (FONT_NAME, FPS, LETTERBOX, MIN_WINDOW_SIZE, SMALL_SIZE, START_FULLSCREEN,
+                                   TEXT_SIZE, TITLE_SIZE, WINDOW_HEIGHT, WINDOW_SIZE, WINDOW_TITLE, WINDOW_WIDTH)
+from blackjack.ui.states import SETUP, TRANSITIONS, state_for_phase
 
 MOUSE_EVENTS = (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION)
 
@@ -11,8 +13,12 @@ class App:
     # The pygame window and main loop. Every frame:
     #   handle events -> update -> draw -> present (scale + flip) -> clock.tick(FPS)
     # Never call input() or time.sleep() in here: both freeze the window. Anything timed
-    # (deals, bot moves) uses the elapsed time passed to update() instead (BJ-29).
-    # BJ-22 routes handle_event / update / draw to the current game screen.
+    # (deals, bot moves) uses the elapsed time passed to update() instead.
+    #
+    # Game state machine (BJ-22): self.state holds the current state (blackjack/ui/states.py) and
+    # each state has its own screen (blackjack/ui/screens/). The loop only runs the current screen's
+    # handle_event / update / draw. Screens move on with change_state(), or follow_table() during a
+    # round so the state always matches the table's phase (round flow, BJ-13).
     #
     # Resizable window: everything draws on self.screen, a fixed 1280x720 canvas. present() scales it
     # to fit the window (same shape, letterbox bars if needed), and mouse positions are converted back
@@ -32,6 +38,28 @@ class App:
         self.running = False
         self.title_font = pygame.font.Font(FONT_NAME, TITLE_SIZE)
         self.text_font = pygame.font.Font(FONT_NAME, TEXT_SIZE)
+        self.small_font = pygame.font.Font(FONT_NAME, SMALL_SIZE)
+
+        self.table: Table | None = None                 # the game session, made on the setup screen
+        self.screens = {state: screen_class(self) for state, screen_class in SCREEN_FOR_STATE.items()}
+        self.state = SETUP
+        self.screens[SETUP].enter()
+
+    # Game state machine
+
+    def change_state(self, new_state):
+        # The only place self.state changes; refuses moves the round flow doesn't allow
+        if new_state != self.state and new_state not in TRANSITIONS[self.state]:
+            raise ValueError(f"Can't go from {self.state} to {new_state}")
+        if new_state != self.state:
+            self.state = new_state
+            self.screens[new_state].enter()
+
+    def follow_table(self):
+        # During a round: switch to the state for the table's current phase
+        if self.table is None:
+            raise RuntimeError("No table yet: the setup screen creates it")
+        self.change_state(state_for_phase(self.table.phase))
 
     def run(self, max_frames=None):
         # Runs until the window is closed (or for max_frames frames, for tests), then shuts pygame down
@@ -104,6 +132,7 @@ class App:
     # Per-frame hooks
 
     def handle_event(self, event):
+        # Window-wide keys first (quit, resize, fullscreen); everything else goes to the current screen
         if event.type == pygame.QUIT:
             self.running = False
         elif event.type == pygame.VIDEORESIZE and not self.fullscreen:
@@ -112,18 +141,15 @@ class App:
             self.running = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
             self.toggle_fullscreen()
+        else:
+            self.screens[self.state].handle_event(event)
 
     def update(self, dt):
-        # Game logic for this frame; dt = seconds since the last frame. Nothing to update yet
-        pass
+        # dt = seconds since the last frame; automatic states (dealing, bots, dealer) use it to pace moves
+        self.screens[self.state].update(dt)
 
     def draw(self, surface):
-        surface.fill(FELT_GREEN)
-        pygame.draw.ellipse(surface, FELT_DARK, (80, 60, WINDOW_WIDTH - 160, WINDOW_HEIGHT - 120), width=6)
-        title = self.title_font.render("Blackjack", True, GOLD)
-        hint = self.text_font.render("F11: window / fullscreen · Esc to quit", True, WHITE)
-        surface.blit(title, title.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 - 30)))
-        surface.blit(hint, hint.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2 + 30)))
+        self.screens[self.state].draw(surface)
 
 
 def run():

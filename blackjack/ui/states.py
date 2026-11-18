@@ -1,0 +1,43 @@
+from blackjack import constants as table    # table phases: table.BETTING == "betting", etc.
+
+# Game states for the pygame version. App.state holds exactly one of these at a time, and each
+# has its own screen (blackjack/ui/screens/) with its own input and draw functions.
+
+SETUP = "SETUP"                 # pick bots and decks (input)
+BETTING = "BETTING"             # pick a bet (input)
+DEALING = "DEALING"             # cards go out one at a time (automatic)
+PLAYER_TURN = "PLAYER_TURN"     # hit / stand / double / split (input)
+BOT_TURNS = "BOT_TURNS"         # bots decide one move at a time (automatic)
+DEALER_TURN = "DEALER_TURN"     # dealer reveals and draws, then hands are paid (automatic)
+RESULTS = "RESULTS"             # round results: next round or cash out (input)
+SUMMARY = "SUMMARY"             # session summary: new game (input)
+
+STATES = (SETUP, BETTING, DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS, SUMMARY)
+
+# During a round the table's phase decides the state (round flow, BJ-13)
+STATE_FOR_PHASE = {
+    table.BETTING: BETTING,
+    table.DEALING: DEALING,
+    table.DEALER_CHECK: DEALING,
+    table.PLAYER_TURN: PLAYER_TURN,
+    table.BOT_TURN: BOT_TURNS,
+    table.DEALER_TURN: DEALER_TURN,
+    table.SETTLE: DEALER_TURN,
+    table.ROUND_OVER: RESULTS,
+}
+
+# Every move the state machine is allowed to make (tests check against this)
+TRANSITIONS = {
+    SETUP: {BETTING},
+    BETTING: {DEALING, SUMMARY},                                # deal, or cash out
+    DEALING: {PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS},    # blackjacks can skip turns
+    PLAYER_TURN: {BOT_TURNS, DEALER_TURN, RESULTS},
+    BOT_TURNS: {DEALER_TURN, RESULTS},
+    DEALER_TURN: {RESULTS},
+    RESULTS: {BETTING, SUMMARY},                                # next round, or cash out / broke
+    SUMMARY: {SETUP},                                           # new game
+}
+
+
+def state_for_phase(phase):
+    return STATE_FOR_PHASE[phase]

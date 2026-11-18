@@ -155,7 +155,7 @@ class TestNoBlockingCalls(unittest.TestCase):
     # BJ-21: no input() or time.sleep() in the pygame version; both freeze the window
 
     def test_pygame_ui_never_blocks(self):
-        pygame_files = [p for p in UI_DIR.glob("*.py") if p.name != "terminal.py"]
+        pygame_files = [p for p in UI_DIR.rglob("*.py") if p.name != "terminal.py"]    # screens/ too
         self.assertTrue(pygame_files)
         for path in pygame_files:
             code = "\n".join(line.split("#")[0] for line in path.read_text().splitlines())   # skip comments
