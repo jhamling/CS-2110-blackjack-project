@@ -100,6 +100,48 @@ python simulate.py --rounds 1000000 --seed 1                          # main com
 python simulate.py --rounds 300000 --seed 1 --decks 1                 # repeat with --decks 2, 6, 8
 ```
 
+### With Hi-Lo play deviations (BJ-45, Nov 18, seed 1)
+
+Hi-Lo now overrides the chart at four true counts: 16 vs 10 stands at TC ≥ 0, 15 vs 10 at TC ≥ +4,
+12 vs 3 at TC ≥ +2, 12 vs 2 at TC ≥ +3. They fire on about 1.6% of its play decisions, mostly
+16 vs 10.
+
+| Run | Before (bet ramp only) | With deviations |
+| --- | --- | --- |
+| 1,000,000 rounds, 6 decks | +0.39% ± 0.25% | +0.46% ± 0.25% |
+| 300,000 rounds, 1 deck | +0.79% ± 0.50% | +1.18% ± 0.50% |
+| 300,000 rounds, 8 decks | +0.24% ± 0.43% | +0.32% ± 0.43% |
+
+All three moved up, about +0.07% on 6 and 8 decks, which is typical for four deviations; the
+bigger 1-deck jump is likely partly luck. Each gain is smaller than its ± range, so no single run
+proves it; the evidence is that all three point the same way. Because deviations change some
+plays, Hi-Lo and Basic no longer play identical hands.
+
+### Full comparison, current bots (Nov 18, seed 1, double down + Hi-Lo deviations)
+
+**1,000,000 rounds per bot, 6 decks**
+
+| Bot | Edge (% of wagered) | $ per 100 rounds | Avg bet |
+| --- | --- | --- | --- |
+| Mimic | −5.67% ± 0.19% | −$56.73 ± 1.92 | $10.00 |
+| Basic | −0.11% ± 0.20% | −$1.18 ± 2.22 | $11.15 |
+| Hi-Lo | +0.46% ± 0.25% | +$6.86 ± 3.63 | $14.76 |
+
+**300,000 rounds per bot, by number of decks**
+
+| Decks | Mimic | Basic | Hi-Lo | Hi-Lo avg bet |
+| --- | --- | --- | --- | --- |
+| 1 | −5.75% ± 0.35% | −0.01% ± 0.36% | +1.18% ± 0.50% | $19.61 |
+| 2 | −5.61% ± 0.35% | −0.02% ± 0.36% | +0.94% ± 0.48% | $17.43 |
+| 6 | −5.53% ± 0.35% | +0.10% ± 0.36% | +0.62% ± 0.45% | $14.80 |
+| 8 | −5.70% ± 0.35% | −0.03% ± 0.36% | +0.32% ± 0.43% | $13.95 |
+
+Mimic and Basic match the previous full run exactly (same seed, and BJ-45 only changed Hi-Lo).
+Over a million rounds, Hi-Lo's range (+0.21% to +0.71%) sits well clear of Basic's (−0.31% to
++0.09%), and it has the best edge in every deck count. On 1 and 2 decks its whole range
+is above Basic's too; on 6 and 8 decks the 300,000-round ranges still overlap a little. Its edge
+still falls steadily as decks go up, from +1.18% on 1 deck to +0.32% on 8.
+
 ## Run the tests
 
 ```bash

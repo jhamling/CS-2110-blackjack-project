@@ -51,7 +51,7 @@ class Bot(Player):
         return max(min_bet, min(amount, MAX_BET, self.bankroll))
 
     def make_record(self, action, reason, chart_key=None, tables_checked=None, true_count=None,
-                    amount=None, bet_units=None):
+                    amount=None, bet_units=None, chart_action=None, deviation=False):
         # One decision for the log. The UI only draws these (BJ-31, BJ-56)
         return {
             "bot": self.name,
@@ -61,6 +61,8 @@ class Bot(Player):
             "chart_key": chart_key,                             # e.g. ("hard", 16, 10); None if no chart
             "table": chart_key[0] if chart_key else None,       # table the action came from
             "tables_checked": tables_checked or ([chart_key[0]] if chart_key else []),  # e.g. ["pairs", "hard"]
+            "chart_action": chart_action or (action if chart_key else None),   # what the chart says
+            "deviation": deviation,                             # True when the count overrode the chart
             "true_count": true_count,
             "amount": amount,                                   # bet size (BET records only)
             "bet_units": bet_units,                             # bet / table minimum
