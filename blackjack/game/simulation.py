@@ -3,15 +3,13 @@ import random
 
 from blackjack.constants import LOSSES, PUSHES, ROUND_OVER, WINS
 from blackjack.game.table import Table
-from blackjack.players.basic_strategy_bot import BasicStrategyBot
-from blackjack.players.hilo_bot import HiLoBot
-from blackjack.players.mimic_bot import MimicBot
+from blackjack.players.roster import BOTS      # re-exported for simulate.py: {"mimic": MimicBot, ...}
 
 # Bots-only simulation (no drawing, no input) to measure each bot's edge.
 # Each bot plays alone on a shoe seeded the same way, with a bankroll it can't run out of,
 # so going broke never cuts a run short or skews the totals.
 
-BOTS = {"mimic": MimicBot, "basic": BasicStrategyBot, "hilo": HiLoBot}
+__all__ = ["BOTS", "simulate", "summarize"]
 SIM_BANKROLL = 10 ** 12         # effectively unlimited
 Z_95 = 1.96                     # 95% confidence range = mean +/- 1.96 standard errors
 

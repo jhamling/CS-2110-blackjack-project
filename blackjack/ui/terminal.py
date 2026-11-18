@@ -2,11 +2,8 @@ from blackjack.constants import (MIN_BET, MAX_BET, WINS, LOSSES, PUSHES,
                                  DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN, DEALER_TURN,
                                  SETTLE, ROUND_OVER)
 from blackjack.game.betting import is_valid_bet
-from blackjack.game.table import Table
-from blackjack.players.basic_strategy_bot import BasicStrategyBot
-from blackjack.players.hilo_bot import HiLoBot
-from blackjack.players.mimic_bot import MimicBot
-from blackjack.players.player import Player
+from blackjack.game.seating import create_table
+from blackjack.players.roster import BOTS
 
 
 # Terminal version of the game.
@@ -72,9 +69,31 @@ def print_summary(table):
         print(f"  EV history       {[round(ev, 2) for ev in s['ev_history']]}")
 
 
+def setup():
+    # Terminal version of the setup screen: pick the bots (0-3) and the decks, re-asking until valid
+    while True:
+        bots = input(f"Bots to seat ({', '.join(BOTS)} or all; space-separated, Enter for none): ").split()
+        if [b.lower() for b in bots] == ["all"]:
+            bots = list(BOTS)
+        decks = input("Decks (1-8, Enter = 6): ").strip() or "6"
+        try:
+            num_decks = int(decks)
+        except ValueError:
+            print(f"Can't start: decks must be a whole number from 1 to 8, not {decks!r}")
+            continue
+        try:
+            table = create_table(bots, num_decks=num_decks)
+        except ValueError as error:          # a bot choice or deck count that isn't allowed
+            print(f"Can't start: {error}")
+            continue
+        names = [p.name for p in table.players[1:]] or ["no bots"]
+        print(f"Seated: You, {', '.join(names)} · {decks} deck(s)")
+        return table
+
+
 def play():
-    you = Player("You", 100)
-    table = Table([you, MimicBot("Mimic", 100), BasicStrategyBot("Basic", 100), HiLoBot("Hi-Lo", 100)])
+    table = setup()
+    you = table.players[0]
 
     while you in table.players:
         print(f"\n===== New round =====  {', '.join(str(p) for p in table.players)}")
