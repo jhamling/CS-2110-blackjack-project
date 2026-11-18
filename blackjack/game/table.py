@@ -40,11 +40,26 @@ class Table:
         # The one place cards leave the shoe, for players and dealer alike, so every face-up card
         # is counted here. The dealer's hole card is dealt face down and counted when it flips
         # (Dealer.reveal_hole_card)
+        if self.shoe.cards_left() == 0:
+            self._reshuffle_mid_round()
         card = self.shoe.deal_out()
         hand.add_card(card)
         if face_up:
             self.counter.seeCard(card)
         return card
+
+    def _reshuffle_mid_round(self):
+        # The shoe ran out mid-round (few decks, many seats, splits): shuffle the discards back in,
+        # keeping the cards on the table out. The new count starts from the face-up cards still on
+        # the table, since they're out of the new shoe and everyone can see them
+        dealer_cards = self.dealer.hand.cards
+        player_cards = [card for player in self.seated() for hand in player.hands for card in hand.cards]
+        self.shoe.shuffle(keep_out=player_cards + dealer_cards)
+        self.counter.reset()
+        hole_card = dealer_cards[1] if len(dealer_cards) >= 2 and not self.dealer.hole_revealed else None
+        for card in player_cards + dealer_cards:
+            if card is not hole_card:
+                self.counter.seeCard(card)
 
     def waiting_for_input(self):
         # True when step() can't move on by itself

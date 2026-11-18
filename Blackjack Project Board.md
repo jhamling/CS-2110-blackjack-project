@@ -66,10 +66,6 @@ kanban-plugin: board
 
 ## In Progress
 
-- [ ] BJ-17 Dealer Mimic bot #code #bots @{2026-11-19}
-	The no-skill baseline.
-	- [ ] Always bets the minimum
-	- [ ] Hits below 17, stands on 17+, never splits
 - [ ] BJ-18 Basic Strategy bot #code #bots @{2026-11-20}
 	- [ ] Always bets the minimum
 	- [ ] Chart stored as dicts (hard, soft, pairs) keyed by (total, dealer up value)
@@ -84,6 +80,10 @@ kanban-plugin: board
 ## Done
 
 **Complete**
+- [x] BJ-17 Dealer Mimic bot #code #bots @{2026-11-19}
+	The no-skill baseline.
+	- [ ] Always bets the minimum
+	- [ ] Hits below 17, stands on 17+, never splits
 - [x] BJ-55 Repo Restructure #code
 - [x] BJ-16 Bot base class #code #bots #classes @{2026-11-19}
 	Bot inherits from Player (inheritance isn't required, but it fits here).
