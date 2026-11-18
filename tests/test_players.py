@@ -5,7 +5,7 @@ from blackjack.cards.shoe import Shoe, ShoeView
 from blackjack.constants import BET, BLACKJACK, HIT, LOSSES, PUSHES, STAND, WINS
 from blackjack.counting.counter import Counter
 from blackjack.game.betting import get_outcome, is_valid_bet, payout
-from blackjack.constants import SPLIT
+from blackjack.constants import DOUBLE, SPLIT
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
 from blackjack.players.bot import Bot
 from blackjack.players.hilo_bot import HiLoBot, ramp_units
@@ -164,8 +164,29 @@ class TestBasicStrategyBot(unittest.TestCase):
         self.assertEqual(record["reason"], "soft 18 vs 9 -> hit")
 
     def test_five_five_plays_as_hard_ten(self):
-        record = self.action("5", "5", up="6")
-        self.assertEqual((record["action"], record["chart_key"]), (HIT, ("hard", 10, 6)))
+        record = self.action("5", "5", up="6")                  # hard 10 vs 6 -> double
+        self.assertEqual((record["action"], record["chart_key"]), (DOUBLE, ("hard", 10, 6)))
+
+    def test_doubles_per_chart(self):
+        # BJ-44: 11 vs 2-10, 10 vs 2-9, 9 vs 3-6
+        ups = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "A"]
+        for ranks, doubles_vs in ((("6", "5"), ups[:9]), (("6", "4"), ups[:8]), (("5", "4"), ups[1:5])):
+            for up in ups:
+                expected = DOUBLE if up in doubles_vs else HIT
+                self.assertEqual(self.action(*ranks, up=up)["action"], expected, (ranks, up))
+        self.assertEqual(self.action("A", "9", up="6")["action"], STAND)      # soft 20: no soft doubles
+        self.assertEqual(self.action("4", "4", up="6")["action"], SPLIT)      # pair first
+
+    def test_double_falls_back_to_hit(self):
+        record = self.action("2", "3", "6", up="6")             # 11 with 3 cards: can't double
+        self.assertEqual(record["action"], HIT)
+        self.assertIn("can't double", record["reason"])
+        poor = BasicStrategyBot("Poor", 5)                      # can't cover a second $10 bet
+        self.assertEqual(self.action("6", "5", up="6", bot=poor)["action"], HIT)
+
+    def test_mimic_never_doubles(self):
+        mimic = MimicBot("Mimic", 1000)
+        self.assertEqual(self.action("6", "5", up="6", bot=mimic)["action"], HIT)
 
     def test_no_split_without_bankroll(self):
         broke = BasicStrategyBot("Broke", 5)                  # can't cover a second $10 bet

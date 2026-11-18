@@ -5,7 +5,7 @@ from blackjack.cards.card import Card
 from blackjack.cards.shoe import Shoe, ShoeView
 from blackjack.constants import (BET, BETTING, BOT_TURN, DEALER_CHECK, DEALER_TURN, DEALING,
                                  HI_LO_VALUES, HIT, LOSSES, MIN_BET, PLAYER_TURN, PUSHES,
-                                 ROUND_OVER, SETTLE, SETTLED, SPLIT, STAND, WINS)
+                                 ROUND_OVER, SETTLE, SETTLED, SPLIT, STAND, WINS, DOUBLE)
 from blackjack.counting.counter import Counter
 from blackjack.game.table import Table
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
@@ -73,6 +73,54 @@ class TestMidRoundReshuffle(unittest.TestCase):
         self.assertEqual(table.counter.running_count, expected)
 
 
+class TestDoubleDown(unittest.TestCase):
+    # BJ-44: first 2 cards only; doubles the bet, takes exactly one card, then stands
+
+    def stacked_table(self, ranks, bankroll=500):
+        # Table whose shoe deals `ranks` in order: player card, dealer up, player card, dealer hole, then hits
+        you = Player("You", bankroll)
+        table = Table([you], num_decks=1)
+        table.shoe.cards = [Card(rank, "Spades") for rank in reversed(ranks)]
+        table.shoe.cut_position = 10 ** 6
+        table.take_bets({you: 10})
+        table.deal()
+        table.check_dealer_blackjack()
+        return table, you
+
+    def test_double_takes_one_card_and_stands(self):
+        table, you = self.stacked_table(["6", "10", "5", "7", "9", "2"])     # you: 6+5 = 11, dealer 10 + 7
+        hand = you.hands[0]
+        card = table.double(you, hand)
+        assert card is not None
+        self.assertEqual((card.rank, len(hand.cards), hand.get_value()), ("9", 3, 20))
+        self.assertEqual((hand.bet, you.bankroll, hand.doubled), (20, 480, True))
+        self.assertIsNone(table.current_hand(you))          # stood: turn is over
+        self.assertEqual(table.phase, DEALER_TURN)
+        while table.phase != ROUND_OVER:
+            table.step()
+        self.assertEqual((hand.outcome, hand.net, you.bankroll), (WINS, 20, 520))   # 20 beats 17, paid on $20
+
+    def test_double_bust_loses_double(self):
+        table, you = self.stacked_table(["10", "10", "2", "7", "K"])         # 12, doubles into a K = 22
+        hand = you.hands[0]
+        table.double(you, hand)
+        self.assertEqual((hand.status, hand.net), (SETTLED, -20))
+        self.assertEqual(you.bankroll, 480)
+
+    def test_only_first_two_cards(self):
+        table, you = self.stacked_table(["2", "10", "3", "7", "4", "5"])
+        hand = you.hands[0]
+        table.hit(you, hand)                                # 3 cards now
+        self.assertFalse(hand.can_double())
+        self.assertIsNone(table.double(you, hand))
+        self.assertEqual((hand.bet, you.bankroll), (10, 490))
+
+    def test_needs_bankroll(self):
+        table, you = self.stacked_table(["6", "10", "5", "7", "9"], bankroll=15)   # $5 left after the bet
+        self.assertIsNone(table.double(you, you.hands[0]))
+        self.assertEqual(you.hands[0].bet, 10)
+
+
 class TestRoundFlow(unittest.TestCase):
     # Plays a lot of random rounds and checks the rules hold after every single step
 
@@ -93,7 +141,8 @@ class TestRoundFlow(unittest.TestCase):
             if table.phase == PLAYER_TURN:
                 hand = table.current_hand(table.active)
                 random.choice([lambda: table.hit(table.active, hand), lambda: table.stand(hand),
-                               lambda: table.split(table.active, hand)])()
+                               lambda: table.split(table.active, hand),
+                               lambda: table.double(table.active, hand)])()
             else:
                 self.assertTrue(table.step())
             self.assertGreaterEqual(PHASE_ORDER.index(table.phase), PHASE_ORDER.index(last))
@@ -161,7 +210,7 @@ class TestRoundFlow(unittest.TestCase):
             log = table.decision_log
         self.assertTrue(log)
         for record in log:
-            self.assertIn(record["action"], (BET, HIT, STAND, SPLIT))
+            self.assertIn(record["action"], (BET, HIT, STAND, SPLIT, DOUBLE))
             self.assertTrue(record["reason"])
             if record["action"] == BET:
                 self.assertEqual(record["bet_units"], record["amount"] / MIN_BET)

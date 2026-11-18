@@ -49,6 +49,10 @@ BET = "bet"
 HIT = "hit"
 STAND = "stand"
 SPLIT = "split"
+DOUBLE = "double"
+
+# Double down: first 2 cards only, doubles the bet, takes exactly one card, then stands
+DOUBLE_AFTER_SPLIT = True   # a split hand's first 2 cards can be doubled too (common 6-deck rule)
 
 # Counting (Hi-Lo): low cards +1, neutral 0, tens and aces -1
 HI_LO_VALUES = {

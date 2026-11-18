@@ -1,4 +1,4 @@
-from blackjack.constants import HIT, STAND, SPLIT
+from blackjack.constants import HIT, STAND, SPLIT, DOUBLE
 
 # Simplified basic strategy (project board, "Simplified basic strategy chart"; no double down).
 # Each chart is a dict keyed by (total, dealer up value). Dealer Ace = 11.
@@ -15,7 +15,13 @@ def _hard(total, up):
         return STAND if up <= 6 else HIT        # 13-16: stand vs 2-6, hit vs 7-A
     if total == 12:
         return STAND if 4 <= up <= 6 else HIT   # 12: stand vs 4-6
-    return HIT                                  # 11 or less
+    if total == 11:
+        return DOUBLE if up <= 10 else HIT      # 11: double vs 2-10, hit vs A
+    if total == 10:
+        return DOUBLE if up <= 9 else HIT       # 10: double vs 2-9
+    if total == 9:
+        return DOUBLE if 3 <= up <= 6 else HIT  # 9: double vs 3-6
+    return HIT                                  # 8 or less
 
 
 def _soft(total, up):
@@ -58,9 +64,10 @@ def chart_key(hand, dealer_up_card, can_split):
     return ("soft" if hand.is_soft() else "hard", hand.get_value(), up)
 
 
-def lookup(hand, dealer_up_card, can_split):
+def lookup(hand, dealer_up_card, can_split, can_double=False):
     # Returns (action, key, tables_checked).
-    # A pair the chart doesn't split falls through to its soft / hard total (5,5 -> hard 10)
+    # A pair the chart doesn't split falls through to its soft / hard total (5,5 -> hard 10).
+    # A double the hand can't make (more than 2 cards, or no bankroll for it) is played as a hit
     key = chart_key(hand, dealer_up_card, can_split)
     checked = [key[0]]
     if key[0] == "pairs":
@@ -69,7 +76,10 @@ def lookup(hand, dealer_up_card, can_split):
         key = chart_key(hand, dealer_up_card, can_split=False)
         checked.append(key[0])
     table, total, up = key
-    return CHARTS[table][(total, up)], key, checked
+    action = CHARTS[table][(total, up)]
+    if action == DOUBLE and not can_double:
+        action = HIT
+    return action, key, checked
 
 
 def describe(key):

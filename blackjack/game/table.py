@@ -1,5 +1,5 @@
 from blackjack.game.betting import remove_broke_players, estimated_edge, result_label
-from blackjack.constants import (MIN_BET, PLAYING, SETTLED, HIT, STAND, SPLIT,
+from blackjack.constants import (MIN_BET, PLAYING, SETTLED, HIT, STAND, SPLIT, DOUBLE,
                        BETTING, DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN,
                        DEALER_TURN, SETTLE, ROUND_OVER)
 from blackjack.counting.counter import Counter
@@ -184,6 +184,19 @@ class Table:
         self._end_turn_if_done()      # both hands can auto-stand on 21
         return True
 
+    def double(self, player, hand):
+        # Doubles the bet, deals exactly one card, then the hand stands (a bust settles as a loss).
+        # Returns the card, or None if doubling isn't allowed (not 2 cards, or bankroll can't cover it)
+        if not player.double_hand(hand):
+            return None
+        card = self.deal_to(hand)
+        if hand.is_bust():
+            player.settle_hand(hand, self.dealer.hand)
+        else:
+            hand.stand()
+        self._end_turn_if_done()
+        return card
+
     # 5. Bot turns
     def bot_step(self, bot):
         # Asks the bot for one decision and plays it; returns the decision record,
@@ -199,6 +212,8 @@ class Table:
         elif action == STAND:
             self.stand(hand)
         elif action == SPLIT and self.split(bot, hand):
+            pass
+        elif action == DOUBLE and self.double(bot, hand) is not None:
             pass
         else:
             raise ValueError(f"{bot.name} chose an illegal action: {action!r} on {hand}")
