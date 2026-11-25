@@ -1,9 +1,10 @@
 import pygame
 
 from blackjack.game.table import Table
+from blackjack.ui.draw import reset_fonts
 from blackjack.ui.screens import SCREEN_FOR_STATE
-from blackjack.ui.settings import (FONT_NAME, FPS, LETTERBOX, MIN_WINDOW_SIZE, SMALL_SIZE, START_FULLSCREEN,
-                                   TEXT_SIZE, TITLE_SIZE, WINDOW_HEIGHT, WINDOW_SIZE, WINDOW_TITLE, WINDOW_WIDTH)
+from blackjack.ui.settings import (FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT, WINDOW_SIZE,
+                                   WINDOW_TITLE, WINDOW_WIDTH)
 from blackjack.ui.states import SETUP, TRANSITIONS, state_for_phase
 
 MOUSE_EVENTS = (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION)
@@ -36,9 +37,7 @@ class App:
             self.toggle_fullscreen()
         self.clock = pygame.time.Clock()
         self.running = False
-        self.title_font = pygame.font.Font(FONT_NAME, TITLE_SIZE)
-        self.text_font = pygame.font.Font(FONT_NAME, TEXT_SIZE)
-        self.small_font = pygame.font.Font(FONT_NAME, SMALL_SIZE)
+        reset_fonts()                                   # fonts from an earlier pygame.init() can't be reused
 
         self.table: Table | None = None                 # the game session, made on the setup screen
         self.screens = {state: screen_class(self) for state, screen_class in SCREEN_FOR_STATE.items()}

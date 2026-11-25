@@ -4,7 +4,7 @@ from blackjack.game.seating import create_table
 from blackjack.players.roster import BOTS
 from blackjack.ui.draw import draw_text
 from blackjack.ui.screens.base import Screen
-from blackjack.ui.settings import GOLD, GRAY, RED, WHITE, WINDOW_WIDTH
+from blackjack.ui.settings import GOLD, GRAY, RED, TEXT_SIZE, WHITE, WINDOW_WIDTH
 from blackjack.ui.states import BETTING
 
 BOT_KEYS = {pygame.K_1: "mimic", pygame.K_2: "basic", pygame.K_3: "hilo"}
@@ -40,13 +40,14 @@ class SetupScreen(Screen):
 
     def draw(self, surface):
         super().draw(surface)
-        font, x = self.app.text_font, WINDOW_WIDTH // 2
-        draw_text(surface, font, "Who sits at the table?", (x, 170), WHITE, center=True)
+        x = WINDOW_WIDTH // 2
+        draw_text(surface, "Who sits at the table?", (x, 170), TEXT_SIZE, WHITE, center=True)
         for row, (key, bot_class) in enumerate(BOTS.items()):
             mark = "[x]" if key in self.chosen else "[  ]"
             color = WHITE if key in self.chosen else GRAY
-            draw_text(surface, font, f"{row + 1}   {mark}  {bot_class.strategy}", (x, 220 + row * 40), color, center=True)
-        draw_text(surface, font, f"Decks: {self.decks}   (Up / Down)", (x, 380), WHITE, center=True)
-        draw_text(surface, font, "Press Enter to start", (x, 460), GOLD, center=True)
+            draw_text(surface, f"{row + 1}   {mark}  {bot_class.strategy}", (x, 220 + row * 40), TEXT_SIZE, color,
+                      center=True)
+        draw_text(surface, f"Decks: {self.decks}   (Up / Down)", (x, 380), TEXT_SIZE, WHITE, center=True)
+        draw_text(surface, "Press Enter to start", (x, 460), TEXT_SIZE, GOLD, center=True)
         if self.message:
-            draw_text(surface, font, self.message, (x, 520), RED, center=True)
+            draw_text(surface, self.message, (x, 520), TEXT_SIZE, RED, center=True)

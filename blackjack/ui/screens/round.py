@@ -1,12 +1,21 @@
 import pygame
 
 from blackjack.constants import BLACKJACK, LOSSES, PLAYING, PUSHES, WINS
-from blackjack.ui.draw import draw_text, hand_label
+from blackjack.ui.draw import draw_hand, draw_text
 from blackjack.ui.screens.base import Screen, TimedScreen
-from blackjack.ui.settings import GOLD, GRAY, RED, STEP_DELAY, WHITE, WINDOW_HEIGHT, WINDOW_WIDTH
-
+from blackjack.ui.settings import (GOLD, GRAY, RED, SMALL_SIZE, STEP_DELAY, TEXT_SIZE, WHITE, WINDOW_HEIGHT,
+                                   WINDOW_WIDTH)
 
 RESULT_WORDS = {WINS: "WIN", LOSSES: "LOSS", PUSHES: "PUSH", BLACKJACK: "BLACKJACK"}
+
+# Layout of the round view on the 1280x720 canvas (y positions)
+DEALER_LABEL_Y = 24
+DEALER_CARDS_Y = 50
+COUNT_Y = 222
+LAST_MOVE_Y = 250
+SEAT_NAME_Y = 300
+SEAT_CARDS_Y = 352
+RESULT_Y = 512
 
 
 def result_text(hand):
@@ -19,44 +28,48 @@ def result_text(hand):
 
 def draw_table(screen, surface, prompt=""):
     # The round view shared by DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN and RESULTS:
-    # dealer on top, one column per seat along the bottom, count + last bot move in between.
-    # Text only; BJ-28 lays out the real table with drawn cards (BJ-23).
-    app, table = screen.app, screen.app.table
-    font, small = app.text_font, app.small_font
+    # dealer's cards on top, the count and last bot move in the middle, one column per seat along the
+    # bottom (split hands side by side), and the prompt / message at the bottom edge.
+    table = screen.app.table
     Screen.draw(screen, surface)
     center = WINDOW_WIDTH // 2
 
-    dealer_text = hand_label(table.dealer.hand, hide_second=not table.dealer.hole_revealed)
-    draw_text(surface, font, "Dealer", (center, 40), GOLD, center=True)
-    draw_text(surface, font, dealer_text or "-", (center, 80), WHITE, center=True)
+    draw_text(surface, "Dealer", (center, DEALER_LABEL_Y), TEXT_SIZE, GOLD, center=True)
+    if table.dealer.hand.cards:
+        draw_hand(surface, table.dealer.hand, (center, DEALER_CARDS_Y), hide_second=not table.dealer.hole_revealed)
 
-    count = app.table.counter
-    draw_text(surface, small, f"Running count {count.running_count:+} · True count {count.trueCount(table.shoe):+.1f} · "
-              f"{table.shoe.decks_left():.1f} decks left", (center, 150), GRAY, center=True)
+    count = table.counter
+    draw_text(surface, f"Running count {count.running_count:+} · True count {count.trueCount(table.shoe):+.1f} · "
+              f"{table.shoe.decks_left():.1f} decks left", (center, COUNT_Y), SMALL_SIZE, GRAY, center=True)
     if table.decision_log:
         last = table.decision_log[-1]
-        draw_text(surface, small, f"{last['bot']}: {last['reason']}", (center, 185), GRAY, center=True)
+        draw_text(surface, f"{last['bot']}: {last['reason']}", (center, LAST_MOVE_Y), SMALL_SIZE, GRAY, center=True)
 
     seats = table.players
-    width = WINDOW_WIDTH // max(len(seats), 1)
+    column_width = WINDOW_WIDTH // max(len(seats), 1)
     for column, player in enumerate(seats):
-        x = column * width + width // 2
-        y = 380
+        left = column * column_width
+        x = left + column_width // 2
         is_active = player is table.active
-        color = GOLD if is_active else WHITE
-        draw_text(surface, font, f"{'> ' if is_active else ''}{player.name}", (x, y), color, center=True)
-        draw_text(surface, small, f"${player.bankroll:,.0f}", (x, y + 34), GRAY, center=True)
-        for row, hand in enumerate(player.hands):
-            line = f"{hand_label(hand)}  (${hand.bet})"
-            hand_color = GOLD if is_active and hand.status == PLAYING and hand is table.current_hand(player) else WHITE
-            draw_text(surface, small, line, (x, y + 74 + row * 56), hand_color, center=True)
+        draw_text(surface, f"{'> ' if is_active else ''}{player.name}", (x, SEAT_NAME_Y), TEXT_SIZE,
+                  GOLD if is_active else WHITE, center=True)
+        draw_text(surface, f"${player.bankroll:,.0f}", (x, SEAT_NAME_Y + 28), SMALL_SIZE, GRAY, center=True)
+        if not player.hands:
+            draw_text(surface, "no bet", (x, SEAT_CARDS_Y + 40), SMALL_SIZE, GRAY, center=True)
+            continue
+        hand_width = column_width // len(player.hands)          # split hands share the column
+        current = table.current_hand(player) if is_active else None
+        for i, hand in enumerate(player.hands):
+            hand_x = left + i * hand_width + hand_width // 2
+            draw_hand(surface, hand, (hand_x, SEAT_CARDS_Y), max_width=hand_width - 16,
+                      highlight=hand is current and hand.status == PLAYING)
             if hand.outcome is not None:
-                draw_text(surface, small, result_text(hand), (x, y + 100 + row * 56), GOLD, center=True)
+                draw_text(surface, result_text(hand), (hand_x, RESULT_Y), SMALL_SIZE, GOLD, center=True)
 
     if prompt:
-        draw_text(surface, font, prompt, (center, WINDOW_HEIGHT - 70), GOLD, center=True)
+        draw_text(surface, prompt, (center, WINDOW_HEIGHT - 70), TEXT_SIZE, GOLD, center=True)
     if screen.message:
-        draw_text(surface, font, screen.message, (center, WINDOW_HEIGHT - 35), RED, center=True)
+        draw_text(surface, screen.message, (center, WINDOW_HEIGHT - 35), TEXT_SIZE, RED, center=True)
 
 
 class DealingScreen(TimedScreen):
