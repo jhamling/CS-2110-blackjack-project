@@ -98,6 +98,9 @@ class App:
         if self.fullscreen:
             self.window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         else:
+            # Called twice on purpose: with SDL 2.28 (pip's pygame 2.6.1) the first call only leaves
+            # fullscreen and keeps the fullscreen size; the second sets the window size
+            pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
             self.window = pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
 
     def scaled_rect(self):

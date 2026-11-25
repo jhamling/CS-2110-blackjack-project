@@ -1,0 +1,31 @@
+# Runs every test and pyright on each pull request and on every push to main, so a PR shows
+# a green check (or a red X with the failing test) before anyone merges it.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      SDL_VIDEODRIVER: dummy            # pygame tests run without a screen
+      SDL_AUDIODRIVER: dummy
+      PYGAME_HIDE_SUPPORT_PROMPT: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"        # pygame 2.6.1 has ready-made wheels for it; the code needs 3.10+
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt pyright==1.1.412
+      - name: Unit tests
+        run: python -m unittest -v
+      - name: Pyright
+        run: pyright
