@@ -1,5 +1,8 @@
 import os
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")      # no real window during tests
@@ -9,13 +12,14 @@ import pygame                                           # noqa: E402
 from blackjack.cards.card import Card                   # noqa: E402
 from blackjack.cards.hand import Hand                   # noqa: E402
 from blackjack.ui import draw                           # noqa: E402
-from blackjack.ui.settings import (CARD_BACK, CARD_BLACK, CARD_FAN, CARD_HEIGHT, CARD_RED,   # noqa: E402
-                                   CARD_WIDTH, HIGHLIGHT)
+from blackjack.constants import RANK_VALUES, SUITS      # noqa: E402
+from blackjack.ui.settings import (CARD_BACK, CARD_BACK_IMAGE, CARD_BLACK, CARD_FAN, CARD_HEIGHT,   # noqa: E402
+                                   CARD_IMAGE_DIR, CARD_RED, CARD_WIDTH, HIGHLIGHT)
 
 
 def setUpModule():
     pygame.init()
-    draw.reset_fonts()
+    draw.reset_caches()
 
 
 def tearDownModule():
@@ -53,7 +57,7 @@ class TestText(unittest.TestCase):
 
     def test_fonts_are_loaded_once_per_size(self):
         self.assertIs(draw.get_font(30), draw.get_font(30))
-        draw.reset_fonts()
+        draw.reset_caches()
         self.assertEqual(draw._fonts, {})
 
 
@@ -110,6 +114,62 @@ class TestCards(unittest.TestCase):
     def test_rounded_corners(self):
         rect = draw.draw_card(self.surface, Card("2", "Clubs"), (10, 10))
         self.assertEqual(self.surface.get_at(rect.topleft)[:3], (0, 100, 0))    # corner pixel is still felt
+
+
+class TestCardImages(unittest.TestCase):
+    # BJ-79: card art from the pack in assets/cards/, with drawn cards as the fallback
+
+    def tearDown(self):
+        draw.reset_caches()                     # other tests check the drawn cards
+
+    def loaded(self, card, face_up=True) -> pygame.Surface:
+        image = draw.card_image(card, face_up)
+        assert image is not None, f"{card} isn't loaded"
+        return image
+
+    def test_file_names(self):
+        self.assertEqual(draw.card_image_name(Card("K", "Hearts")), "card_heart_13.png")
+        self.assertEqual(draw.card_image_name(Card("A", "Clubs")), "card_clubs_1.png")     # clubs is plural
+        self.assertEqual(draw.card_image_name(Card("10", "Diamonds")), "card_diamond_10.png")
+        self.assertEqual(draw.card_image_name(Card("Q", "Spades")), "card_spade_12.png")
+
+    def test_every_card_and_the_back_has_a_file(self):
+        names = [draw.card_image_name(Card(rank, suit)) for suit in SUITS for rank in RANK_VALUES]
+        self.assertEqual(len(set(names)), 52)
+        for name in names + [CARD_BACK_IMAGE]:
+            self.assertTrue((CARD_IMAGE_DIR / name).is_file(), name)
+
+    def test_loads_and_scales_every_image(self):
+        self.assertEqual(draw.load_card_images(), 53)
+        for card in (Card("A", "Spades"), Card("K", "Hearts")):
+            self.assertEqual(self.loaded(card).get_size(), (CARD_WIDTH, CARD_HEIGHT))
+        self.assertEqual(self.loaded(Card("2", "Clubs"), face_up=False).get_size(), (CARD_WIDTH, CARD_HEIGHT))
+
+    def test_draw_card_uses_the_image(self):
+        draw.load_card_images()
+        surface = pygame.Surface((200, 200))
+        rect = draw.draw_card(surface, Card("K", "Hearts"), (10, 10))
+        expected = pygame.Surface((200, 200))
+        expected.blit(self.loaded(Card("K", "Hearts")), (10, 10))
+        self.assertEqual(pygame.image.tobytes(surface.subsurface(rect), "RGB"),
+                         pygame.image.tobytes(expected.subsurface(rect), "RGB"))
+
+    def test_missing_folder_falls_back_to_drawn_cards(self):
+        with patch("sys.stderr"):                                     # keep the warning out of the test output
+            self.assertEqual(draw.load_card_images(Path("/no/such/folder")), 0)
+        surface = pygame.Surface((200, 200))
+        rect = draw.draw_card(surface, Card("A", "Hearts"), (10, 10), face_up=False)   # no crash
+        self.assertGreater(count_pixels(surface, rect, CARD_BACK, tolerance=10), rect.width * rect.height // 3)
+
+    def test_broken_file_is_skipped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for file in CARD_IMAGE_DIR.glob("*.png"):
+                shutil.copy(file, folder)
+            Path(folder, "card_heart_13.png").write_bytes(b"not a png")
+            with patch("sys.stderr"):
+                self.assertEqual(draw.load_card_images(Path(folder)), 52)
+        self.assertIsNone(draw.card_image(Card("K", "Hearts")))       # this one gets drawn instead
+        self.assertIsNotNone(draw.card_image(Card("Q", "Hearts")))
 
 
 class TestHands(unittest.TestCase):

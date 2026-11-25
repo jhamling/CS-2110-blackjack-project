@@ -174,6 +174,7 @@ blocks at the bottom of a file.
 ```
 main.py                 starts the game (pygame window; --terminal for the terminal version)
 simulate.py             bots-only simulation: each bot's edge over many rounds
+assets/cards/           card art: 52 faces (card_<suit>_<1-13>.png) + 1 back, from the Card_Game_GFX pack
 blackjack/
   constants.py          every shared number and name (ranks, bet limits, phases, ...)
   cards/
@@ -216,6 +217,12 @@ tests/                  unittest tests, one file per area
 
 Imports always start from the package: `from blackjack.cards.card import Card`. Run things from the repo root
 (`python main.py`, `python -m unittest`), not from inside a folder.
+
+## Credits
+
+- Card art (`assets/cards/`): the "Card_Game_GFX" pack (52 faces + `blue_back_intricate`).
+  **TODO: add the author, source link and license** before submitting. If any image is missing,
+  the game draws that card itself instead.
 
 # Git Crash Course
 

@@ -1,11 +1,15 @@
 import pygame
 
-from blackjack.ui.settings import (CARD_BACK, CARD_BACK_TRIM, CARD_BLACK, CARD_EDGE, CARD_FACE, CARD_FAN,
-                                   CARD_HEIGHT, CARD_RADIUS, CARD_RED, CARD_WIDTH, FONT_NAME, GRAY, HIGHLIGHT,
-                                   SMALL_SIZE, WHITE)
+import sys
+
+from blackjack.cards.card import Card
+from blackjack.constants import RANK_VALUES, SUITS
+from blackjack.ui.settings import (CARD_BACK, CARD_BACK_IMAGE, CARD_BACK_TRIM, CARD_BLACK, CARD_EDGE, CARD_FACE,
+                                   CARD_FAN, CARD_HEIGHT, CARD_IMAGE_DIR, CARD_RADIUS, CARD_RED, CARD_WIDTH,
+                                   FONT_NAME, GRAY, HIGHLIGHT, SMALL_SIZE, WHITE)
 
 # Drawing helpers shared by every screen: text, single cards, and fanned hands.
-# Cards are drawn shapes for now; BJ-79 swaps in images inside draw_card() only.
+# Cards use the images in assets/cards/ (BJ-79); any card whose image is missing is drawn as a shape.
 
 SUIT_SYMBOLS = {"Spades": "♠", "Hearts": "♥", "Diamonds": "♦", "Clubs": "♣"}
 SUIT_LETTERS = {"Spades": "S", "Hearts": "H", "Diamonds": "D", "Clubs": "C"}
@@ -14,8 +18,14 @@ RED_SUITS = ("Hearts", "Diamonds")
 SYMBOL_FONT_NAMES = ("dejavusans", "segoeuisymbol", "notosanssymbols2", "applesymbols", "arialunicodems")
 MISSING_CHAR = ""         # private-use character: no font has a real glyph for it
 
+# Card image files: card_<suit>_<1-13>.png (1 = Ace, 11/12/13 = J/Q/K). The pack spells clubs plural
+SUIT_FILE_NAMES = {"Spades": "spade", "Hearts": "heart", "Diamonds": "diamond", "Clubs": "clubs"}
+RANK_FILE_NUMBERS = {"A": 1, "J": 11, "Q": 12, "K": 13}
+BACK = "back"           # key for the card back in the loaded images
+
 _fonts = {}             # size -> pygame Font, so each size is only loaded once
 _suit_fonts = {}        # size -> Font that really draws ♠♥♦♣, or None (use S/H/D/C)
+_card_images = {}       # file name (or BACK) -> image scaled to the card size; filled by load_card_images()
 
 
 def get_font(size):
@@ -24,10 +34,45 @@ def get_font(size):
     return _fonts[size]
 
 
-def reset_fonts():
-    # Forget loaded fonts; call after pygame.init() since fonts don't survive pygame.quit()
+def reset_caches():
+    # Forget loaded fonts and card images; call after pygame.init(), since they don't survive pygame.quit()
     _fonts.clear()
     _suit_fonts.clear()
+    _card_images.clear()
+
+
+def card_image_name(card):
+    # Card("K", "Hearts") -> "card_heart_13.png", Card("A", "Clubs") -> "card_clubs_1.png"
+    number = RANK_FILE_NUMBERS.get(card.rank, card.rank)
+    return f"card_{SUIT_FILE_NAMES[card.suit]}_{number}.png"
+
+
+def load_card_images(folder=CARD_IMAGE_DIR):
+    # Loads all 52 card faces + the back once, scaled to the card size. A missing or broken file is
+    # skipped (that card is drawn as a shape instead); returns how many images loaded
+    _card_images.clear()
+    wanted = {card_image_name(Card(rank, suit)): card_image_name(Card(rank, suit))
+              for suit in SUITS for rank in RANK_VALUES}
+    wanted[BACK] = CARD_BACK_IMAGE
+    missing = []
+    for key, file_name in wanted.items():
+        try:
+            image = pygame.image.load(str(folder / file_name))
+        except (pygame.error, FileNotFoundError):
+            missing.append(file_name)
+            continue
+        if pygame.display.get_surface() is not None:
+            image = image.convert_alpha()                   # faster to draw once the window exists
+        _card_images[key] = pygame.transform.smoothscale(image, (CARD_WIDTH, CARD_HEIGHT))
+    if missing:
+        print(f"Card images: {len(missing)} of {len(wanted)} missing or unreadable in {folder}; "
+              f"drawing those cards instead (e.g. {missing[0]})", file=sys.stderr)
+    return len(_card_images)
+
+
+def card_image(card, face_up=True):
+    # The loaded image for this card (or the back), or None if it isn't loaded
+    return _card_images.get(card_image_name(card) if face_up else BACK)
 
 
 def draw_text(surface, text, pos, size, color, center=False, font=None):
@@ -77,9 +122,14 @@ def suit_color(suit):
 
 
 def draw_card(surface, card, pos, face_up=True):
-    # One card with its top-left corner at pos: rank + suit in the corner and a big suit in the middle,
-    # or the card back when face down (the dealer's hole card). Returns the card's rect
+    # One card with its top-left corner at pos, or the card back when face down (the dealer's hole card).
+    # Uses the card's image when it's loaded; otherwise draws it: rank + suit in the corner and a big
+    # suit in the middle. Returns the card's rect
     rect = pygame.Rect(pos, (CARD_WIDTH, CARD_HEIGHT))
+    image = card_image(card, face_up)
+    if image is not None:
+        surface.blit(image, rect)
+        return rect
     if not face_up:
         pygame.draw.rect(surface, CARD_BACK, rect, border_radius=CARD_RADIUS)
         inner = rect.inflate(-12, -12)
