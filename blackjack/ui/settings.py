@@ -1,3 +1,5 @@
+from pathlib import Path
+
 # Pygame window and drawing constants (sizes, timing, colors) in one place.
 # Game rules live in blackjack/constants.py; this file is only about how things look.
 
@@ -27,9 +29,11 @@ TITLE_SIZE = 64
 TEXT_SIZE = 28
 SMALL_SIZE = 22
 
-# Cards (drawn by blackjack/ui/draw.py; BJ-79 swaps in card images)
+# Cards: images from assets/cards/ (BJ-79), or drawn shapes if the images can't be loaded
+CARD_IMAGE_DIR = Path(__file__).resolve().parents[2] / "assets" / "cards"     # <repo>/assets/cards
+CARD_BACK_IMAGE = "blue_back_intricate.png"     # the pack has 48 backs; only this one is copied in
 CARD_WIDTH = 80
-CARD_HEIGHT = 112
+CARD_HEIGHT = 108               # same shape as the 800x1080 card images
 CARD_RADIUS = 8                 # rounded corners
 CARD_FAN = 28                   # how far each card in a hand sits to the right of the one before
 CARD_FACE = (250, 250, 244)

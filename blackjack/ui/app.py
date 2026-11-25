@@ -1,7 +1,7 @@
 import pygame
 
 from blackjack.game.table import Table
-from blackjack.ui.draw import reset_fonts
+from blackjack.ui.draw import load_card_images, reset_caches
 from blackjack.ui.screens import SCREEN_FOR_STATE
 from blackjack.ui.settings import (FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT, WINDOW_SIZE,
                                    WINDOW_TITLE, WINDOW_WIDTH)
@@ -37,7 +37,8 @@ class App:
             self.toggle_fullscreen()
         self.clock = pygame.time.Clock()
         self.running = False
-        reset_fonts()                                   # fonts from an earlier pygame.init() can't be reused
+        reset_caches()                                  # fonts/images from an earlier pygame.init() can't be reused
+        load_card_images()                              # all 52 cards + the back, once (drawn cards if missing)
 
         self.table: Table | None = None                 # the game session, made on the setup screen
         self.screens = {state: screen_class(self) for state, screen_class in SCREEN_FOR_STATE.items()}
