@@ -15,8 +15,8 @@ jobs:
   link:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/github-script@v7
+      - uses: actions/checkout@v7
+      - uses: actions/github-script@v8
         with:
           script: |
             const linkTicket = require("./.github/scripts/link-ticket.js");

@@ -4,10 +4,10 @@ Blackjack with card-counting bots. Terminal version for now, pygame screens comi
 
 ## Run it
 
-From the repo root (needs Python 3.8+ and pygame):
+From the repo root (needs Python 3.10+):
 
 ```bash
-pip install pygame
+pip install -r requirements.txt   # pygame 2.6.1
 python main.py              # pygame, opens fullscreen: F11 for a resizable window, Esc to quit
 python main.py --terminal   # terminal version
 ```
@@ -259,6 +259,10 @@ Name each branch after its ticket, e.g. `git checkout -b BJ-22`. When you open t
 (`.github/workflows/link-ticket.yml`) finds the "BJ-22 ..." issue and adds `Closes #<issue>` to the
 description, so the PR shows up on the ticket and the Project board, and merging it closes the ticket.
 If it can't tell which ticket you mean, it leaves a comment on the PR instead.
+
+Every PR (and every push to `main`) also runs all the tests and pyright on GitHub
+(`.github/workflows/tests.yml`, Python 3.12). Wait for the green **Tests** check before merging;
+a red X links to the failing test.
 
 
 ## Merge conflicts
