@@ -30,9 +30,17 @@ class Player:
         self.round_ev += amount * edge
         return True
 
+    def can_split(self, hand):
+        # Split is only legal on a pair the bankroll can cover a second bet for
+        return hand.can_split() and hand.bet <= self.bankroll
+
+    def can_double(self, hand):
+        # Double is only legal on the first 2 cards, with bankroll to match the bet
+        return hand.can_double() and hand.bet <= self.bankroll
+
     def split_hand(self, hand):
         # Split needs a second bet equal to the first; False if the hand can't split or bankroll can't cover it
-        if not hand.can_split() or hand.bet > self.bankroll:
+        if not self.can_split(hand):
             return False
         self.bankroll -= hand.bet
         new_hand = hand.split()
@@ -42,7 +50,7 @@ class Player:
     def double_hand(self, hand):
         # Double down needs a second bet equal to the first; False if the hand can't double
         # or the bankroll can't cover it
-        if not hand.can_double() or hand.bet > self.bankroll:
+        if not self.can_double(hand):
             return False
         self.bankroll -= hand.bet
         hand.bet *= 2

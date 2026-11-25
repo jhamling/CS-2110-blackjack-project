@@ -33,14 +33,6 @@ class Bot(Player):
 
     # Helpers for subclasses
 
-    def can_split(self, hand):
-        # Split is only legal on a pair the bankroll can cover a second bet for
-        return hand.can_split() and hand.bet <= self.bankroll
-
-    def can_double(self, hand):
-        # Double is only legal on the first 2 cards, with bankroll to match the bet
-        return hand.can_double() and hand.bet <= self.bankroll
-
     def chart_key(self, hand, dealer_up_card):
         # Which strategy table to check first and the key to look up, e.g. ("hard", 16, 10).
         # Pairs (if this bot can split them) first, then soft totals, then hard. Aces count as 11
