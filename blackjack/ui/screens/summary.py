@@ -3,7 +3,7 @@ import pygame
 from blackjack.constants import LOSSES, PUSHES, WINS
 from blackjack.ui.draw import draw_text
 from blackjack.ui.screens.base import Screen
-from blackjack.ui.settings import GOLD, WHITE, WINDOW_WIDTH
+from blackjack.ui.settings import GOLD, TEXT_SIZE, WHITE, WINDOW_WIDTH
 from blackjack.ui.states import SETUP
 
 
@@ -19,11 +19,11 @@ class SummaryScreen(Screen):
 
     def draw(self, surface):
         super().draw(surface)
-        font, x = self.app.text_font, WINDOW_WIDTH // 2
+        x = WINDOW_WIDTH // 2
         stats = sorted(self.app.table.session_stats(), key=lambda s: s["bankroll"], reverse=True)
         for row, s in enumerate(stats):
             line = (f"{row + 1}. {s['name']}: ${s['bankroll']:,.0f}   net {s['net']:+,.0f}   "
                     f"W/L/P {s[WINS]}/{s[LOSSES]}/{s[PUSHES]}   "
                     f"{s['hands_played']} hand{'' if s['hands_played'] == 1 else 's'}")
-            draw_text(surface, font, line, (x, 170 + row * 44), WHITE, center=True)
-        draw_text(surface, font, "Enter: new game · Esc: quit", (x, 560), GOLD, center=True)
+            draw_text(surface, line, (x, 170 + row * 44), TEXT_SIZE, WHITE, center=True)
+        draw_text(surface, "Enter: new game · Esc: quit", (x, 560), TEXT_SIZE, GOLD, center=True)

@@ -202,7 +202,8 @@ blackjack/
                         screens draw on a fixed 1280x720 canvas that's scaled to fit the window
     settings.py         canvas size, min window size, title, FPS, step delay, colors, fonts
     states.py           the 8 game states, table phase -> state, allowed transitions
-    draw.py             draw_text, card / hand labels (BJ-23 adds drawn cards)
+    draw.py             draw_text, draw_card (face up / back), draw_hand (fanned, total + bet);
+                        suit symbols ♠♥♦♣ from a font that has them, else S/H/D/C
     screens/            one screen per state, each with its own handle_event / update / draw
       base.py           Screen (and TimedScreen for the automatic states)
       setup.py          SETUP: bots + decks

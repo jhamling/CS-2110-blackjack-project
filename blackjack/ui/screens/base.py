@@ -1,4 +1,4 @@
-from blackjack.ui.settings import FELT_GREEN, GOLD, WINDOW_WIDTH
+from blackjack.ui.settings import FELT_GREEN, GOLD, TITLE_SIZE, WINDOW_WIDTH
 from blackjack.ui.draw import draw_text
 
 
@@ -28,7 +28,7 @@ class Screen:
     def draw(self, surface):
         surface.fill(FELT_GREEN)
         if self.title:
-            draw_text(surface, self.app.title_font, self.title, (WINDOW_WIDTH // 2, 60), GOLD, center=True)
+            draw_text(surface, self.title, (WINDOW_WIDTH // 2, 60), TITLE_SIZE, GOLD, center=True)
 
 
 class TimedScreen(Screen):

@@ -4,7 +4,7 @@ from blackjack.constants import MAX_BET, MIN_BET
 from blackjack.game.betting import is_valid_bet
 from blackjack.ui.draw import draw_text
 from blackjack.ui.screens.base import Screen
-from blackjack.ui.settings import GOLD, RED, WHITE, WINDOW_WIDTH
+from blackjack.ui.settings import GOLD, RED, TEXT_SIZE, TITLE_SIZE, WHITE, WINDOW_WIDTH
 from blackjack.ui.states import SUMMARY
 
 
@@ -44,10 +44,12 @@ class BettingScreen(Screen):
 
     def draw(self, surface):
         super().draw(surface)
-        font, x = self.app.text_font, WINDOW_WIDTH // 2
+        x = WINDOW_WIDTH // 2
         for row, player in enumerate(self.app.table.players):
-            draw_text(surface, font, f"{player.name}: ${player.bankroll:,.0f}", (x, 160 + row * 36), WHITE, center=True)
-        draw_text(surface, self.app.title_font, f"${self.bet}", (x, 380), GOLD, center=True)
-        draw_text(surface, font, "Up / Down to change · Enter to deal · C to cash out", (x, 450), WHITE, center=True)
+            draw_text(surface, f"{player.name}: ${player.bankroll:,.0f}", (x, 160 + row * 36), TEXT_SIZE, WHITE,
+                      center=True)
+        draw_text(surface, f"${self.bet}", (x, 380), TITLE_SIZE, GOLD, center=True)
+        draw_text(surface, "Up / Down to change · Enter to deal · C to cash out", (x, 450), TEXT_SIZE, WHITE,
+                  center=True)
         if self.message:
-            draw_text(surface, font, self.message, (x, 500), RED, center=True)
+            draw_text(surface, self.message, (x, 500), TEXT_SIZE, RED, center=True)
