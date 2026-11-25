@@ -84,6 +84,35 @@ def draw_text(surface, text, pos, size, color, center=False, font=None):
     return rect
 
 
+def wrap_text(text, size, width):
+    # Splits text into lines that each fit in width pixels at this font size
+    font = get_font(size)
+    lines, line = [], ""
+    for word in text.split():
+        candidate = f"{line} {word}".strip()
+        if line and font.size(candidate)[0] > width:
+            lines.append(line)
+            line = word
+        else:
+            line = candidate
+    if line:
+        lines.append(line)
+    return lines
+
+
+def draw_paragraph(surface, text, pos, size, color, width, center=False):
+    # Draws wrapped text starting at pos (top-left, or top-middle if center=True); returns the y below it
+    x, y = pos
+    line_height = get_font(size).get_linesize()
+    for line in wrap_text(text, size, width):
+        if center:
+            draw_text(surface, line, (x, y + line_height // 2), size, color, center=True)
+        else:
+            draw_text(surface, line, (x, y), size, color)
+        y += line_height
+    return y
+
+
 def draws_glyph(font, char):
     # True if the font really draws char. A missing glyph renders as the same "box" as a character
     # no font has, so compare the pixels (asking the font's metrics isn't reliable: it said yes for boxes)

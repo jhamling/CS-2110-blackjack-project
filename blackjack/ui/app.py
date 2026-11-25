@@ -55,6 +55,10 @@ class App:
             self.state = new_state
             self.screens[new_state].enter()
 
+    def mouse_pos(self):
+        # The mouse position in 1280x720 canvas coordinates (for hover effects)
+        return self.to_canvas(pygame.mouse.get_pos())
+
     def follow_table(self):
         # During a round: switch to the state for the table's current phase
         if self.table is None:

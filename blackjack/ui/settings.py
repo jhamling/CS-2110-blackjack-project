@@ -43,3 +43,9 @@ CARD_RED = (200, 35, 45)        # hearts, diamonds
 CARD_BACK = (36, 66, 140)
 CARD_BACK_TRIM = (205, 215, 240)
 HIGHLIGHT = (240, 200, 90)      # outline around the hand being played
+
+# Buttons (blackjack/ui/widgets.py)
+BUTTON_COLOR = (14, 70, 36)
+BUTTON_HOVER = (30, 120, 64)
+BUTTON_DISABLED = (40, 60, 45)
+BUTTON_TEXT = (240, 200, 90)
