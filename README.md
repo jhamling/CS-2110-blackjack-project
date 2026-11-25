@@ -16,7 +16,8 @@ Everyone starts with $1,000. Pygame controls (keyboard for now; buttons come wit
 
 | Screen | Keys |
 | --- | --- |
-| Setup | `1` `2` `3` toggle Mimic / Basic / Hi-Lo · `↑` `↓` decks (1–8) · `Enter` start |
+| Setup | `1` `2` `3` toggle Mimic / Basic / Hi-Lo · `↑` `↓` decks (1–8) · `Enter` start · **How the bots work** button or `I` |
+| How the bots work | each bot's play, betting, card counting and simulated edge · **Back** button or `Backspace` |
 | Betting | `↑` `↓` bet ±$10 · `Enter` deal · `C` cash out |
 | Your turn | `H` hit · `S` stand · `D` double down · `P` split |
 | Results | `Enter` next round · `C` cash out |
@@ -202,9 +203,10 @@ blackjack/
     app.py              App: resizable window + main loop (events -> update -> draw -> present -> tick);
                         screens draw on a fixed 1280x720 canvas that's scaled to fit the window
     settings.py         canvas size, min window size, title, FPS, step delay, colors, fonts
-    states.py           the 8 game states, table phase -> state, allowed transitions
+    states.py           the 9 game states, table phase -> state, allowed transitions
     draw.py             draw_text, draw_card (face up / back), draw_hand (fanned, total + bet);
                         suit symbols ♠♥♦♣ from a font that has them, else S/H/D/C
+    widgets.py          Button: click / hover / disabled (more widgets come with BJ-24, BJ-25)
     screens/            one screen per state, each with its own handle_event / update / draw
       base.py           Screen (and TimedScreen for the automatic states)
       setup.py          SETUP: bots + decks
@@ -212,6 +214,7 @@ blackjack/
       round.py          DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN + the shared table view
       results.py        RESULTS: next round / cash out
       summary.py        SUMMARY: seats ranked by bankroll
+      bot_info.py       BOT_INFO: how each bot plays and counts, and its edge from simulate.py
 tests/                  unittest tests, one file per area
 ```
 

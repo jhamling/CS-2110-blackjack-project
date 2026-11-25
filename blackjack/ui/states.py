@@ -11,8 +11,9 @@ BOT_TURNS = "BOT_TURNS"         # bots decide one move at a time (automatic)
 DEALER_TURN = "DEALER_TURN"     # dealer reveals and draws, then hands are paid (automatic)
 RESULTS = "RESULTS"             # round results: next round or cash out (input)
 SUMMARY = "SUMMARY"             # session summary: new game (input)
+BOT_INFO = "BOT_INFO"           # how each bot plays, counts and what its edge is (from setup)
 
-STATES = (SETUP, BETTING, DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS, SUMMARY)
+STATES = (SETUP, BETTING, DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS, SUMMARY, BOT_INFO)
 
 # During a round the table's phase decides the state (round flow, BJ-13)
 STATE_FOR_PHASE = {
@@ -28,7 +29,8 @@ STATE_FOR_PHASE = {
 
 # Every move the state machine is allowed to make (tests check against this)
 TRANSITIONS = {
-    SETUP: {BETTING},
+    SETUP: {BETTING, BOT_INFO},                                 # start, or read about the bots
+    BOT_INFO: {SETUP},                                          # back
     BETTING: {DEALING, SUMMARY},                                # deal, or cash out
     DEALING: {PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS},    # blackjacks can skip turns
     PLAYER_TURN: {BOT_TURNS, DEALER_TURN, RESULTS},
