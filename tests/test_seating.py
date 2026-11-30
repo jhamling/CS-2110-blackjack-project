@@ -32,7 +32,8 @@ class TestSeating(unittest.TestCase):
                                            (["kobot"], 6, "You", "Unknown bot"),
                                            (["basic"], 0, "You", "between 1 and 8"),
                                            (["basic"], 9, "You", "between 1 and 8"),
-                                           ([], 6, "   ", "blank")):
+                                           ([], 6, "   ", "blank"),
+                                           ([], 6, "Thirteen Char", "at most 12")):
             with self.assertRaises(ValueError) as caught:
                 create_table(keys, num_decks=decks, player_name=name)
             self.assertIn(message, str(caught.exception))

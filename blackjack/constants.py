@@ -40,6 +40,9 @@ MIN_BET = 10
 MAX_BET = 500
 STARTING_BANKROLL = 1000    # every seat starts with this (table rules)
 MAX_BOTS = 3                # bots that can sit next to the player
+MIN_DECKS = 1               # decks in the shoe, chosen on the setup screen
+MAX_DECKS = 8
+MAX_NAME_LENGTH = 12        # player name on the setup screen
 BLACKJACK_PAYOUT = 1.5   # 3:2
 BASE_EDGE = -0.005       # player's edge off the top (~0.5% house edge); placeholder until BJ-54
 

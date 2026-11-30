@@ -1,4 +1,4 @@
-from blackjack.constants import MAX_BOTS, STARTING_BANKROLL
+from blackjack.constants import MAX_BOTS, MAX_DECKS, MAX_NAME_LENGTH, MIN_DECKS, STARTING_BANKROLL
 from blackjack.game.table import Table
 from blackjack.players.player import Player
 from blackjack.players.roster import BOTS
@@ -16,10 +16,12 @@ def create_table(bot_keys, num_decks=6, player_name="You", bankroll=STARTING_BAN
         raise ValueError("Each bot can only sit down once")
     if len(keys) > MAX_BOTS:
         raise ValueError(f"At most {MAX_BOTS} bots can sit down")
-    if not 1 <= num_decks <= 8:
-        raise ValueError("Decks must be between 1 and 8")
+    if not MIN_DECKS <= num_decks <= MAX_DECKS:
+        raise ValueError(f"Decks must be between {MIN_DECKS} and {MAX_DECKS}")
     if not player_name.strip():
         raise ValueError("Name can't be blank")
+    if len(player_name.strip()) > MAX_NAME_LENGTH:
+        raise ValueError(f"Name can be at most {MAX_NAME_LENGTH} characters")
 
     bots = [bot_class(bot_class.strategy, bankroll) for key, bot_class in BOTS.items() if key in keys]
     return Table([Player(player_name.strip(), bankroll), *bots], num_decks=num_decks)

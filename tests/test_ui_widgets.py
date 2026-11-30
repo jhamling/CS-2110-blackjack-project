@@ -11,7 +11,7 @@ from blackjack.ui import draw                           # noqa: E402
 from blackjack.ui.app import App                        # noqa: E402
 from blackjack.ui.screens.bot_info import BOT_PAGES     # noqa: E402
 from blackjack.ui.states import BETTING, BOT_INFO, SETUP, TRANSITIONS   # noqa: E402
-from blackjack.ui.widgets import Button, TextBox        # noqa: E402
+from blackjack.ui.widgets import Button, TextBox, Toggle    # noqa: E402
 
 
 def click(pos, button=1):
@@ -20,6 +20,12 @@ def click(pos, button=1):
 
 def key(k):
     return pygame.event.Event(pygame.KEYDOWN, key=k, mod=0, unicode="")
+
+
+def type_text(target, text):
+    # Types text into whatever is listening (an App or a widget), one key at a time
+    for ch in text:
+        target.handle_event(pygame.event.Event(pygame.KEYDOWN, key=0, mod=0, unicode=ch))
 
 
 class TestButton(unittest.TestCase):
@@ -48,6 +54,106 @@ class TestButton(unittest.TestCase):
         self.button.draw(normal, (0, 0))
         self.button.draw(hovered, (150, 120))
         self.assertNotEqual(normal.get_at((110, 110)), hovered.get_at((110, 110)))
+
+
+class TestToggle(unittest.TestCase):
+    # BJ-26: on/off button for each bot
+
+    def setUp(self):
+        pygame.init()
+        draw.reset_caches()
+        self.toggle = Toggle((100, 100, 200, 50), "Mimic", on=True)
+
+    def tearDown(self):
+        pygame.quit()
+
+    def test_click_flips(self):
+        self.assertTrue(self.toggle.handle_event(click((150, 120))))
+        self.assertFalse(self.toggle.on)
+        self.assertFalse(self.toggle.handle_event(click((10, 10))))           # outside: no change
+        self.assertFalse(self.toggle.on)
+        self.toggle.handle_event(click((150, 120)))
+        self.assertTrue(self.toggle.on)
+
+    def test_on_and_off_look_different(self):
+        on, off = pygame.Surface((400, 200)), pygame.Surface((400, 200))
+        self.toggle.draw(on)
+        self.toggle.on = False
+        self.toggle.draw(off)
+        self.assertNotEqual(on.get_at((110, 110)), off.get_at((110, 110)))
+
+
+class TestSetupScreen(unittest.TestCase):
+    # BJ-26: name box, decks with - / +, a toggle per bot, Start disabled until the name is valid
+
+    def setUp(self):
+        self.app = App(fullscreen=False)
+        self.setup = self.app.screens[SETUP]
+
+    def tearDown(self):
+        pygame.quit()
+
+    def test_start_disabled_until_name_is_valid(self):
+        self.assertFalse(self.setup.start_button.enabled)
+        self.app.handle_event(click(self.setup.start_button.rect.center))
+        self.app.handle_event(key(pygame.K_RETURN))
+        self.assertEqual(self.app.state, SETUP)                                 # blank: can't start
+        type_text(self.app, "   ")
+        self.assertFalse(self.setup.start_button.enabled)                       # spaces only: still blank
+        type_text(self.app, "Jake")
+        self.assertTrue(self.setup.start_button.enabled)
+        self.app.handle_event(click(self.setup.start_button.rect.center))
+        self.assertEqual(self.app.state, BETTING)
+        assert self.app.table is not None
+        self.assertEqual(self.app.table.players[0].name, "Jake")               # spaces trimmed
+
+    def test_name_max_12_characters(self):
+        type_text(self.app, "Abcdefghijklmnop")
+        self.assertEqual(self.setup.name_box.text, "Abcdefghijkl")
+        self.assertTrue(self.setup.start_button.enabled)
+
+    def test_backspace_to_blank_disables_start(self):
+        type_text(self.app, "J")
+        self.assertTrue(self.setup.start_button.enabled)
+        self.app.handle_event(key(pygame.K_BACKSPACE))
+        self.assertFalse(self.setup.start_button.enabled)
+
+    def test_deck_buttons_stay_in_range(self):
+        self.assertEqual(self.setup.decks, 6)
+        for _ in range(5):
+            self.app.handle_event(click(self.setup.plus.rect.center))
+        self.assertEqual(self.setup.decks, 8)
+        self.assertFalse(self.setup.plus.enabled)
+        for _ in range(10):
+            self.app.handle_event(click(self.setup.minus.rect.center))
+        self.assertEqual(self.setup.decks, 1)
+        self.assertFalse(self.setup.minus.enabled)
+        self.assertTrue(self.setup.plus.enabled)
+
+    def test_bot_toggles_choose_who_sits(self):
+        self.assertEqual(set(self.setup.toggles), set(BOTS))
+        self.assertEqual(self.setup.chosen_bots(), ["mimic", "basic", "hilo"])  # all on by default
+        for bot in ("mimic", "hilo"):
+            self.app.handle_event(click(self.setup.toggles[bot].rect.center))
+        self.app.handle_event(click(self.setup.minus.rect.center))
+        type_text(self.app, "Jake")
+        self.app.handle_event(key(pygame.K_RETURN))
+        assert self.app.table is not None
+        self.assertEqual([p.name for p in self.app.table.players], ["Jake", "Basic"])
+        self.assertEqual(self.app.table.shoe.num_decks, 5)
+
+    def test_no_bots_is_allowed(self):
+        for toggle in self.setup.toggles.values():
+            self.app.handle_event(click(toggle.rect.center))
+        type_text(self.app, "Jake")
+        self.app.handle_event(key(pygame.K_RETURN))
+        assert self.app.table is not None
+        self.assertEqual(len(self.app.table.players), 1)
+
+    def test_draws(self):
+        self.app.draw(self.app.screen)
+        type_text(self.app, "Jake")
+        self.app.draw(self.app.screen)
 
 
 class TestTextWrapping(unittest.TestCase):
@@ -99,20 +205,22 @@ class TestBotInfoPage(unittest.TestCase):
         self.app.handle_event(click(self.app.screens[BOT_INFO].back.rect.center))
         self.assertEqual(self.app.state, SETUP)
 
-    def test_keyboard_shortcuts(self):
-        self.app.handle_event(key(pygame.K_i))
-        self.assertEqual(self.app.state, BOT_INFO)
+    def test_backspace_goes_back(self):
+        setup = self.app.screens[SETUP]
+        self.app.handle_event(click(setup.info_button.rect.center))
         self.app.handle_event(key(pygame.K_BACKSPACE))
         self.assertEqual(self.app.state, SETUP)
 
     def test_setup_choices_survive_a_visit(self):
-        self.app.handle_event(key(pygame.K_2))                                  # Basic off
-        self.app.handle_event(key(pygame.K_i))
+        setup = self.app.screens[SETUP]
+        type_text(self.app, "Jake")
+        self.app.handle_event(click(setup.toggles["basic"].rect.center))       # Basic off
+        self.app.handle_event(click(setup.info_button.rect.center))
         self.app.handle_event(key(pygame.K_BACKSPACE))
         self.app.handle_event(key(pygame.K_RETURN))
         self.assertEqual(self.app.state, BETTING)
         assert self.app.table is not None
-        self.assertEqual([p.name for p in self.app.table.players], ["You", "Mimic", "Hi-Lo"])
+        self.assertEqual([p.name for p in self.app.table.players], ["Jake", "Mimic", "Hi-Lo"])
 
     def test_only_reachable_from_setup(self):
         self.assertEqual({s for s, targets in TRANSITIONS.items() if BOT_INFO in targets}, {SETUP})
