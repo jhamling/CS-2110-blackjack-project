@@ -11,7 +11,7 @@ from blackjack.ui import draw                           # noqa: E402
 from blackjack.ui.app import App                        # noqa: E402
 from blackjack.ui.screens.bot_info import BOT_PAGES     # noqa: E402
 from blackjack.ui.states import BETTING, BOT_INFO, SETUP, TRANSITIONS   # noqa: E402
-from blackjack.ui.widgets import Button                 # noqa: E402
+from blackjack.ui.widgets import Button, TextBox        # noqa: E402
 
 
 def click(pos, button=1):
@@ -117,6 +117,64 @@ class TestBotInfoPage(unittest.TestCase):
     def test_only_reachable_from_setup(self):
         self.assertEqual({s for s, targets in TRANSITIONS.items() if BOT_INFO in targets}, {SETUP})
         self.assertEqual(TRANSITIONS[BOT_INFO], {SETUP})
+
+
+class TestTextBox(unittest.TestCase):
+    # BJ-25: click to focus, type, Backspace, Enter; max length; digits-only; error under the box
+
+    def setUp(self):
+        pygame.init()
+        draw.reset_caches()
+        self.box = TextBox((100, 100, 300, 50), max_length=5)
+
+    def tearDown(self):
+        pygame.quit()
+
+    def type(self, box, text):
+        for ch in text:
+            box.handle_event(pygame.event.Event(pygame.KEYDOWN, key=0, mod=0, unicode=ch))
+
+    def press(self, box, k):
+        return box.handle_event(key(k))
+
+    def test_click_to_focus(self):
+        self.type(self.box, "abc")
+        self.assertEqual(self.box.text, "")                                     # not focused yet
+        self.box.handle_event(click((150, 120)))
+        self.assertTrue(self.box.focused)
+        self.box.handle_event(click((10, 10)))
+        self.assertFalse(self.box.focused)                                      # click outside
+
+    def test_type_backspace_enter(self):
+        self.box.handle_event(click((150, 120)))
+        self.type(self.box, "Jake")
+        self.press(self.box, pygame.K_BACKSPACE)
+        self.assertEqual(self.box.text, "Jak")
+        self.assertEqual(self.press(self.box, pygame.K_RETURN), "Jak")          # Enter submits
+        self.assertIsNone(self.press(self.box, pygame.K_LEFT))                  # other keys ignored
+
+    def test_max_length(self):
+        self.box.handle_event(click((150, 120)))
+        self.type(self.box, "abcdefg")
+        self.assertEqual(self.box.text, "abcde")
+        self.assertEqual(self.box.error, "Max 5 characters")
+
+    def test_digits_only(self):
+        bet = TextBox((100, 100, 300, 50), digits_only=True)
+        bet.handle_event(click((150, 120)))
+        self.type(bet, "2x5")
+        self.assertEqual((bet.text, bet.error), ("25", ""))                     # error clears on a good key
+        self.type(bet, "!")
+        self.assertEqual(bet.error, "Numbers only")
+
+    def test_error_shows_under_the_box(self):
+        surface = pygame.Surface((500, 250))
+        self.box.draw(surface)
+        before = pygame.image.tobytes(surface.subsurface((100, 152, 300, 40)), "RGB")
+        self.box.show_error("Bet must be $10-$500")
+        self.box.draw(surface)
+        after = pygame.image.tobytes(surface.subsurface((100, 152, 300, 40)), "RGB")
+        self.assertNotEqual(before, after)
 
 
 if __name__ == "__main__":

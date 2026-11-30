@@ -1,7 +1,8 @@
 import pygame
 
-from blackjack.ui.draw import draw_text
-from blackjack.ui.settings import BUTTON_COLOR, BUTTON_DISABLED, BUTTON_HOVER, BUTTON_TEXT, GRAY, TEXT_SIZE
+from blackjack.ui.draw import draw_text, get_font
+from blackjack.ui.settings import (BUTTON_COLOR, BUTTON_DISABLED, BUTTON_HOVER, BUTTON_TEXT, GRAY, RED,
+                                   SMALL_SIZE, TEXT_SIZE, WHITE)
 
 
 class Button:
@@ -30,3 +31,61 @@ class Button:
         pygame.draw.rect(surface, color, self.rect, border_radius=10)
         pygame.draw.rect(surface, text_color, self.rect, width=2, border_radius=10)
         draw_text(surface, self.label, self.rect.center, TEXT_SIZE, text_color, center=True)
+
+
+class TextBox:
+    # A one-line text box for name and bet entry (BJ-25). rect is in canvas coordinates.
+    #   handle_event(event)   click inside to focus (outside to unfocus); type, Backspace, Enter.
+    #                         Returns the text when Enter is pressed, otherwise None
+    #   show_error(message)   a screen's own rejection (e.g. bet over bankroll), shown under the box
+    # Typed characters that aren't allowed (letters in a digits-only box, past max_length) are
+    # refused with an error message instead of being added.
+
+    def __init__(self, rect, max_length=12, digits_only=False, placeholder=""):
+        self.rect = pygame.Rect(rect)
+        self.max_length = max_length
+        self.digits_only = digits_only
+        self.placeholder = placeholder
+        self.text = ""
+        self.focused = False
+        self.error = ""
+
+    def show_error(self, message):
+        self.error = message
+
+    def handle_event(self, event):
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            self.focused = self.rect.collidepoint(event.pos)
+            return None
+        if event.type != pygame.KEYDOWN or not self.focused:
+            return None
+        if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+            return self.text
+        if event.key == pygame.K_BACKSPACE:
+            self.text = self.text[:-1]
+            self.error = ""
+            return None
+        char = event.unicode
+        if not char or not char.isprintable():
+            return None                         # Shift, arrows, etc.
+        if self.digits_only and not char.isdigit():
+            self.error = "Numbers only"
+        elif len(self.text) >= self.max_length:
+            self.error = f"Max {self.max_length} characters"
+        else:
+            self.text += char
+            self.error = ""
+        return None
+
+    def draw(self, surface):
+        border = BUTTON_TEXT if self.focused else GRAY
+        pygame.draw.rect(surface, BUTTON_COLOR, self.rect, border_radius=8)
+        pygame.draw.rect(surface, border, self.rect, width=2, border_radius=8)
+        shown, color = (self.text, WHITE) if self.text else (self.placeholder, GRAY)
+        top = self.rect.centery - get_font(TEXT_SIZE).get_height() // 2    # text vertically centered
+        text_rect = draw_text(surface, shown, (self.rect.left + 12, top), TEXT_SIZE, color)
+        if self.focused and pygame.time.get_ticks() // 500 % 2 == 0:        # blinking cursor
+            x = self.rect.left + 12 + (text_rect.width if self.text else 0) + 2
+            pygame.draw.line(surface, WHITE, (x, self.rect.top + 10), (x, self.rect.bottom - 10), 2)
+        if self.error:
+            draw_text(surface, self.error, (self.rect.left, self.rect.bottom + 6), SMALL_SIZE, RED)
