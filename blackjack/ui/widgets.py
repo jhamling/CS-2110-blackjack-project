@@ -33,6 +33,30 @@ class Button:
         draw_text(surface, self.label, self.rect.center, TEXT_SIZE, text_color, center=True)
 
 
+class Toggle(Button):
+    # An on/off button (BJ-26), e.g. whether a bot sits down. Filled gold while on, outlined while off.
+    #   handle_event(event)   flips `on` when clicked; returns True if it flipped
+
+    def __init__(self, rect, label, on=False, enabled=True):
+        super().__init__(rect, label, enabled)
+        self.on = on
+
+    def handle_event(self, event):
+        if self.is_clicked(event):
+            self.on = not self.on
+            return True
+        return False
+
+    def draw(self, surface, mouse_pos=(-1, -1)):
+        if not (self.on and self.enabled):
+            super().draw(surface, mouse_pos)
+            return
+        border = WHITE if self.is_hovered(mouse_pos) else BUTTON_TEXT
+        pygame.draw.rect(surface, BUTTON_TEXT, self.rect, border_radius=10)
+        pygame.draw.rect(surface, border, self.rect, width=2, border_radius=10)
+        draw_text(surface, self.label, self.rect.center, TEXT_SIZE, BUTTON_COLOR, center=True)
+
+
 class TextBox:
     # A one-line text box for name and bet entry (BJ-25). rect is in canvas coordinates.
     #   handle_event(event)   click inside to focus (outside to unfocus); type, Backspace, Enter.

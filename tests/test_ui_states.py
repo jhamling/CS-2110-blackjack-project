@@ -41,6 +41,7 @@ class TestStateMachine(unittest.TestCase):
     def setUp(self):
         random.seed(3)
         self.app = TrackingApp()
+        self.app.screens[SETUP].name_box.text = "You"     # Start needs a name (BJ-26)
 
     def tearDown(self):
         pygame.quit()
@@ -79,7 +80,7 @@ class TestStateMachine(unittest.TestCase):
         self.assertIsNone(self.app.table)
 
     def test_setup_choices(self):
-        key(self.app, pygame.K_2)               # Basic off
+        self.app.screens[SETUP].toggles["basic"].on = False
         key(self.app, pygame.K_DOWN)            # 5 decks
         key(self.app, pygame.K_RETURN)
         self.assertEqual(self.app.state, BETTING)
