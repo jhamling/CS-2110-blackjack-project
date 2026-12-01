@@ -1,76 +1,15 @@
 import pygame
 
-from blackjack.constants import BLACKJACK, LOSSES, PLAYING, PUSHES, WINS
-from blackjack.ui.draw import draw_hand, draw_text
 from blackjack.ui.screens.base import Screen, TimedScreen
+from blackjack.ui.table_view import draw_table as draw_round_table
 from blackjack.ui.widgets import Button
-from blackjack.ui.settings import (GOLD, GRAY, RED, SMALL_SIZE, STEP_DELAY, TEXT_SIZE, WHITE, WINDOW_HEIGHT,
-                                   WINDOW_WIDTH)
-
-RESULT_WORDS = {WINS: "WIN", LOSSES: "LOSS", PUSHES: "PUSH", BLACKJACK: "BLACKJACK"}
-
-# Layout of the round view on the 1280x720 canvas (y positions)
-DEALER_LABEL_Y = 24
-DEALER_CARDS_Y = 50
-COUNT_Y = 222
-LAST_MOVE_Y = 250
-SEAT_NAME_Y = 300
-SEAT_CARDS_Y = 352
-RESULT_Y = 512
-
-
-def result_text(hand):
-    # e.g. "WIN +$20", "BLACKJACK +$15", "BUST -$10", "LOSS -$30", "PUSH"
-    word = "BUST" if hand.is_bust() else RESULT_WORDS[hand.outcome]
-    if hand.net == 0:
-        return word
-    return f"{word} {'+' if hand.net > 0 else '-'}${abs(hand.net):,.0f}"
+from blackjack.ui.settings import STEP_DELAY, WINDOW_WIDTH
 
 
 def draw_table(screen, surface, prompt=""):
-    # The round view shared by DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN and RESULTS:
-    # dealer's cards on top, the count and last bot move in the middle, one column per seat along the
-    # bottom (split hands side by side), and the prompt / message at the bottom edge.
-    table = screen.app.table
+    # The round view (blackjack/ui/table_view.py) on the felt, with the screen's message under the prompt
     Screen.draw(screen, surface)
-    center = WINDOW_WIDTH // 2
-
-    draw_text(surface, "Dealer", (center, DEALER_LABEL_Y), TEXT_SIZE, GOLD, center=True)
-    if table.dealer.hand.cards:
-        draw_hand(surface, table.dealer.hand, (center, DEALER_CARDS_Y), hide_second=not table.dealer.hole_revealed)
-
-    count = table.counter
-    draw_text(surface, f"Running count {count.running_count:+} · True count {count.trueCount(table.shoe):+.1f} · "
-              f"{table.shoe.decks_left():.1f} decks left", (center, COUNT_Y), SMALL_SIZE, GRAY, center=True)
-    if table.decision_log:
-        last = table.decision_log[-1]
-        draw_text(surface, f"{last['bot']}: {last['reason']}", (center, LAST_MOVE_Y), SMALL_SIZE, GRAY, center=True)
-
-    seats = table.players
-    column_width = WINDOW_WIDTH // max(len(seats), 1)
-    for column, player in enumerate(seats):
-        left = column * column_width
-        x = left + column_width // 2
-        is_active = player is table.active
-        draw_text(surface, f"{'> ' if is_active else ''}{player.name}", (x, SEAT_NAME_Y), TEXT_SIZE,
-                  GOLD if is_active else WHITE, center=True)
-        draw_text(surface, f"${player.bankroll:,.0f}", (x, SEAT_NAME_Y + 28), SMALL_SIZE, GRAY, center=True)
-        if not player.hands:
-            draw_text(surface, "no bet", (x, SEAT_CARDS_Y + 40), SMALL_SIZE, GRAY, center=True)
-            continue
-        hand_width = column_width // len(player.hands)          # split hands share the column
-        current = table.current_hand(player) if is_active else None
-        for i, hand in enumerate(player.hands):
-            hand_x = left + i * hand_width + hand_width // 2
-            draw_hand(surface, hand, (hand_x, SEAT_CARDS_Y), max_width=hand_width - 16,
-                      highlight=hand is current and hand.status == PLAYING)
-            if hand.outcome is not None:
-                draw_text(surface, result_text(hand), (hand_x, RESULT_Y), SMALL_SIZE, GOLD, center=True)
-
-    if prompt:
-        draw_text(surface, prompt, (center, WINDOW_HEIGHT - 70), TEXT_SIZE, GOLD, center=True)
-    if screen.message:
-        draw_text(surface, screen.message, (center, WINDOW_HEIGHT - 35), TEXT_SIZE, RED, center=True)
+    draw_round_table(surface, screen.app.table, prompt, screen.message)
 
 
 class DealingScreen(TimedScreen):

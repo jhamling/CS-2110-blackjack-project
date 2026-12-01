@@ -50,3 +50,12 @@ BUTTON_COLOR = (14, 70, 36)
 BUTTON_HOVER = (30, 120, 64)
 BUTTON_DISABLED = (40, 60, 45)
 BUTTON_TEXT = (240, 200, 90)
+
+# Result labels on the table (blackjack/ui/table_view.py), by result word
+RESULT_COLORS = {
+    "WIN": (130, 225, 140),
+    "BLACKJACK": (240, 200, 90),
+    "PUSH": (170, 180, 170),
+    "LOSS": (230, 90, 80),
+    "BUST": (230, 90, 80),
+}

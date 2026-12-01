@@ -186,7 +186,7 @@ class TestStateMachine(unittest.TestCase):
         from blackjack.cards.card import Card
         from blackjack.cards.hand import Hand
         from blackjack.constants import BLACKJACK, LOSSES, PUSHES, WINS
-        from blackjack.ui.screens.round import result_text
+        from blackjack.ui.table_view import result_text
 
         def settled(ranks, outcome, net):
             hand = Hand(bet=10)
