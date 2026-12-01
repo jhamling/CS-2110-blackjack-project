@@ -1,21 +1,26 @@
 import pygame
 
+from blackjack.ui.draw import draw_text
 from blackjack.ui.screens.base import Screen, TimedScreen
 from blackjack.ui.table_view import draw_table as draw_round_table
 from blackjack.ui.widgets import Button
-from blackjack.ui.settings import STEP_DELAY, WINDOW_WIDTH
+from blackjack.ui.settings import BOT_DELAY, DEAL_DELAY, DEALER_DELAY, GRAY, SMALL_SIZE, WINDOW_WIDTH
 
 
 def draw_table(screen, surface, prompt=""):
-    # The round view (blackjack/ui/table_view.py) on the felt, with the screen's message under the prompt
+    # The round view (blackjack/ui/table_view.py) on the felt, with the screen's message under the prompt,
+    # and the speed button top right (F2 does the same; the app handles both)
     Screen.draw(screen, surface)
     draw_round_table(surface, screen.app.table, prompt, screen.message)
+    button = screen.app.speed_button
+    button.draw(surface, screen.app.mouse_pos())
+    draw_text(surface, "F2", (button.rect.centerx, button.rect.bottom + 14), SMALL_SIZE, GRAY, center=True)
 
 
 class DealingScreen(TimedScreen):
     # DEALING: cards go out one at a time, then the dealer blackjack check (automatic)
     def __init__(self, app):
-        super().__init__(app, STEP_DELAY)
+        super().__init__(app, DEAL_DELAY)
 
     def draw(self, surface):
         draw_table(self, surface, "Dealing...")
@@ -24,7 +29,7 @@ class DealingScreen(TimedScreen):
 class BotTurnsScreen(TimedScreen):
     # BOT_TURNS: each bot decides one move at a time (automatic)
     def __init__(self, app):
-        super().__init__(app, STEP_DELAY)
+        super().__init__(app, BOT_DELAY)
 
     def draw(self, surface):
         draw_table(self, surface, "Bots are playing...")
@@ -33,7 +38,7 @@ class BotTurnsScreen(TimedScreen):
 class DealerTurnScreen(TimedScreen):
     # DEALER_TURN: dealer reveals the hole card and hits to 17, then every hand is paid (automatic)
     def __init__(self, app):
-        super().__init__(app, STEP_DELAY)
+        super().__init__(app, DEALER_DELAY)
 
     def draw(self, surface):
         draw_table(self, surface, "Dealer's turn...")

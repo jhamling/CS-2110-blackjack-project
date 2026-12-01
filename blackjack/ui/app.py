@@ -3,18 +3,24 @@ import pygame
 from blackjack.game.table import Table
 from blackjack.ui.draw import load_card_images, reset_caches
 from blackjack.ui.screens import SCREEN_FOR_STATE
-from blackjack.ui.settings import (FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT, WINDOW_SIZE,
-                                   WINDOW_TITLE, WINDOW_WIDTH)
-from blackjack.ui.states import SETUP, TRANSITIONS, state_for_phase
+from blackjack.ui.settings import (FAST_SPEED, FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT,
+                                   WINDOW_SIZE, WINDOW_TITLE, WINDOW_WIDTH)
+from blackjack.ui.states import (BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS, SETUP, TRANSITIONS,
+                                 state_for_phase)
+from blackjack.ui.widgets import Button
 
 MOUSE_EVENTS = (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION)
+TABLE_STATES = (DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS)    # states that show the table
+SPEED_KEY = pygame.K_F2                         # fast / normal speed (BJ-29); works on every screen
+SPEED_BUTTON = (WINDOW_WIDTH - 216, 16, 200, 44)                         # top right, on the table screens
 
 
 class App:
     # The pygame window and main loop. Every frame:
     #   handle events -> update -> draw -> present (scale + flip) -> clock.tick(FPS)
     # Never call input() or time.sleep() in here: both freeze the window. Anything timed
-    # (deals, bot moves) uses the elapsed time passed to update() instead.
+    # (deals, bot moves) uses the elapsed time passed to update() instead, measured each frame
+    # with pygame.time.get_ticks() (BJ-29), and app.delay() for how long to wait at the current speed.
     #
     # Game state machine (BJ-22): self.state holds the current state (blackjack/ui/states.py) and
     # each state has its own screen (blackjack/ui/screens/). The loop only runs the current screen's
@@ -24,7 +30,7 @@ class App:
     # Resizable window: everything draws on self.screen, a fixed 1280x720 canvas. present() scales it
     # to fit the window (same shape, letterbox bars if needed), and mouse positions are converted back
     # to canvas coordinates before handle_event sees them, so screens never think about window size.
-    # Opens fullscreen by default (START_FULLSCREEN); F11 toggles fullscreen.
+    # Opens fullscreen by default (START_FULLSCREEN); F11 toggles fullscreen, F2 fast / normal speed.
 
     def __init__(self, fullscreen=START_FULLSCREEN):
         pygame.init()
@@ -39,6 +45,9 @@ class App:
         self.running = False
         reset_caches()                                  # fonts/images from an earlier pygame.init() can't be reused
         load_card_images()                              # all 52 cards + the back, once (drawn cards if missing)
+
+        self.fast = False                               # fast speed: automatic moves wait FAST_SPEED as long
+        self.speed_button = Button(SPEED_BUTTON, self.speed_label())
 
         self.table: Table | None = None                 # the game session, made on the setup screen
         self.screens = {state: screen_class(self) for state, screen_class in SCREEN_FOR_STATE.items()}
@@ -55,6 +64,19 @@ class App:
             self.state = new_state
             self.screens[new_state].enter()
 
+    # Speed of the automatic moves (BJ-29)
+
+    def speed_label(self):
+        return f"Speed: {'Fast' if self.fast else 'Normal'}"
+
+    def toggle_speed(self):
+        self.fast = not self.fast
+        self.speed_button.label = self.speed_label()
+
+    def delay(self, seconds):
+        # How long a wait of `seconds` (at normal speed) lasts at the current speed
+        return seconds * FAST_SPEED if self.fast else seconds
+
     def mouse_pos(self):
         # The mouse position in 1280x720 canvas coordinates (for hover effects)
         return self.to_canvas(pygame.mouse.get_pos())
@@ -69,11 +91,14 @@ class App:
         # Runs until the window is closed (or for max_frames frames, for tests), then shuts pygame down
         self.running = True
         frames = 0
+        last_ticks = pygame.time.get_ticks()
         try:
             while self.running and (max_frames is None or frames < max_frames):
                 for event in pygame.event.get():
                     self.handle_event(self.to_canvas_event(event))
-                dt = self.clock.get_time() / 1000       # seconds since the last frame
+                now = pygame.time.get_ticks()           # ms since pygame.init()
+                dt = (now - last_ticks) / 1000          # seconds since the last frame
+                last_ticks = now
                 self.update(dt)
                 self.draw(self.screen)
                 self.present()
@@ -148,6 +173,9 @@ class App:
             self.running = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
             self.toggle_fullscreen()
+        elif (event.type == pygame.KEYDOWN and event.key == SPEED_KEY) or \
+                (self.state in TABLE_STATES and self.speed_button.is_clicked(event)):
+            self.toggle_speed()
         else:
             self.screens[self.state].handle_event(event)
 

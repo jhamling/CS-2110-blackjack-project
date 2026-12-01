@@ -12,7 +12,12 @@ MIN_WINDOW_SIZE = (640, 360)    # the window can't be dragged smaller than this
 START_FULLSCREEN = True         # open fullscreen; F11 switches to a WINDOW_SIZE window and back
 WINDOW_TITLE = "Blackjack: Card-Counting Bots"
 FPS = 60                        # frames per second the main loop is capped at
-STEP_DELAY = 0.5                # seconds between automatic moves (deals, bot moves, dealer hits)
+# Automatic moves (BJ-29) happen one at a time, timed with pygame.time.get_ticks() (never time.sleep(),
+# so the window keeps responding). Seconds between moves at normal speed:
+DEAL_DELAY = 0.5                # each card dealt (and the dealer blackjack check)
+BOT_DELAY = 0.8                 # each bot decision
+DEALER_DELAY = 0.7              # revealing the hole card, each dealer hit, paying out
+FAST_SPEED = 0.35               # fast speed multiplies every delay by this (F2 or the Speed button)
 REVEAL_DELAY = 1.5              # seconds the bots' bets show after you lock in, before the deal starts
 
 # Colors (R, G, B)
