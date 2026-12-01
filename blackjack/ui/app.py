@@ -4,7 +4,7 @@ from blackjack.game.table import Table
 from blackjack.ui.decision_log import DecisionLog
 from blackjack.ui.draw import load_card_images, reset_caches
 from blackjack.ui.screens import SCREEN_FOR_STATE
-from blackjack.ui.settings import (FAST_SPEED, FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT,
+from blackjack.ui.settings import (CLICK_GUARD, FAST_SPEED, FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT,
                                    WINDOW_SIZE, WINDOW_TITLE, WINDOW_WIDTH)
 from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS, SETUP, TRANSITIONS,
                                  state_for_phase)
@@ -54,6 +54,7 @@ class App:
         self.speed_button = Button(SPEED_BUTTON, self.speed_label())
         self.show_count = True                          # count panel shown; hidden = practice counting yourself
         self.decision_log = DecisionLog()               # the last few bot decisions, for the panel (BJ-31)
+        self.click_guard = 0.0                          # seconds left during which clicks are ignored
 
         self.table: Table | None = None                 # the game session, made on the setup screen
         self.screens = {state: screen_class(self) for state, screen_class in SCREEN_FOR_STATE.items()}
@@ -184,11 +185,17 @@ class App:
             self.toggle_speed()
         elif event.type == pygame.KEYDOWN and event.key == COUNT_KEY and self.state in COUNT_STATES:
             self.show_count = not self.show_count
+        elif event.type == pygame.MOUSEBUTTONDOWN and self.click_guard > 0:
+            return                                      # the rest of a double-click that changed screens
         else:
+            before = self.state
             self.screens[self.state].handle_event(event)
+            if event.type == pygame.MOUSEBUTTONDOWN and self.state != before:
+                self.click_guard = CLICK_GUARD
 
     def update(self, dt):
         # dt = seconds since the last frame; automatic states (dealing, bots, dealer) use it to pace moves
+        self.click_guard = max(0.0, self.click_guard - dt)
         self.screens[self.state].update(dt)
         if self.table is not None:
             self.decision_log.sync(self.table)          # picks up the bots' new decisions, if any

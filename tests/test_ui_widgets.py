@@ -10,6 +10,7 @@ from blackjack.players.roster import BOTS               # noqa: E402
 from blackjack.ui import draw                           # noqa: E402
 from blackjack.ui.app import App                        # noqa: E402
 from blackjack.ui.screens.bot_info import BOT_PAGES     # noqa: E402
+from blackjack.ui.settings import CLICK_GUARD            # noqa: E402
 from blackjack.ui.states import BETTING, BOT_INFO, SETUP, TRANSITIONS   # noqa: E402
 from blackjack.ui.widgets import Button, TextBox, Toggle    # noqa: E402
 
@@ -194,7 +195,7 @@ class TestBettingScreen(unittest.TestCase):
         for _ in range(6):
             self.press(self.betting.chips[2])                                   # +$100 six times
         self.assertEqual(self.betting.bet, 500)
-        self.assertIn("Max bet", self.betting.bet_box.error)
+        self.assertEqual(self.betting.bet_box.error, "Table maximum is $500")     # says what's wrong (BJ-33)
         self.assertFalse(any(chip.enabled for chip in self.betting.chips))
 
     def test_max_is_the_bankroll_when_its_smaller(self):
@@ -216,7 +217,7 @@ class TestBettingScreen(unittest.TestCase):
         self.betting.bet_box.text = "600"
         self.app.handle_event(key(pygame.K_RETURN))
         self.assertFalse(self.betting.locked)                                   # Enter refused too
-        self.assertIn("Bet must be", self.betting.bet_box.error)
+        self.assertEqual(self.betting.bet_box.error, "Table maximum is $500")
         self.assertEqual(self.table.players[0].hands, [])
 
     def test_typing_letters_is_refused(self):
@@ -307,6 +308,7 @@ class TestBotInfoPage(unittest.TestCase):
         self.app.handle_event(click(setup.info_button.rect.center))
         self.assertEqual(self.app.state, BOT_INFO)
         self.app.draw(self.app.screen)                                          # draws without crashing
+        self.app.update(CLICK_GUARD)                                            # not part of a double-click
         self.app.handle_event(click(self.app.screens[BOT_INFO].back.rect.center))
         self.assertEqual(self.app.state, SETUP)
 
