@@ -156,6 +156,111 @@ class TestSetupScreen(unittest.TestCase):
         self.app.draw(self.app.screen)
 
 
+class TestBettingScreen(unittest.TestCase):
+    # BJ-27: bet box + chips (+$10, +$50, +$100, Clear); Deal disabled until the bet is valid;
+    # the bots' bets only show once you lock in
+
+    def setUp(self):
+        self.app = App(fullscreen=False)
+        type_text(self.app, "Jake")
+        self.app.handle_event(key(pygame.K_RETURN))                             # setup -> betting
+        self.betting = self.app.screens[BETTING]
+        assert self.app.table is not None
+        self.table = self.app.table
+
+    def tearDown(self):
+        pygame.quit()
+
+    def press(self, button):
+        self.app.handle_event(click(button.rect.center))
+
+    def test_starts_at_the_minimum(self):
+        self.assertEqual(self.app.state, BETTING)
+        self.assertEqual(self.betting.bet, 10)
+        self.assertTrue(self.betting.deal_button.enabled)
+
+    def test_chips_add_and_clear_empties(self):
+        plus_10, plus_50, plus_100 = self.betting.chips
+        self.press(plus_50)
+        self.press(plus_100)
+        self.press(plus_10)
+        self.assertEqual(self.betting.bet, 170)
+        self.press(self.betting.clear)
+        self.assertEqual(self.betting.bet_box.text, "")
+        self.assertFalse(self.betting.deal_button.enabled)                      # no bet: can't deal
+        self.assertFalse(self.betting.clear.enabled)
+
+    def test_chips_stop_at_the_max(self):
+        for _ in range(6):
+            self.press(self.betting.chips[2])                                   # +$100 six times
+        self.assertEqual(self.betting.bet, 500)
+        self.assertIn("Max bet", self.betting.bet_box.error)
+        self.assertFalse(any(chip.enabled for chip in self.betting.chips))
+
+    def test_max_is_the_bankroll_when_its_smaller(self):
+        self.table.players[0].bankroll = 75
+        self.betting.enter()
+        for _ in range(2):
+            self.press(self.betting.chips[1])                                   # +$50 twice
+        self.assertEqual(self.betting.bet, 75)
+
+    def test_deal_disabled_until_the_bet_is_valid(self):
+        self.press(self.betting.clear)
+        for typed, valid in (("5", False), ("50", True), ("600", False), ("500", True)):
+            self.betting.bet_box.text = ""
+            type_text(self.app, typed)
+            self.assertEqual(self.betting.deal_button.enabled, valid, typed)
+        for _ in range(3):
+            self.app.handle_event(key(pygame.K_BACKSPACE))
+        self.assertFalse(self.betting.deal_button.enabled)                      # erased: blank
+        self.betting.bet_box.text = "600"
+        self.app.handle_event(key(pygame.K_RETURN))
+        self.assertFalse(self.betting.locked)                                   # Enter refused too
+        self.assertIn("Bet must be", self.betting.bet_box.error)
+        self.assertEqual(self.table.players[0].hands, [])
+
+    def test_typing_letters_is_refused(self):
+        self.press(self.betting.clear)
+        type_text(self.app, "2x5")
+        self.assertEqual(self.betting.bet, 25)
+
+    def test_bots_bets_show_after_locking_in(self):
+        surface = self.app.screen
+        self.app.draw(surface)
+        bots = self.table.players[1:]
+        self.assertTrue(all(not bot.hands for bot in bots))                    # bots haven't bet yet
+        self.press(self.betting.chips[1])                                       # $60
+        self.press(self.betting.deal_button)
+        self.assertTrue(self.betting.locked)
+        self.assertEqual(self.app.state, BETTING)                               # still showing the bets
+        self.assertEqual(self.table.players[0].hands[0].bet, 60)
+        self.assertTrue(all(bot.hands and bot.hands[0].bet >= 10 for bot in bots))
+        self.app.draw(surface)                                                  # draws the revealed bets
+        self.press(self.betting.chips[0])
+        self.assertEqual(self.table.players[0].hands[0].bet, 60)               # locked: chips do nothing
+
+    def test_deal_starts_after_the_reveal_or_on_skip(self):
+        from blackjack.ui.settings import REVEAL_DELAY
+        from blackjack.ui.states import DEALING
+        self.press(self.betting.deal_button)
+        self.app.update(REVEAL_DELAY / 2)
+        self.assertEqual(self.app.state, BETTING)
+        self.app.update(REVEAL_DELAY / 2)
+        self.assertEqual(self.app.state, DEALING)
+
+        skip = App(fullscreen=False)
+        type_text(skip, "Jake")
+        skip.handle_event(key(pygame.K_RETURN))
+        skip.handle_event(key(pygame.K_RETURN))                                 # lock in
+        skip.handle_event(key(pygame.K_RETURN))                                 # skip the wait
+        self.assertEqual(skip.state, DEALING)
+
+    def test_cash_out_button(self):
+        from blackjack.ui.states import SUMMARY
+        self.press(self.betting.cash_out)
+        self.assertEqual(self.app.state, SUMMARY)
+
+
 class TestTextWrapping(unittest.TestCase):
 
     def setUp(self):

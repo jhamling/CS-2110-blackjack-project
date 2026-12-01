@@ -4,52 +4,178 @@ from blackjack.constants import MAX_BET, MIN_BET
 from blackjack.game.betting import is_valid_bet
 from blackjack.ui.draw import draw_text
 from blackjack.ui.screens.base import Screen
-from blackjack.ui.settings import GOLD, RED, TEXT_SIZE, TITLE_SIZE, WHITE, WINDOW_WIDTH
+from blackjack.ui.settings import (GOLD, GRAY, RED, REVEAL_DELAY, SMALL_SIZE, TEXT_SIZE, WHITE,
+                                   WINDOW_WIDTH)
 from blackjack.ui.states import SUMMARY
+from blackjack.ui.widgets import Button, TextBox
+
+CENTER = WINDOW_WIDTH // 2
+CHIPS = (10, 50, 100)           # chip buttons add this much to the bet
+
+# Layout (1280x720 canvas)
+TABLE_Y = 120                   # seat table: header row, then one row per seat
+ROW_HEIGHT = 38
+NAME_X, BANKROLL_X, BET_X = 400, 700, 880
+BOX_Y = 345
+CHIPS_Y = 440
+DEAL_Y = 525
+CASH_OUT_Y = 595
+HINT_Y = 680
+CHIP_WIDTH, CHIP_GAP = 130, 16
 
 
 class BettingScreen(Screen):
-    # BETTING: pick a bet, then deal. BJ-27 replaces the keys with a bet box and chip buttons
-    #   Up / Down   bet +/- $10      Enter   deal      C   cash out
+    # BETTING (BJ-27): type a bet or build it with chips, then Deal.
+    #   Bet box       digits only; always focused (the only text box). Up / Down: +/- $10
+    #   Chips         +$10 / +$50 / +$100 (never past the most you can bet), Clear empties the box
+    #   Deal          disabled until the bet is valid ($10 to the smaller of $500 and your bankroll);
+    #                 Enter does the same. Locks your bet in: the bots choose theirs, every bet shows
+    #                 for REVEAL_DELAY seconds, then the deal starts (Enter / Deal again to skip the wait)
+    #   Cash out      ends the session (or C)
 
     title = "Place your bet"
 
     def __init__(self, app):
         super().__init__(app)
-        self.bet = MIN_BET
+        self.bet_box = TextBox((CENTER - 100, BOX_Y, 200, 56), max_length=len(str(MAX_BET)), digits_only=True,
+                               placeholder="Amount")
+        left = CENTER - (len(CHIPS) + 1) * (CHIP_WIDTH + CHIP_GAP) // 2 + CHIP_GAP // 2
+        self.chips = [Button((left + i * (CHIP_WIDTH + CHIP_GAP), CHIPS_Y, CHIP_WIDTH, 50), f"+${amount}")
+                      for i, amount in enumerate(CHIPS)]
+        self.clear = Button((left + len(CHIPS) * (CHIP_WIDTH + CHIP_GAP), CHIPS_Y, CHIP_WIDTH, 50), "Clear")
+        self.deal_button = Button((CENTER - 170, DEAL_Y, 340, 55), "Deal")
+        self.cash_out = Button((CENTER - 170, CASH_OUT_Y, 340, 50), "Cash out")
+        self.last_bet = MIN_BET
+        self.locked = False             # True once you've locked in, while the bots' bets show
+        self.timer = 0.0
 
     def you(self):
         return self.app.table.players[0]
 
     def enter(self):
         super().enter()
-        self.bet = max(MIN_BET, min(self.bet, MAX_BET, self.you().bankroll))   # keep last bet if still valid
+        self.locked = False
+        self.timer = 0.0
+        self.bet_box.text = str(max(MIN_BET, min(self.last_bet, self.top())))   # last bet, if still allowed
+        self.bet_box.error = ""
+        self.bet_box.focused = True
+        self.update_buttons()
+
+    # The bet
+
+    @property
+    def bet(self):
+        return int(self.bet_box.text) if self.bet_box.text else 0
+
+    @bet.setter
+    def bet(self, amount):
+        self.bet_box.text = str(amount) if amount > 0 else ""
+        self.bet_box.error = ""
+
+    def top(self):
+        # Most you can bet right now (whole dollars)
+        return int(min(MAX_BET, self.you().bankroll))
+
+    def bet_is_valid(self):
+        return is_valid_bet(self.bet, self.you().bankroll)
+
+    def add(self, amount):
+        if self.bet + amount > self.top():
+            self.bet = self.top()
+            self.bet_box.show_error(f"Max bet is ${self.top()}")
+        else:
+            self.bet = self.bet + amount
+
+    def update_buttons(self):
+        editing = not self.locked
+        for chip in self.chips:
+            chip.enabled = editing and self.bet < self.top()
+        self.clear.enabled = editing and self.bet > 0
+        self.deal_button.enabled = self.locked or self.bet_is_valid()
+        self.cash_out.enabled = editing
+
+    def lock_in(self):
+        if not self.bet_is_valid():
+            self.bet_box.show_error(f"Bet must be ${MIN_BET}-${self.top()}")
+            return
+        self.last_bet = self.bet
+        self.app.table.take_bets({self.you(): self.bet})    # the bots choose their bets now
+        self.locked = True
+        self.timer = 0.0
+        self.update_buttons()
+
+    def start_deal(self):
+        self.locked = False
+        self.app.follow_table()
+
+    # Frame hooks
 
     def handle_event(self, event):
-        if event.type != pygame.KEYDOWN:
+        is_enter = event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER)
+        if self.locked:
+            if is_enter or self.deal_button.is_clicked(event):
+                self.start_deal()                           # skip the wait
             return
-        top = min(MAX_BET, self.you().bankroll)
-        if event.key == pygame.K_UP:
-            self.bet = min(self.bet + MIN_BET, top)
-        elif event.key == pygame.K_DOWN:
-            self.bet = max(self.bet - MIN_BET, MIN_BET)
-        elif event.key == pygame.K_c:
+        if self.cash_out.is_clicked(event) or (event.type == pygame.KEYDOWN and event.key == pygame.K_c):
             self.app.change_state(SUMMARY)
-        elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-            if not is_valid_bet(self.bet, self.you().bankroll):
-                self.message = f"Bet must be ${MIN_BET}-${top}"
-                return
-            self.app.table.take_bets({self.you(): self.bet})    # bots bet at the same time
-            self.app.follow_table()
+            return
+        self.bet_box.handle_event(event)
+        self.bet_box.focused = True                         # the only text box: buttons mustn't unfocus it
+        for chip, amount in zip(self.chips, CHIPS):
+            if chip.is_clicked(event):
+                self.add(amount)
+        if self.clear.is_clicked(event):
+            self.bet = 0
+        elif self.deal_button.is_clicked(event) or is_enter:
+            self.lock_in()
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_UP:
+            self.add(MIN_BET)
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_DOWN:
+            self.bet = max(self.bet - MIN_BET, MIN_BET)
+        self.update_buttons()
+
+    def update(self, dt):
+        self.update_buttons()
+        if self.locked:
+            self.timer += dt
+            if self.timer >= REVEAL_DELAY:
+                self.start_deal()
 
     def draw(self, surface):
         super().draw(surface)
-        x = WINDOW_WIDTH // 2
-        for row, player in enumerate(self.app.table.players):
-            draw_text(surface, f"{player.name}: ${player.bankroll:,.0f}", (x, 160 + row * 36), TEXT_SIZE, WHITE,
-                      center=True)
-        draw_text(surface, f"${self.bet}", (x, 380), TITLE_SIZE, GOLD, center=True)
-        draw_text(surface, "Up / Down to change · Enter to deal · C to cash out", (x, 450), TEXT_SIZE, WHITE,
+        mouse = self.app.mouse_pos()
+        self.draw_seats(surface)
+
+        draw_text(surface, f"Your bet (${MIN_BET}-${self.top()})", (CENTER, BOX_Y - 20), TEXT_SIZE, GOLD,
                   center=True)
-        if self.message:
-            draw_text(surface, self.message, (x, 500), TEXT_SIZE, RED, center=True)
+        self.bet_box.draw(surface)
+        for button in (*self.chips, self.clear, self.deal_button, self.cash_out):
+            button.draw(surface, mouse)
+
+        if self.locked:
+            hint, color = "Bets are in. Dealing... (Enter to skip)", GOLD
+        elif self.message:
+            hint, color = self.message, RED
+        elif not self.bet_is_valid():
+            hint, color = f"Enter a bet from ${MIN_BET} to ${self.top()} to deal", GRAY
+        else:
+            hint, color = "Enter or Deal to lock in your bet · C to cash out", GRAY
+        draw_text(surface, hint, (CENTER, HINT_Y), SMALL_SIZE, color, center=True)
+
+    def draw_seats(self, surface):
+        # Name / bankroll / bet for every seat. The bots' bets stay hidden until you lock in
+        draw_text(surface, "Bankroll", (BANKROLL_X, TABLE_Y), SMALL_SIZE, GRAY, center=True)
+        draw_text(surface, "Bet", (BET_X, TABLE_Y), SMALL_SIZE, GRAY, center=True)
+        for row, player in enumerate(self.app.table.players):
+            y = TABLE_Y + (row + 1) * ROW_HEIGHT
+            color = GOLD if row == 0 else WHITE
+            top = y - TEXT_SIZE // 3
+            draw_text(surface, player.name, (NAME_X, top), TEXT_SIZE, color)
+            draw_text(surface, f"${player.bankroll:,.0f}", (BANKROLL_X, y), TEXT_SIZE, WHITE, center=True)
+            if self.locked:
+                bet, bet_color = (f"${player.hands[0].bet:,.0f}", GOLD) if player.hands else ("sits out", GRAY)
+            elif row == 0:
+                bet, bet_color = (f"${self.bet:,}" if self.bet else "-"), WHITE
+            else:
+                bet, bet_color = "?", GRAY                  # bots bet once you lock in
+            draw_text(surface, bet, (BET_X, y), TEXT_SIZE, bet_color, center=True)
