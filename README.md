@@ -20,8 +20,8 @@ Everyone starts with $1,000. Pygame controls (keyboard for now; buttons come wit
 | How the bots work | each bot's play, betting, card counting and simulated edge · **Back** button or `Backspace` |
 | Betting | `↑` `↓` bet ±$10 · `Enter` deal · `X` cash out |
 | Your turn | `H` hit · `S` stand · `D` double down · `P` split |
-| Results | `Enter` next round · `X` cash out |
-| Summary | `Enter` new game |
+| Results | **Next round** button or `Enter` · **Cash out** button or `X` (broke: game over → summary) |
+| Summary | seats ranked by final bankroll, W/L/P, net $, bankroll chart · **New game** or `Enter` · **Quit** or `Esc` |
 
 Deals, bot moves and the dealer play themselves, one step at a time (0.5–0.8 s each); `F2` or the
 **Speed** button (bottom right) switches between normal and fast. The last 6 bot decisions and
@@ -219,8 +219,8 @@ blackjack/
       setup.py          SETUP: bots + decks
       betting.py        BETTING: pick a bet
       round.py          DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN
-      results.py        RESULTS: next round / cash out
-      summary.py        SUMMARY: seats ranked by bankroll
+      results.py        RESULTS: round banner, Next round / Cash out, game over when broke
+      summary.py        SUMMARY: seats ranked by bankroll, W/L/P, net $, bankroll-by-round chart
       bot_info.py       BOT_INFO: how each bot plays and counts, and its edge from simulate.py
 tests/                  unittest tests, one file per area
 ```
