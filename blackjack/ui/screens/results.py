@@ -62,6 +62,9 @@ class ResultsScreen(Screen):
         super().enter()
         self.update_buttons()
 
+    def update(self, dt):
+        self.update_buttons()
+
     def update_buttons(self):
         broke = self.you_are_broke()
         self.next_button.label = "See summary (Enter)" if broke else "Next round (Enter)"
@@ -74,11 +77,12 @@ class ResultsScreen(Screen):
         self.app.change_state(SUMMARY if broke or cash_out else BETTING)
 
     def handle_event(self, event):
+        self.update_buttons()
         is_key = event.type == pygame.KEYDOWN
         if self.next_button.is_clicked(event) or (is_key and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER)):
             self.finish(cash_out=False)
-        elif self.cash_out.is_clicked(event) or (is_key and event.key == pygame.K_x):
-            self.finish(cash_out=True)
+        elif self.cash_out.is_clicked(event) or (is_key and event.key == pygame.K_x and self.cash_out.enabled):
+            self.finish(cash_out=True)              # X follows the button: ignored while it's disabled
 
     def draw(self, surface):
         self.update_buttons()

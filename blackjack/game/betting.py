@@ -17,6 +17,20 @@ def is_valid_bet(amount, bankroll):
     return MIN_BET <= amount <= min(MAX_BET, bankroll)
 
 
+def bet_problem(amount, bankroll):
+    # What's wrong with a bet, in words for the player; "" when it's valid (same rule as is_valid_bet).
+    # amount is None or 0 when nothing has been entered
+    if not amount:
+        return "Enter a bet"
+    if amount < MIN_BET:
+        return f"Minimum bet is ${MIN_BET}"
+    if amount > MAX_BET and bankroll >= MAX_BET:
+        return f"Table maximum is ${MAX_BET}"
+    if amount > bankroll:
+        return f"Over your bankroll: you can bet up to ${int(min(MAX_BET, bankroll))}"
+    return ""
+
+
 def get_outcome(hand, dealer_hand):
     # Returns WINS, LOSSES, PUSHES, or BLACKJACK (a natural that beats the dealer, paid 3:2)
     if hand.is_bust():

@@ -1,7 +1,7 @@
 import pygame
 
 from blackjack.constants import MAX_BET, MIN_BET
-from blackjack.game.betting import is_valid_bet
+from blackjack.game.betting import bet_problem, is_valid_bet
 from blackjack.ui.count_panel import draw_count_panel
 from blackjack.ui.draw import draw_text
 from blackjack.ui.screens.base import Screen
@@ -81,10 +81,16 @@ class BettingScreen(Screen):
     def bet_is_valid(self):
         return is_valid_bet(self.bet, self.you().bankroll)
 
+    def problem(self):
+        # What's wrong with the bet in the box, or "" (BJ-33)
+        return bet_problem(self.bet, self.you().bankroll)
+
     def add(self, amount):
+        # A chip or Up: never past the most you can bet; says why when it stops there
         if self.bet + amount > self.top():
+            problem = bet_problem(self.bet + amount, self.you().bankroll)
             self.bet = self.top()
-            self.bet_box.show_error(f"Max bet is ${self.top()}")
+            self.bet_box.show_error(problem)
         else:
             self.bet = self.bet + amount
 
@@ -98,7 +104,7 @@ class BettingScreen(Screen):
 
     def lock_in(self):
         if not self.bet_is_valid():
-            self.bet_box.show_error(f"Bet must be ${MIN_BET}-${self.top()}")
+            self.bet_box.show_error(self.problem())
             return
         self.last_bet = self.bet
         self.app.table.take_bets({self.you(): self.bet})    # the bots choose their bets now
@@ -159,6 +165,8 @@ class BettingScreen(Screen):
             hint, color = "Bets are in. Dealing... (Enter to skip)", GOLD
         elif self.message:
             hint, color = self.message, RED
+        elif not self.bet_is_valid() and self.bet and not self.bet_box.error:
+            hint, color = self.problem(), RED                   # says what's wrong while you type (BJ-33)
         elif not self.bet_is_valid():
             hint, color = f"Enter a bet from ${MIN_BET} to ${self.top()} to deal", GRAY
         else:

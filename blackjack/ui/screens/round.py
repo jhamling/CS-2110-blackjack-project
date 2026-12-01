@@ -1,5 +1,6 @@
 import pygame
 
+from blackjack.constants import PLAYER_TURN as TABLE_PLAYER_TURN
 from blackjack.ui.count_panel import draw_count_panel
 from blackjack.ui.decision_log import draw_decision_log
 from blackjack.ui.screens.base import Screen, TimedScreen
@@ -19,33 +20,6 @@ def draw_table(screen, surface, prompt=""):
     screen.app.speed_button.draw(surface, screen.app.mouse_pos())
 
 
-class DealingScreen(TimedScreen):
-    # DEALING: cards go out one at a time, then the dealer blackjack check (automatic)
-    def __init__(self, app):
-        super().__init__(app, DEAL_DELAY)
-
-    def draw(self, surface):
-        draw_table(self, surface, "Dealing...")
-
-
-class BotTurnsScreen(TimedScreen):
-    # BOT_TURNS: each bot decides one move at a time (automatic)
-    def __init__(self, app):
-        super().__init__(app, BOT_DELAY)
-
-    def draw(self, surface):
-        draw_table(self, surface, "Bots are playing...")
-
-
-class DealerTurnScreen(TimedScreen):
-    # DEALER_TURN: dealer reveals the hole card and hits to 17, then every hand is paid (automatic)
-    def __init__(self, app):
-        super().__init__(app, DEALER_DELAY)
-
-    def draw(self, surface):
-        draw_table(self, surface, "Dealer's turn...")
-
-
 # PLAYER_TURN buttons: (action, label key, keyboard key), left to right
 ACTIONS = (("hit", "H", pygame.K_h), ("stand", "S", pygame.K_s), ("double", "D", pygame.K_d),
            ("split", "P", pygame.K_p))
@@ -56,6 +30,55 @@ NOT_ALLOWED = {
 BUTTON_WIDTH, BUTTON_HEIGHT, BUTTON_GAP, BUTTON_Y = 170, 52, 20, 575
 
 
+def action_buttons():
+    # Hit / Stand / Double / Split, centered in one row; {action: Button}
+    left = (WINDOW_WIDTH - len(ACTIONS) * BUTTON_WIDTH - (len(ACTIONS) - 1) * BUTTON_GAP) // 2
+    return {action: Button((left + i * (BUTTON_WIDTH + BUTTON_GAP), BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT),
+                           f"{action.capitalize()} ({label})")
+            for i, (action, label, _) in enumerate(ACTIONS)}
+
+
+class RoundScreen(TimedScreen):
+    # The automatic round states. The action buttons stay on screen but disabled: it isn't your turn
+    # (BJ-33), and these screens ignore clicks and keys (only the app's F2 / C / speed button work)
+    prompt = ""
+
+    def __init__(self, app, delay):
+        super().__init__(app, delay)
+        self.buttons = action_buttons()
+        for button in self.buttons.values():
+            button.enabled = False
+
+    def draw(self, surface):
+        draw_table(self, surface, self.prompt)
+        for button in self.buttons.values():
+            button.draw(surface)
+
+
+class DealingScreen(RoundScreen):
+    # DEALING: cards go out one at a time, then the dealer blackjack check (automatic)
+    prompt = "Dealing..."
+
+    def __init__(self, app):
+        super().__init__(app, DEAL_DELAY)
+
+
+class BotTurnsScreen(RoundScreen):
+    # BOT_TURNS: each bot decides one move at a time (automatic)
+    prompt = "Bots are playing..."
+
+    def __init__(self, app):
+        super().__init__(app, BOT_DELAY)
+
+
+class DealerTurnScreen(RoundScreen):
+    # DEALER_TURN: dealer reveals the hole card and hits to 17, then every hand is paid (automatic)
+    prompt = "Dealer's turn..."
+
+    def __init__(self, app):
+        super().__init__(app, DEALER_DELAY)
+
+
 class PlayerTurnScreen(Screen):
     # PLAYER_TURN: Hit / Stand / Double / Split buttons, or the keys H / S / D / P (BJ-24).
     # Buttons and keys go through act(), so they follow the same rules: Double and Split are grayed
@@ -63,20 +86,17 @@ class PlayerTurnScreen(Screen):
 
     def __init__(self, app):
         super().__init__(app)
-        left = (WINDOW_WIDTH - len(ACTIONS) * BUTTON_WIDTH - (len(ACTIONS) - 1) * BUTTON_GAP) // 2
-        self.buttons = {
-            action: Button((left + i * (BUTTON_WIDTH + BUTTON_GAP), BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT),
-                           f"{action.capitalize()} ({label})")
-            for i, (action, label, _) in enumerate(ACTIONS)
-        }
+        self.buttons = action_buttons()
         self.keys = {key: action for action, _, key in ACTIONS}
 
     def current(self):
-        # (player whose turn it is, the hand they're playing), or (None, None) between turns
+        # (you, the hand you're playing), or (None, None) when it isn't your turn: no active seat,
+        # a bot's turn, or the table has moved past PLAYER_TURN (BJ-33)
         table = self.app.table
         you = table.active
-        hand = table.current_hand(you) if you is not None else None
-        return you, hand
+        if you is None or you.is_bot or table.phase != TABLE_PLAYER_TURN:
+            return None, None
+        return you, table.current_hand(you)
 
     def update_buttons(self):
         you, hand = self.current()

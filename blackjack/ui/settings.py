@@ -17,6 +17,8 @@ FPS = 60                        # frames per second the main loop is capped at
 DEAL_DELAY = 0.5                # each card dealt (and the dealer blackjack check)
 BOT_DELAY = 0.8                 # each bot decision
 DEALER_DELAY = 0.7              # revealing the hole card, each dealer hit, paying out
+CLICK_GUARD = 0.3               # after a click changes screens, clicks are ignored this long (BJ-33):
+                                # a double-click can't press a button on the next screen
 FAST_SPEED = 0.35               # fast speed multiplies every delay by this (F2 or the Speed button)
 REVEAL_DELAY = 1.5              # seconds the bots' bets show after you lock in, before the deal starts
 
