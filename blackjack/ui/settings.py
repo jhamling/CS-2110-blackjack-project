@@ -13,6 +13,7 @@ START_FULLSCREEN = True         # open fullscreen; F11 switches to a WINDOW_SIZE
 WINDOW_TITLE = "Blackjack: Card-Counting Bots"
 FPS = 60                        # frames per second the main loop is capped at
 STEP_DELAY = 0.5                # seconds between automatic moves (deals, bot moves, dealer hits)
+REVEAL_DELAY = 1.5              # seconds the bots' bets show after you lock in, before the deal starts
 
 # Colors (R, G, B)
 FELT_GREEN = (21, 101, 52)

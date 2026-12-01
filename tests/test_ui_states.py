@@ -10,7 +10,7 @@ import pygame                                           # noqa: E402
 from blackjack.game.table import Table                  # noqa: E402
 from blackjack.ui.app import App                        # noqa: E402
 from blackjack.ui.screens import SCREEN_FOR_STATE       # noqa: E402
-from blackjack.ui.settings import STEP_DELAY            # noqa: E402
+from blackjack.ui.settings import REVEAL_DELAY, STEP_DELAY  # noqa: E402
 from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN,   # noqa: E402
                                  RESULTS, SETUP, STATES, SUMMARY, TRANSITIONS)
 
@@ -53,9 +53,11 @@ class TestStateMachine(unittest.TestCase):
         return self.app.table
 
     def finish_automatic(self, max_steps=200):
-        # Lets the automatic states play out, one STEP_DELAY at a time (no input)
+        # Lets the automatic states play out, one STEP_DELAY at a time (no input), including the pause
+        # after locking in a bet while the bots' bets show (BJ-27)
         for _ in range(max_steps):
-            if self.app.state not in AUTOMATIC:
+            locked_in = self.app.state == BETTING and self.app.screens[BETTING].locked
+            if self.app.state not in AUTOMATIC and not locked_in:
                 return
             self.app.update(STEP_DELAY)
         self.fail(f"stuck in {self.app.state}")
@@ -89,7 +91,9 @@ class TestStateMachine(unittest.TestCase):
 
     def test_automatic_states_wait_for_the_timer(self):
         key(self.app, pygame.K_RETURN)          # setup -> betting
-        key(self.app, pygame.K_RETURN)          # deal
+        key(self.app, pygame.K_RETURN)          # lock in: the bots' bets show first
+        self.assertEqual(self.app.state, BETTING)
+        self.app.update(REVEAL_DELAY)
         self.assertEqual(self.app.state, DEALING)
         cards = lambda: sum(len(h.cards) for p in self.table.players for h in p.hands)
         self.app.update(STEP_DELAY / 2)
