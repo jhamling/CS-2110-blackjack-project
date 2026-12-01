@@ -1,6 +1,7 @@
 import pygame
 
 from blackjack.game.table import Table
+from blackjack.ui.decision_log import DecisionLog
 from blackjack.ui.draw import load_card_images, reset_caches
 from blackjack.ui.screens import SCREEN_FOR_STATE
 from blackjack.ui.settings import (FAST_SPEED, FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT,
@@ -12,7 +13,7 @@ from blackjack.ui.widgets import Button
 MOUSE_EVENTS = (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION)
 TABLE_STATES = (DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS)    # states that show the table
 SPEED_KEY = pygame.K_F2                         # fast / normal speed (BJ-29); works on every screen
-SPEED_BUTTON = (WINDOW_WIDTH - 216, 16, 200, 44)                         # top right, on the table screens
+SPEED_BUTTON = (WINDOW_WIDTH - 266, WINDOW_HEIGHT - 60, 250, 44)        # bottom right, on the table screens
 COUNT_KEY = pygame.K_c                          # show / hide the count panel (BJ-30)
 COUNT_STATES = (BETTING, *TABLE_STATES)         # screens with the count panel (not setup: C is typed there)
 
@@ -52,6 +53,7 @@ class App:
         self.fast = False                               # fast speed: automatic moves wait FAST_SPEED as long
         self.speed_button = Button(SPEED_BUTTON, self.speed_label())
         self.show_count = True                          # count panel shown; hidden = practice counting yourself
+        self.decision_log = DecisionLog()               # the last few bot decisions, for the panel (BJ-31)
 
         self.table: Table | None = None                 # the game session, made on the setup screen
         self.screens = {state: screen_class(self) for state, screen_class in SCREEN_FOR_STATE.items()}
@@ -71,7 +73,7 @@ class App:
     # Speed of the automatic moves (BJ-29)
 
     def speed_label(self):
-        return f"Speed: {'Fast' if self.fast else 'Normal'}"
+        return f"Speed: {'Fast' if self.fast else 'Normal'} (F2)"
 
     def toggle_speed(self):
         self.fast = not self.fast
@@ -188,6 +190,8 @@ class App:
     def update(self, dt):
         # dt = seconds since the last frame; automatic states (dealing, bots, dealer) use it to pace moves
         self.screens[self.state].update(dt)
+        if self.table is not None:
+            self.decision_log.sync(self.table)          # picks up the bots' new decisions, if any
 
     def draw(self, surface):
         self.screens[self.state].draw(surface)

@@ -24,7 +24,8 @@ Everyone starts with $1,000. Pygame controls (keyboard for now; buttons come wit
 | Summary | `Enter` new game |
 
 Deals, bot moves and the dealer play themselves, one step at a time (0.5–0.8 s each); `F2` or the
-**Speed** button switches between normal and fast. The count panel (top left, betting and table
+**Speed** button (bottom right) switches between normal and fast. The last 6 bot decisions and
+their reasons show top right, e.g. "Basic: hard 16 vs 10 -> hit". The count panel (top left, betting and table
 screens) shows the running count, true count, decks left and how close the cut card is, updating
 card by card; `C` hides it to practice counting yourself, and shows it again. `F11` switches
 between fullscreen and a window, `Esc` quits.
@@ -212,6 +213,7 @@ blackjack/
     widgets.py          Button: click / hover / disabled (more widgets come with BJ-24, BJ-25)
     table_view.py       the round table: dealer panel, seat panels, split hands, result labels
     count_panel.py      running / true count, decks left, shoe bar with the cut card (C hides it)
+    decision_log.py     DecisionLog: the last 6 bot decisions (oldest drops off) + its panel
     screens/            one screen per state, each with its own handle_event / update / draw
       base.py           Screen (and TimedScreen for the automatic states)
       setup.py          SETUP: bots + decks

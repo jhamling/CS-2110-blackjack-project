@@ -239,7 +239,7 @@ class TestTimedActions(unittest.TestCase):
         self.start_dealing()
         key(self.app, pygame.K_F2)
         self.assertTrue(self.app.fast)
-        self.assertEqual(self.app.speed_button.label, "Speed: Fast")
+        self.assertEqual(self.app.speed_button.label, "Speed: Fast (F2)")
         self.app.update(DEAL_DELAY * FAST_SPEED)
         self.assertEqual(self.cards(), 1)
         key(self.app, pygame.K_F2)              # back to normal

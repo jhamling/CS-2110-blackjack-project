@@ -1,23 +1,22 @@
 import pygame
 
 from blackjack.ui.count_panel import draw_count_panel
-from blackjack.ui.draw import draw_text
+from blackjack.ui.decision_log import draw_decision_log
 from blackjack.ui.screens.base import Screen, TimedScreen
 from blackjack.ui.table_view import draw_table as draw_round_table
 from blackjack.ui.widgets import Button
-from blackjack.ui.settings import BOT_DELAY, DEAL_DELAY, DEALER_DELAY, GRAY, SMALL_SIZE, WINDOW_WIDTH
+from blackjack.ui.settings import BOT_DELAY, DEAL_DELAY, DEALER_DELAY, WINDOW_WIDTH
 
 
 def draw_table(screen, surface, prompt=""):
     # The round view (blackjack/ui/table_view.py) on the felt, with the screen's message under the prompt,
-    # the count panel top left (C shows / hides it), and the speed button top right (F2 does the same;
-    # the app handles both keys)
+    # the count panel top left (C shows / hides it), the bot decision log top right, and the speed
+    # button bottom right (F2 does the same; the app handles both keys)
     Screen.draw(screen, surface)
     draw_round_table(surface, screen.app.table, prompt, screen.message)
     draw_count_panel(surface, screen.app.table, screen.app.show_count)
-    button = screen.app.speed_button
-    button.draw(surface, screen.app.mouse_pos())
-    draw_text(surface, "F2", (button.rect.centerx, button.rect.bottom + 14), SMALL_SIZE, GRAY, center=True)
+    draw_decision_log(surface, screen.app.decision_log)
+    screen.app.speed_button.draw(surface, screen.app.mouse_pos())
 
 
 class DealingScreen(TimedScreen):
