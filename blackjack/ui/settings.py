@@ -50,6 +50,9 @@ CARD_BACK = (36, 66, 140)
 CARD_BACK_TRIM = (205, 215, 240)
 HIGHLIGHT = (240, 200, 90)      # outline around the hand being played
 
+# Decision log panel (blackjack/ui/decision_log.py)
+DECISION_LOG_SIZE = 6           # bot decisions kept; the oldest drops off when a new one comes in
+
 # Count panel shoe bar (blackjack/ui/count_panel.py)
 SHOE_DEALT = (120, 135, 120)    # cards already dealt
 SHOE_LEFT = (30, 50, 36)        # cards still in the shoe
