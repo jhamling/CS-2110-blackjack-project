@@ -19,6 +19,7 @@ class Table:
     #   - anything else: call step() (one card / one decision per call, so each one can be drawn)
 
     def __init__(self, players, num_decks=6):
+        # A table for these players (you first, then the bots) with a fresh num_decks shoe
         self.players = players
         self.seats = list(players)  # every seat that ever sat down, kept for the summary screen
         self.shoe = Shoe(num_decks)
@@ -67,6 +68,8 @@ class Table:
 
     def step(self):
         # Runs the next automatic step; returns False (and does nothing) when waiting on input
+        if self.waiting_for_input():
+            return False
         if self.phase == DEALING:
             self.deal_step()
         elif self.phase == DEALER_CHECK:
@@ -171,6 +174,7 @@ class Table:
         return card
 
     def stand(self, hand):
+        # The hand stops taking cards; the turn moves on once every hand of the player is done
         hand.stand()
         self._end_turn_if_done()
 

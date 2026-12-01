@@ -37,6 +37,13 @@ BOT_PAGES = {
 
 COLUMN_WIDTH = 380
 TEXT = 23                       # paragraph text size on this page
+# Layout (y positions on the 1280x720 canvas)
+NAME_Y = 125                    # each bot's name
+SECTIONS_Y = 155                # Plays / Bets / Counting paragraphs start here
+EDGE_Y = 590                    # simulated edge
+PER_100_Y = 622                 # $ per 100 rounds
+FOOTNOTE_Y = 675
+BACK_BUTTON = (40, 650, 160, 50)
 
 
 class BotInfoScreen(Screen):
@@ -45,30 +52,33 @@ class BotInfoScreen(Screen):
     title = "How the bots play"
 
     def __init__(self, app):
+        # Just the Back button; the pages come from BOT_PAGES
         super().__init__(app)
-        self.back = Button((40, 650, 160, 50), "Back")
+        self.back = Button(BACK_BUTTON, "Back")
 
     def handle_event(self, event):
+        # Back button or Backspace returns to setup
         if self.back.is_clicked(event) or (event.type == pygame.KEYDOWN and event.key == pygame.K_BACKSPACE):
             self.app.change_state(SETUP)
 
     def draw(self, surface):
+        # One column per bot: how it plays, bets and counts, and its simulated edge
         super().draw(surface)
         width = WINDOW_WIDTH // len(BOT_PAGES)
         for column, (key, page) in enumerate(BOT_PAGES.items()):
             center = column * width + width // 2
             left = center - COLUMN_WIDTH // 2
-            draw_text(surface, BOTS[key].strategy, (center, 125), TEXT_SIZE + 6, GOLD, center=True)
-            y = 155
+            draw_text(surface, BOTS[key].strategy, (center, NAME_Y), TEXT_SIZE + 6, GOLD, center=True)
+            y = SECTIONS_Y
             for heading in ("plays", "bets", "counting"):
                 draw_text(surface, f"{heading.capitalize()}:", (left, y), TEXT, GOLD)
                 y = draw_paragraph(surface, page[heading], (left, y + 24), TEXT, WHITE, COLUMN_WIDTH) + 10
             edge_color = GOLD if page["edge"] > 0 else RED
             draw_text(surface, f"Edge {page['edge']:+.2f}%  (± {page['edge_range']:.2f}%)",
-                      (center, 590), TEXT_SIZE + 4, edge_color, center=True)
+                      (center, EDGE_Y), TEXT_SIZE + 4, edge_color, center=True)
             draw_text(surface, f"of each bet · about {'+' if page['per_100'] > 0 else '-'}"
-                      f"${abs(page['per_100']):.0f} per 100 rounds at $10", (center, 622), TEXT - 3, GRAY,
+                      f"${abs(page['per_100']):.0f} per 100 rounds at $10", (center, PER_100_Y), TEXT - 3, GRAY,
                       center=True)
         draw_text(surface, "Edges from simulate.py: 1,000,000 rounds per bot, 6 decks. Short games are mostly luck.",
-                  (WINDOW_WIDTH // 2 + 90, 675), TEXT, GRAY, center=True)
+                  (WINDOW_WIDTH // 2 + 90, FOOTNOTE_Y), TEXT, GRAY, center=True)
         self.back.draw(surface, self.app.mouse_pos())

@@ -8,6 +8,7 @@ class Card:
     # Important to remember that A can equal 1 if 10 would bust the player *handle in counting logic*
 
     def __init__(self, rank, suit):
+        # A card with a rank from RANK_VALUES and a suit from SUITS; anything else raises ValueError
         if rank not in RANK_VALUES:
             raise ValueError(f"Invalid rank: {rank}")
         self.rank = rank
@@ -17,17 +18,17 @@ class Card:
         self.suit = suit
 
     def get_value(self):
+        # Blackjack value: 2-10 as printed, J/Q/K 10, A 11 (Hand drops an ace to 1 when 11 would bust)
         return RANK_VALUES[self.rank]
-
-    def get_suit(self):
-        return self.suit
 
     # checks if A is important for counting logic
     def is_ace(self):
         return self.rank == "A"
     
     def __repr__(self):
+        # How a card shows in lists and test failures
         return f"Card({self.rank!r}, {self.suit!r})"   # Card('K', 'Spades')
 
     def __str__(self):
+        # How a card shows in the terminal game
         return f"{self.rank} of {self.suit}"           # K of Spades

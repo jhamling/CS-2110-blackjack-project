@@ -44,12 +44,14 @@ class RoundScreen(TimedScreen):
     prompt = ""
 
     def __init__(self, app, delay):
+        # Same buttons as your turn, all disabled
         super().__init__(app, delay)
         self.buttons = action_buttons()
         for button in self.buttons.values():
             button.enabled = False
 
     def draw(self, surface):
+        # The table, the prompt (e.g. 'Dealing...') and the disabled buttons
         draw_table(self, surface, self.prompt)
         for button in self.buttons.values():
             button.draw(surface)
@@ -60,6 +62,7 @@ class DealingScreen(RoundScreen):
     prompt = "Dealing..."
 
     def __init__(self, app):
+        # One card every DEAL_DELAY seconds
         super().__init__(app, DEAL_DELAY)
 
 
@@ -68,6 +71,7 @@ class BotTurnsScreen(RoundScreen):
     prompt = "Bots are playing..."
 
     def __init__(self, app):
+        # One bot decision every BOT_DELAY seconds
         super().__init__(app, BOT_DELAY)
 
 
@@ -76,6 +80,7 @@ class DealerTurnScreen(RoundScreen):
     prompt = "Dealer's turn..."
 
     def __init__(self, app):
+        # One dealer move every DEALER_DELAY seconds
         super().__init__(app, DEALER_DELAY)
 
 
@@ -85,6 +90,7 @@ class PlayerTurnScreen(Screen):
     # out unless the player can afford them (Player.can_double / can_split), checked every frame.
 
     def __init__(self, app):
+        # Hit / Stand / Double / Split buttons and their keys
         super().__init__(app)
         self.buttons = action_buttons()
         self.keys = {key: action for action, _, key in ACTIONS}
@@ -99,6 +105,7 @@ class PlayerTurnScreen(Screen):
         return you, table.current_hand(you)
 
     def update_buttons(self):
+        # Enables only what's allowed for your current hand right now
         you, hand = self.current()
         if you is None or hand is None:                 # between turns: nothing to press
             for button in self.buttons.values():
@@ -109,13 +116,16 @@ class PlayerTurnScreen(Screen):
         self.buttons["split"].enabled = you.can_split(hand)
 
     def enter(self):
+        # Your turn starts: buttons for your first hand
         super().enter()
         self.update_buttons()
 
     def update(self, dt):
+        # Re-checks the buttons every frame (bankroll and hand can change)
         self.update_buttons()
 
     def handle_event(self, event):
+        # A button click or its key (H / S / D / P) plays that action
         action = next((name for name, button in self.buttons.items() if button.is_clicked(event)), None)
         if action is None and event.type == pygame.KEYDOWN:
             action = self.keys.get(event.key)
@@ -145,6 +155,7 @@ class PlayerTurnScreen(Screen):
         self.update_buttons()                   # e.g. after a split, the next hand's options
 
     def draw(self, surface):
+        # The table and the action buttons
         draw_table(self, surface)
         mouse = self.app.mouse_pos()
         for button in self.buttons.values():

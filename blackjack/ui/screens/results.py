@@ -14,6 +14,7 @@ BUTTON_WIDTH, BUTTON_HEIGHT, BUTTON_GAP, BUTTON_Y = 260, 52, 24, 575    # same r
 
 
 def dealer_text(dealer_hand):
+    # e.g. 'Dealer has 19', 'Dealer busts (24)', 'Dealer has blackjack'
     if dealer_hand.is_bust():
         return f"Dealer busts ({dealer_hand.get_value()})"
     if dealer_hand.is_blackjack():
@@ -49,6 +50,7 @@ class ResultsScreen(Screen):
     # summary instead. C still shows / hides the count (BJ-30)
 
     def __init__(self, app):
+        # Next round and Cash out buttons, side by side
         super().__init__(app)
         left = CENTER - BUTTON_WIDTH - BUTTON_GAP // 2
         self.next_button = Button((left, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT), "Next round (Enter)")
@@ -56,16 +58,20 @@ class ResultsScreen(Screen):
                                "Cash out (X)")
 
     def you_are_broke(self):
+        # True if you can't cover the minimum bet any more
         return self.app.table.players[0].is_broke()
 
     def enter(self):
+        # Buttons match whether you went broke
         super().enter()
         self.update_buttons()
 
     def update(self, dt):
+        # Keeps the buttons current
         self.update_buttons()
 
     def update_buttons(self):
+        # Broke: the first button goes to the summary and Cash out is disabled
         broke = self.you_are_broke()
         self.next_button.label = "See summary (Enter)" if broke else "Next round (Enter)"
         self.cash_out.enabled = not broke       # nothing left to cash out: the first button ends it
@@ -77,6 +83,7 @@ class ResultsScreen(Screen):
         self.app.change_state(SUMMARY if broke or cash_out else BETTING)
 
     def handle_event(self, event):
+        # Next round / Enter, or Cash out / X (only while Cash out is enabled)
         self.update_buttons()
         is_key = event.type == pygame.KEYDOWN
         if self.next_button.is_clicked(event) or (is_key and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER)):
@@ -85,6 +92,7 @@ class ResultsScreen(Screen):
             self.finish(cash_out=True)              # X follows the button: ignored while it's disabled
 
     def draw(self, surface):
+        # The settled table, the results banner, and the two buttons
         self.update_buttons()
         draw_table(self, surface)
         text, color = banner(self.app.table)

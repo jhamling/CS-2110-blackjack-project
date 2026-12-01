@@ -166,7 +166,7 @@ class TestRoundFlow(unittest.TestCase):
 
             self.finish_round(table, lambda t: t.phase in (PLAYER_TURN, BOT_TURN)
                               and self.assertIsNotNone(t.current_hand(t.active)))
-            for player, hand, result, net in table.round_results():
+            for _player, hand, result, net in table.round_results():
                 self.assertEqual(hand.status, SETTLED)
                 self.assertIn(result, (WINS, LOSSES, PUSHES))
                 self.assertEqual(net > 0, result == WINS)

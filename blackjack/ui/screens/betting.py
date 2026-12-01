@@ -38,6 +38,7 @@ class BettingScreen(Screen):
     title = "Place your bet"
 
     def __init__(self, app):
+        # The bet box, chip buttons, Clear, Deal and Cash out
         super().__init__(app)
         self.bet_box = TextBox((CENTER - 100, BOX_Y, 200, 56), max_length=len(str(MAX_BET)), digits_only=True,
                                placeholder="Amount")
@@ -52,9 +53,11 @@ class BettingScreen(Screen):
         self.timer = 0.0
 
     def you(self):
+        # The human player (always seat 0)
         return self.app.table.players[0]
 
     def enter(self):
+        # A new round: unlocked, the bet box starts at your last bet if you can still afford it
         super().enter()
         self.locked = False
         self.timer = 0.0
@@ -76,6 +79,7 @@ class BettingScreen(Screen):
 
     @bet.setter
     def bet(self, amount):
+        # Puts an amount in the box (0 empties it) and clears any error
         self.bet_box.text = str(amount) if amount > 0 else ""
         self.bet_box.error = ""
 
@@ -84,6 +88,7 @@ class BettingScreen(Screen):
         return int(min(MAX_BET, self.you().bankroll))
 
     def bet_is_valid(self):
+        # True if the bet in the box can be placed
         return is_valid_bet(self.bet, self.you().bankroll)
 
     def problem(self):
@@ -100,6 +105,7 @@ class BettingScreen(Screen):
             self.bet = self.bet + amount
 
     def update_buttons(self):
+        # Grays out what can't be used right now (everything but Deal once you've locked in)
         editing = not self.locked
         for chip in self.chips:
             chip.enabled = editing and self.bet < self.top()
@@ -108,6 +114,7 @@ class BettingScreen(Screen):
         self.cash_out.enabled = editing
 
     def lock_in(self):
+        # Places your bet (if valid); the bots choose theirs and every bet shows for a moment
         if not self.bet_is_valid():
             self.bet_box.show_error(self.problem())
             return
@@ -118,12 +125,14 @@ class BettingScreen(Screen):
         self.update_buttons()
 
     def start_deal(self):
+        # Done showing the bets: on to dealing
         self.locked = False
         self.app.follow_table()
 
     # Frame hooks
 
     def handle_event(self, event):
+        # Chips, Clear, Deal / Enter, Up / Down, typing in the bet box, Cash out / X
         is_enter = event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER)
         if self.locked:
             if is_enter or self.deal_button.is_clicked(event):
@@ -148,6 +157,7 @@ class BettingScreen(Screen):
         self.update_buttons()
 
     def update(self, dt):
+        # Keeps the buttons current, and starts the deal once the bets have shown long enough
         self.update_buttons()
         if self.locked:
             self.timer += dt
@@ -155,6 +165,7 @@ class BettingScreen(Screen):
                 self.start_deal()
 
     def draw(self, surface):
+        # Count panel, every seat's bankroll and bet, the bet box, buttons and a hint line
         super().draw(surface)
         mouse = self.app.mouse_pos()
         draw_count_panel(surface, self.app.table, self.app.show_count)

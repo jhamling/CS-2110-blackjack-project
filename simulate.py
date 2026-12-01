@@ -14,6 +14,7 @@ from blackjack.game.simulation import BOTS, simulate
 
 
 def positive_int(text):
+    # argparse type for --rounds: a whole number of at least 1
     try:
         value = int(text)
     except ValueError:
@@ -24,6 +25,7 @@ def positive_int(text):
 
 
 def parse_args():
+    # Command-line options: --rounds, --decks, --seed, --bots
     parser = argparse.ArgumentParser(description="Simulate bot-only rounds and compare each bot's edge.")
     parser.add_argument("--rounds", type=positive_int, default=100_000, help="rounds per bot (default 100000)")
     parser.add_argument("--decks", type=int, choices=range(1, 9), default=6, metavar="1-8",
@@ -35,6 +37,7 @@ def parse_args():
 
 
 def main():
+    # Runs every chosen bot alone at a table and prints its edge with a 95% range
     args = parse_args()
     print(f"{args.rounds:,} rounds per bot · {args.decks} deck(s) · seed {args.seed} · min bet ${MIN_BET}\n")
     print(f"{'Bot':<7} {'Edge (% of wagered)':>22} {'$ per 100 rounds':>20} {'Avg bet':>8} "

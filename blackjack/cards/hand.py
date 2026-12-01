@@ -2,8 +2,11 @@ from blackjack.constants import PLAYING, STOOD, BUST, BLACKJACK, SETTLED, DOUBLE
 
 
 class Hand:
+    # One hand of cards and its bet. status: playing / stood / bust / blackjack / settled;
+    # once settled, outcome (WINS / LOSSES / PUSHES / BLACKJACK) and net $ won or lost
 
     def __init__(self, bet=0, is_split=False):
+        # An empty hand for this bet; is_split marks a hand made by splitting
         self.cards = []
         self.bet = bet
         self.is_split = is_split    # split hands can't be a natural blackjack
@@ -13,6 +16,8 @@ class Hand:
         self.doubled = False        # doubled down: bet doubled, exactly one more card
 
     def add_card(self, card):
+        # Adds a card and updates the status: bust over 21, blackjack on a 2-card 21, otherwise
+        # auto-stands on 21
         self.cards.append(card)
         if self.is_bust():
             self.status = BUST
@@ -31,6 +36,7 @@ class Hand:
         return total, soft_aces > 0
 
     def get_value(self):
+        # Best total: aces count 11 unless that would bust
         return self._value_and_soft()[0]
 
     def is_soft(self):
@@ -38,12 +44,15 @@ class Hand:
         return self._value_and_soft()[1]
 
     def is_bust(self):
+        # Over 21
         return self.get_value() > 21
 
     def is_blackjack(self):
+        # A natural: 21 with the first 2 cards, never after a split
         return len(self.cards) == 2 and self.get_value() == 21 and not self.is_split
 
     def can_split(self):
+        # Two cards of the same rank (whether the bankroll covers it is Player.can_split)
         return len(self.cards) == 2 and self.cards[0].rank == self.cards[1].rank
 
     def can_double(self):
@@ -61,13 +70,16 @@ class Hand:
         return new_hand
 
     def stand(self):
+        # No more cards; only a hand that's still being played can stand
         if self.status == PLAYING:
             self.status = STOOD
 
     def settle(self, outcome=None, net=0):
+        # Marks the hand as paid: outcome is WINS / LOSSES / PUSHES / BLACKJACK, net the $ won (+) or lost (-)
         self.status = SETTLED
         self.outcome = outcome
         self.net = net
 
     def __str__(self):
+        # e.g. 'K of Spades, 7 of Hearts (17)' for the terminal game
         return ", ".join(str(card) for card in self.cards) + f" ({self.get_value()})"

@@ -9,6 +9,7 @@ UP_VALUES = range(2, 12)        # dealer up card: 2-10, Ace = 11
 
 
 def _hard(total, up):
+    # Hard total chart: what to do with this total (no usable ace) against the dealer's up card
     if total >= 17:
         return STAND
     if total >= 13:
@@ -25,6 +26,7 @@ def _hard(total, up):
 
 
 def _soft(total, up):
+    # Soft total chart: totals with an ace counted as 11
     if total >= 19:
         return STAND
     if total == 18:

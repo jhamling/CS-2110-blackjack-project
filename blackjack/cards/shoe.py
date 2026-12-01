@@ -11,8 +11,11 @@ def penetration_range(num_decks):
 
 
 class Shoe:
+    # num_decks decks shuffled together, with a cut card. Cards are dealt off the end; once the cut card
+    # comes out (needs_shuffle), the table reshuffles after the round
 
     def __init__(self, num_decks):
+        # A full shuffled shoe; num_decks must be at least 1
         if num_decks < 1:
             raise ValueError(f"num_decks must be at least 1, got {num_decks}")
         self.num_decks = num_decks
@@ -44,12 +47,15 @@ class Shoe:
         return self.cards.pop()
 
     def cards_left(self):
+        # Cards still in the shoe
         return len(self.cards)
 
     def decks_left(self):
+        # Cards left as decks (e.g. 3.5); the true count divides by this
         return self.cards_left() / CARDS_PER_DECK
 
     def needs_shuffle(self):
+        # True once the cut card has come out: reshuffle after this round
         return self.dealt >= self.cut_position
 
 
@@ -58,10 +64,13 @@ class ShoeView:
     # never which cards are in it. Bots get this instead of the Shoe itself.
 
     def __init__(self, shoe):
+        # Wraps the real shoe; only its size gets through
         self._shoe = shoe
 
     def cards_left(self):
+        # Cards still in the shoe
         return self._shoe.cards_left()
 
     def decks_left(self):
+        # Decks left, for the true count
         return self._shoe.decks_left()

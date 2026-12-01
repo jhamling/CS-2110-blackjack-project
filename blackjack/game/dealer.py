@@ -3,18 +3,14 @@ from blackjack.cards.hand import Hand
 
 
 class Dealer:
+    # The house hand: hits on 16 or less, stands on all 17s. The second card (hole card) stays face
+    # down until the players are done
 
     def __init__(self, counter=None):
+        # An empty hand, hole card face down. counter = the table's shared Counter
         self.hand = Hand()
         self.hole_revealed = False    # second card stays face down until the players are done
         self.counter = counter        # table's shared Counter; sees the hole card when it flips
-
-    def take_card(self, shoe):
-        # Deals exactly one card so the UI can show each hit; returns the card (None if the shoe is empty)
-        card = shoe.deal_out()
-        if card is not None:
-            self.hand.add_card(card)
-        return card
 
     def get_up_card(self):
         # The face-up card players can see
@@ -38,6 +34,7 @@ class Dealer:
         self.hole_revealed = False
 
     def __str__(self):
+        # The dealer's hand for the terminal game, hiding the hole card until it's revealed
         if self.hole_revealed or len(self.hand.cards) < 2:
             return str(self.hand)
         return f"{self.get_up_card()}, [hidden]"

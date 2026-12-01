@@ -6,6 +6,7 @@ class Counter:
     # Table feeds it every card as it turns face up, and resets it on every reshuffle.
 
     def __init__(self):
+        # A fresh shoe: running count 0, no cards seen
         self.running_count = 0
         self.cards_seen = 0
 
@@ -24,4 +25,5 @@ class Counter:
         self.cards_seen = 0
 
     def __str__(self):
+        # e.g. 'Running count: +3'
         return f"Running count: {self.running_count:+}"
