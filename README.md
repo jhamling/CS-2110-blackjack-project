@@ -178,6 +178,10 @@ python -m unittest tests.test_cards   # one file
 Uses the built-in `unittest`, nothing to install. Add tests in `tests/test_*.py` instead of commented-out
 blocks at the bottom of a file.
 
+`tests/test_logic.py` checks the game rules without pygame (ace math, payouts, dealer rules, Hi-Lo
+count, bet ramp, chart, reshuffle, splits), forcing each case with a stacked shoe. The case list, results,
+and how the tests were checked against deliberate bugs are in `docs/logic-tests.md` (notes for the report).
+
 ## Where things are
 
 ```
