@@ -32,8 +32,9 @@ class Screen:
 
 
 class TimedScreen(Screen):
-    # A state that plays itself: one table step every `delay` seconds, then follows the table
-    # to whatever state comes next. Uses the frame time, never time.sleep().
+    # A state that plays itself: one table step every `delay` seconds (shorter at fast speed, see
+    # App.delay), then follows the table to whatever state comes next. Uses the frame time measured
+    # with pygame.time.get_ticks(), never time.sleep(), so the window keeps handling events meanwhile.
 
     def __init__(self, app, delay):
         super().__init__(app)
@@ -46,7 +47,7 @@ class TimedScreen(Screen):
 
     def update(self, dt):
         self.timer += dt
-        if self.timer >= self.delay:
+        if self.timer >= self.app.delay(self.delay):
             self.timer = 0.0
             self.app.table.step()
             self.app.follow_table()

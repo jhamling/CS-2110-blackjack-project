@@ -138,7 +138,7 @@ class BettingScreen(Screen):
         self.update_buttons()
         if self.locked:
             self.timer += dt
-            if self.timer >= REVEAL_DELAY:
+            if self.timer >= self.app.delay(REVEAL_DELAY):
                 self.start_deal()
 
     def draw(self, surface):

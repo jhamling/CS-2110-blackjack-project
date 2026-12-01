@@ -10,11 +10,12 @@ import pygame                                           # noqa: E402
 from blackjack.game.table import Table                  # noqa: E402
 from blackjack.ui.app import App                        # noqa: E402
 from blackjack.ui.screens import SCREEN_FOR_STATE       # noqa: E402
-from blackjack.ui.settings import REVEAL_DELAY, STEP_DELAY  # noqa: E402
+from blackjack.ui.settings import BOT_DELAY, DEAL_DELAY, DEALER_DELAY, REVEAL_DELAY  # noqa: E402
 from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN,   # noqa: E402
                                  RESULTS, SETUP, STATES, SUMMARY, TRANSITIONS)
 
 AUTOMATIC = (DEALING, BOT_TURNS, DEALER_TURN)
+LONGEST_DELAY = max(DEAL_DELAY, BOT_DELAY, DEALER_DELAY, REVEAL_DELAY)
 
 
 def key(app, k):
@@ -53,13 +54,13 @@ class TestStateMachine(unittest.TestCase):
         return self.app.table
 
     def finish_automatic(self, max_steps=200):
-        # Lets the automatic states play out, one STEP_DELAY at a time (no input), including the pause
+        # Lets the automatic states play out, one step per update (no input), including the pause
         # after locking in a bet while the bots' bets show (BJ-27)
         for _ in range(max_steps):
             locked_in = self.app.state == BETTING and self.app.screens[BETTING].locked
             if self.app.state not in AUTOMATIC and not locked_in:
                 return
-            self.app.update(STEP_DELAY)
+            self.app.update(LONGEST_DELAY)
         self.fail(f"stuck in {self.app.state}")
 
     def play_round(self, action_keys=(pygame.K_s,)):
@@ -96,10 +97,10 @@ class TestStateMachine(unittest.TestCase):
         self.app.update(REVEAL_DELAY)
         self.assertEqual(self.app.state, DEALING)
         cards = lambda: sum(len(h.cards) for p in self.table.players for h in p.hands)
-        self.app.update(STEP_DELAY / 2)
+        self.app.update(DEAL_DELAY / 2)
         self.assertEqual(cards(), 0)            # not yet
-        self.app.update(STEP_DELAY / 2)
-        self.assertEqual(cards(), 1)            # one card per STEP_DELAY
+        self.app.update(DEAL_DELAY / 2)
+        self.assertEqual(cards(), 1)            # one card per DEAL_DELAY
 
     def test_many_rounds_follow_the_round_flow(self):
         key(self.app, pygame.K_RETURN)          # setup: all bots, 6 decks
@@ -203,6 +204,74 @@ class TestStateMachine(unittest.TestCase):
     def test_refuses_moves_outside_the_round_flow(self):
         with self.assertRaises(ValueError):
             self.app.change_state(RESULTS)      # SETUP can't jump to RESULTS
+
+
+
+class TestTimedActions(unittest.TestCase):
+    # BJ-29: deals, bot moves and dealer hits one at a time with a short delay (get_ticks-based frame
+    # time, no sleeping), the window keeps handling input meanwhile, and a fast / normal speed toggle
+
+    def setUp(self):
+        random.seed(3)
+        self.app = TrackingApp()
+        self.app.screens[SETUP].name_box.text = "You"
+
+    def tearDown(self):
+        pygame.quit()
+
+    def start_dealing(self):
+        key(self.app, pygame.K_RETURN)          # setup -> betting
+        key(self.app, pygame.K_RETURN)          # lock in
+        self.app.update(REVEAL_DELAY)
+        self.assertEqual(self.app.state, DEALING)
+
+    def cards(self):
+        return sum(len(h.cards) for p in self.app.table.players for h in p.hands)
+
+    def test_each_automatic_state_has_a_short_delay(self):
+        delays = {DEALING: DEAL_DELAY, BOT_TURNS: BOT_DELAY, DEALER_TURN: DEALER_DELAY}
+        for state, delay in delays.items():
+            self.assertEqual(self.app.screens[state].delay, delay)
+            self.assertTrue(0.5 <= delay <= 0.8, state)
+
+    def test_fast_speed_shortens_the_wait(self):
+        from blackjack.ui.settings import FAST_SPEED
+        self.start_dealing()
+        key(self.app, pygame.K_F2)
+        self.assertTrue(self.app.fast)
+        self.assertEqual(self.app.speed_button.label, "Speed: Fast")
+        self.app.update(DEAL_DELAY * FAST_SPEED)
+        self.assertEqual(self.cards(), 1)
+        key(self.app, pygame.K_F2)              # back to normal
+        self.assertFalse(self.app.fast)
+        self.app.update(DEAL_DELAY * FAST_SPEED)
+        self.assertEqual(self.cards(), 1)       # normal speed: not yet
+
+    def test_speed_button_only_on_the_table(self):
+        center = self.app.speed_button.rect.center
+        click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=center)
+        self.app.handle_event(click)            # setup screen: no speed button there
+        self.assertFalse(self.app.fast)
+        self.start_dealing()
+        self.app.handle_event(click)
+        self.assertTrue(self.app.fast)
+
+    def test_input_is_handled_while_waiting(self):
+        # Mid-delay, events are still handled every frame: the speed toggles before the next card
+        self.start_dealing()
+        self.app.update(DEAL_DELAY / 2)
+        key(self.app, pygame.K_F2)
+        self.assertTrue(self.app.fast)
+        self.assertEqual(self.cards(), 0)
+
+    def test_frame_time_comes_from_get_ticks(self):
+        from unittest.mock import patch
+        seen = []
+        self.app.update = seen.append
+        self.app.draw = lambda surface: None    # only the loop's own get_ticks() calls are mocked
+        with patch("blackjack.ui.app.pygame.time.get_ticks", side_effect=[1000, 1016, 1050, 1800]):
+            self.app.run(max_frames=3)
+        self.assertEqual(seen, [0.016, 0.034, 0.75])
 
 
 if __name__ == "__main__":

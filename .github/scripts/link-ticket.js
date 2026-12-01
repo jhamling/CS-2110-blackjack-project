@@ -1,7 +1,7 @@
 // Links a pull request to its ticket issue using the branch name.
 //
 // Branch "BJ-20" -> finds the issue titled "BJ-20 ..." (e.g. #31) -> adds "Closes #31" to the PR
-// description. GitHub then shows the PR under the issue's Development section and on the Project
+// description and links the two through the API. GitHub then shows the PR under the issue's Development section and on the Project
 // board, and closes the issue when the PR merges.
 //
 // Branches that aren't named BJ-<number> are ignored. If a ticket ID matches no issue, or more than
@@ -59,12 +59,17 @@ async function linkTicket({ github, context, core }) {
   }
 
   const issue = candidates[0];
-  if (alreadyLinked(pr.body, issue.number)) {
-    core.info(`PR #${pr.number} already closes #${issue.number}.`);
-    return { action: "already-linked", issue: issue.number };
+  if (!alreadyLinked(pr.body, issue.number)) {
+    const body = `${(pr.body || "").trimEnd()}\n\nCloses #${issue.number}`.trimStart();
+    await github.rest.pulls.update({ owner, repo, pull_number: pr.number, body });
   }
-  const body = `${(pr.body || "").trimEnd()}\n\nCloses #${issue.number}`.trimStart();
-  await github.rest.pulls.update({ owner, repo, pull_number: pr.number, body });
+  // GitHub doesn't register "Closes #N" when the Actions bot writes it, so link the two directly
+  // as well. Doing it again when they're already linked is harmless.
+  await github.graphql(
+    `mutation($issue: ID!, $pr: ID!) {
+       addCloseIssueReferences(input: { issueId: $issue, pullRequestIds: [$pr] }) { clientMutationId }
+     }`,
+    { issue: issue.node_id, pr: pr.node_id });
   core.info(`Linked PR #${pr.number} to #${issue.number} (${issue.title}).`);
   return { action: "linked", issue: issue.number };
 }
