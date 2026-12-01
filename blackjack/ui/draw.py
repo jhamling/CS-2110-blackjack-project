@@ -6,7 +6,7 @@ from blackjack.cards.card import Card
 from blackjack.constants import RANK_VALUES, SUITS
 from blackjack.ui.settings import (CARD_BACK, CARD_BACK_IMAGE, CARD_BACK_TRIM, CARD_BLACK, CARD_EDGE, CARD_FACE,
                                    CARD_FAN, CARD_HEIGHT, CARD_IMAGE_DIR, CARD_RADIUS, CARD_RED, CARD_WIDTH,
-                                   FONT_NAME, GRAY, HIGHLIGHT, SMALL_SIZE, WHITE)
+                                   FALLBACK_FONTS, FONT_NAME, GRAY, HIGHLIGHT, SMALL_SIZE, WHITE)
 
 # Drawing helpers shared by every screen: text, single cards, and fanned hands.
 # Cards use the images in assets/cards/ (BJ-79); any card whose image is missing is drawn as a shape.
@@ -29,8 +29,16 @@ _card_images = {}       # file name (or BACK) -> image scaled to the card size; 
 
 
 def get_font(size):
+    # FONT_NAME at this size. If that font file is missing or broken, falls back to a system font
+    # (SysFont), and if even that fails, to pygame's built-in font, so text always draws (BJ-34)
     if size not in _fonts:
-        _fonts[size] = pygame.font.Font(FONT_NAME, size)
+        try:
+            _fonts[size] = pygame.font.Font(FONT_NAME, size)
+        except (pygame.error, FileNotFoundError, OSError):
+            try:
+                _fonts[size] = pygame.font.SysFont(FALLBACK_FONTS, size)
+            except (pygame.error, OSError):
+                _fonts[size] = pygame.font.Font(None, size)
     return _fonts[size]
 
 

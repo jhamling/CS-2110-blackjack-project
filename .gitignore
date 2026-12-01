@@ -31,3 +31,7 @@ Blackjack Project Board.md
 
 # Raw downloaded card pack (only the images in assets/cards/ are used)
 Card_Game_GFX/
+
+# Saved session results (blackjack/game/scores.py), personal to each machine
+scores.json
+scores.json.tmp
