@@ -92,8 +92,8 @@ class BettingScreen(Screen):
         return is_valid_bet(self.bet, self.you().bankroll)
 
     def problem(self):
-        # What's wrong with the bet in the box, or "" (BJ-33)
-        return bet_problem(self.bet, self.you().bankroll)
+        # What's wrong with the bet in the box, or "" (BJ-33). An empty box is "Enter a bet", a 0 is too small
+        return bet_problem(self.bet if self.bet_box.text else None, self.you().bankroll)
 
     def add(self, amount):
         # A chip or Up: never past the most you can bet; says why when it stops there
@@ -181,7 +181,7 @@ class BettingScreen(Screen):
             hint, color = "Bets are in. Dealing... (Enter to skip)", GOLD
         elif self.message:
             hint, color = self.message, RED
-        elif not self.bet_is_valid() and self.bet and not self.bet_box.error:
+        elif not self.bet_is_valid() and self.bet_box.text and not self.bet_box.error:
             hint, color = self.problem(), RED                   # says what's wrong while you type (BJ-33)
         elif not self.bet_is_valid():
             hint, color = f"Enter a bet from ${MIN_BET} to ${self.top()} to deal", GRAY

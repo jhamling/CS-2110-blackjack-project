@@ -181,6 +181,9 @@ blocks at the bottom of a file.
 `tests/test_logic.py` checks the game rules without pygame (ace math, payouts, dealer rules, Hi-Lo
 count, bet ramp, chart, reshuffle, splits), forcing each case with a stacked shoe. The case list, results,
 and how the tests were checked against deliberate bugs are in `docs/logic-tests.md` (notes for the report).
+`tests/test_ui_checklist.py` drives the pygame screens like a player (bad bets, spam-clicking, disabled
+buttons, the count panel vs counting by hand, 60 rounds, going broke, a missing or corrupt scores.json);
+notes in `docs/ui-tests.md`.
 
 ## Where things are
 

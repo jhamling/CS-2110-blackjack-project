@@ -19,8 +19,8 @@ def is_valid_bet(amount, bankroll):
 
 def bet_problem(amount, bankroll):
     # What's wrong with a bet, in words for the player; "" when it's valid (same rule as is_valid_bet).
-    # amount is None or 0 when nothing has been entered
-    if not amount:
+    # amount is None when nothing has been entered (0 is a bet, just too small)
+    if amount is None:
         return "Enter a bet"
     if amount < MIN_BET:
         return f"Minimum bet is ${MIN_BET}"
