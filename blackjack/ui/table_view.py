@@ -133,6 +133,7 @@ def draw_seat(surface, table, player, seat):
 
 
 def draw_dealer(surface, dealer):
+    # The dealer panel: label, cards (hole card face down until revealed) and total
     pygame.draw.rect(surface, FELT_DARK, DEALER_PANEL, border_radius=PANEL_RADIUS)
     draw_text(surface, "Dealer", (CENTER, DEALER_LABEL_Y), TEXT_SIZE, GOLD, center=True)
     if dealer.hand.cards:

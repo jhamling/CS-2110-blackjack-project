@@ -11,6 +11,7 @@ class MimicBot(Bot):
     strategy = "Mimic"
 
     def choose_action(self, hand, dealer_up_card, counter, shoe):
+        # Plays like the dealer: hit below 17, stand on 17+, never split or double
         total = hand.get_value()
         if total < BOT_STANDS_ON:
             action, reason = HIT, f"{total} is under {BOT_STANDS_ON}, hit like the dealer"

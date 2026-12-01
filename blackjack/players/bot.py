@@ -61,4 +61,5 @@ class Bot(Player):
         }
 
     def __repr__(self):
+        # e.g. HiLoBot('Hi-Lo', 1000) in test failures
         return f"{type(self).__name__}({self.name!r}, {self.bankroll!r})"

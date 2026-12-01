@@ -42,4 +42,5 @@ TRANSITIONS = {
 
 
 def state_for_phase(phase):
+    # The game state that shows a table phase (e.g. table.DEALER_CHECK -> DEALING)
     return STATE_FOR_PHASE[phase]

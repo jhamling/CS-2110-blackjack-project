@@ -13,19 +13,24 @@ class Screen:
     title = ""
 
     def __init__(self, app):
+        # Every screen knows the app, so it can reach the table and change state
         self.app = app
         self.message = ""           # feedback line, e.g. "Can't split that hand"
 
     def enter(self):
+        # Called when the state starts: clears the last message
         self.message = ""
 
     def handle_event(self, event):
+        # Input for this screen; does nothing unless a screen overrides it
         pass
 
     def update(self, dt):
+        # Per-frame logic; does nothing unless a screen overrides it
         pass
 
     def draw(self, surface):
+        # Felt background and the screen's title, if it has one
         surface.fill(FELT_GREEN)
         if self.title:
             draw_text(surface, self.title, (WINDOW_WIDTH // 2, 60), TITLE_SIZE, GOLD, center=True)
@@ -37,15 +42,18 @@ class TimedScreen(Screen):
     # with pygame.time.get_ticks(), never time.sleep(), so the window keeps handling events meanwhile.
 
     def __init__(self, app, delay):
+        # delay = seconds between steps at normal speed
         super().__init__(app)
         self.delay = delay
         self.timer = 0.0
 
     def enter(self):
+        # Starts the wait for the first step from zero
         super().enter()
         self.timer = 0.0
 
     def update(self, dt):
+        # One table step each time `delay` seconds have passed (less at fast speed)
         self.timer += dt
         if self.timer >= self.app.delay(self.delay):
             self.timer = 0.0

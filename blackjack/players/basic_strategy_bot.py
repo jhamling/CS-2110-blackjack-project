@@ -13,6 +13,7 @@ class BasicStrategyBot(Bot):
     strategy = "Basic"
 
     def choose_action(self, hand, dealer_up_card, counter, shoe):
+        # The chart play for this hand (pairs, then soft, then hard), with the reason for the log
         action, key, checked = lookup(hand, dealer_up_card, self.can_split(hand), self.can_double(hand))
         if len(checked) > 1:
             reason = f"{describe(('pairs', hand.cards[0].get_value(), key[2]))}: no split, {describe(key)} -> {action}"

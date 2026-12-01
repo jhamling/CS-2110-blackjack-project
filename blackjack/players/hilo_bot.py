@@ -22,6 +22,7 @@ class HiLoBot(BasicStrategyBot):
     strategy = "Hi-Lo"
 
     def choose_action(self, hand, dealer_up_card, counter, shoe):
+        # Basic strategy, except at the true counts in HI_LO_DEVIATIONS, where the count overrides the chart
         record = super().choose_action(hand, dealer_up_card, counter, shoe)    # the chart play
         deviation = HI_LO_DEVIATIONS.get(record["chart_key"])
         if deviation is None:
@@ -36,6 +37,7 @@ class HiLoBot(BasicStrategyBot):
         return record
 
     def choose_bet(self, counter, shoe, min_bet=MIN_BET):
+        # Bets more when the true count is high: ramp_units(true count) units of the minimum bet
         true_count = counter.trueCount(shoe)
         wanted = ramp_units(true_count)
         # Whole units only; can't bet more units than the bankroll (or the table max) covers

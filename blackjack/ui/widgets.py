@@ -12,18 +12,22 @@ class Button:
     #   is_clicked(event)          True for a left click inside it, only while enabled
 
     def __init__(self, rect, label, enabled=True):
+        # rect is (x, y, width, height) on the 1280x720 canvas
         self.rect = pygame.Rect(rect)
         self.label = label
         self.enabled = enabled
 
     def is_hovered(self, mouse_pos):
+        # True while the mouse is over an enabled button
         return self.enabled and self.rect.collidepoint(mouse_pos)
 
     def is_clicked(self, event):
+        # True for a left click on an enabled button
         return (self.enabled and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
                 and self.rect.collidepoint(event.pos))
 
     def draw(self, surface, mouse_pos=(-1, -1)):
+        # Rounded box with the label; lighter on hover, gray when disabled
         if not self.enabled:
             color, text_color = BUTTON_DISABLED, GRAY
         else:
@@ -38,16 +42,19 @@ class Toggle(Button):
     #   handle_event(event)   flips `on` when clicked; returns True if it flipped
 
     def __init__(self, rect, label, on=False, enabled=True):
+        # A button that remembers on / off
         super().__init__(rect, label, enabled)
         self.on = on
 
     def handle_event(self, event):
+        # Flips on / off when clicked; True if it flipped
         if self.is_clicked(event):
             self.on = not self.on
             return True
         return False
 
     def draw(self, surface, mouse_pos=(-1, -1)):
+        # Filled gold while on, like a normal button while off
         if not (self.on and self.enabled):
             super().draw(surface, mouse_pos)
             return
@@ -66,6 +73,7 @@ class TextBox:
     # refused with an error message instead of being added.
 
     def __init__(self, rect, max_length=12, digits_only=False, placeholder=""):
+        # max_length = most characters it takes; digits_only for the bet box
         self.rect = pygame.Rect(rect)
         self.max_length = max_length
         self.digits_only = digits_only
@@ -75,9 +83,11 @@ class TextBox:
         self.error = ""
 
     def show_error(self, message):
+        # Shows a message in red under the box (cleared by the next good key)
         self.error = message
 
     def handle_event(self, event):
+        # Click to focus; typing, Backspace and Enter while focused
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             self.focused = self.rect.collidepoint(event.pos)
             return None
@@ -102,6 +112,7 @@ class TextBox:
         return None
 
     def draw(self, surface):
+        # The box, its text (or the gray placeholder), a blinking cursor, and any error
         border = BUTTON_TEXT if self.focused else GRAY
         pygame.draw.rect(surface, BUTTON_COLOR, self.rect, border_radius=8)
         pygame.draw.rect(surface, border, self.rect, width=2, border_radius=8)

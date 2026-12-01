@@ -1,7 +1,7 @@
 import pygame
 
 from blackjack.ui.draw import draw_text, get_font, wrap_text
-from blackjack.ui.settings import DECISION_LOG_SIZE, FELT_DARK, GOLD, GRAY, WHITE, WINDOW_WIDTH
+from blackjack.ui.settings import DECISION_LOG_SIZE, FELT_DARK, GOLD, GRAY, TEXT_SIZE, WHITE, WINDOW_WIDTH
 
 # Decision log panel (BJ-31): the last few bot decisions with their reasons, e.g.
 # "Basic: hard 16 vs 10 -> hit", newest at the bottom. Drawn top right on the table screens.
@@ -21,20 +21,24 @@ class DecisionLog:
     # cleared table log starts the list over.
 
     def __init__(self, size=DECISION_LOG_SIZE):
+        # An empty log that keeps the last `size` decisions
         self.size = size
         self.entries = []
         self._table = None
         self._seen = 0              # how many of the table's records have been copied in
 
     def add(self, record):
+        # Adds one decision record; when the log is full, the oldest drops off
         self.entries.append(record)
         if len(self.entries) > self.size:
             self.entries.pop(0)     # full: the oldest drops off
 
     def clear(self):
+        # Empties the log (a new game)
         self.entries = []
 
     def sync(self, table):
+        # Copies in the decisions the table logged since the last call
         log = table.decision_log
         if table is not self._table or len(log) < self._seen:
             self.clear()
@@ -63,8 +67,9 @@ def entry_lines(record, width, size=LINE_SIZE, max_lines=MAX_LINES_PER_ENTRY):
 
 
 def draw_decision_log(surface, log):
+    # The 'Bot decisions' panel, newest decision at the bottom
     pygame.draw.rect(surface, FELT_DARK, PANEL, border_radius=PANEL_RADIUS)
-    draw_text(surface, "Bot decisions", (PANEL.left + PADDING, PANEL.top + 12), 28, GOLD)
+    draw_text(surface, "Bot decisions", (PANEL.left + PADDING, PANEL.top + 12), TEXT_SIZE, GOLD)
     width = PANEL.width - 2 * PADDING
     top = PANEL.top + TITLE_HEIGHT
     if not log.entries:

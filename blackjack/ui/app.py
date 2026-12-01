@@ -37,6 +37,8 @@ class App:
     # C shows / hides the count panel (betting and table screens).
 
     def __init__(self, fullscreen=START_FULLSCREEN):
+        # Opens the window (fullscreen unless told otherwise), loads fonts and card images,
+        # makes one screen per state, and starts on setup
         pygame.init()
         pygame.display.set_caption(WINDOW_TITLE)
         self.window = pygame.display.set_mode(WINDOW_SIZE, pygame.RESIZABLE)
@@ -74,9 +76,11 @@ class App:
     # Speed of the automatic moves (BJ-29)
 
     def speed_label(self):
+        # The speed button's text for the current speed
         return f"Speed: {'Fast' if self.fast else 'Normal'} (F2)"
 
     def toggle_speed(self):
+        # Switches between normal and fast speed (F2 or the speed button)
         self.fast = not self.fast
         self.speed_button.label = self.speed_label()
 
@@ -126,6 +130,7 @@ class App:
             self.windowed_size = (width, height)
 
     def toggle_fullscreen(self):
+        # Switches between fullscreen and a resizable window (F11)
         self.fullscreen = not self.fullscreen
         if self.fullscreen:
             self.window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
@@ -201,8 +206,10 @@ class App:
             self.decision_log.sync(self.table)          # picks up the bots' new decisions, if any
 
     def draw(self, surface):
+        # The current screen draws the whole canvas
         self.screens[self.state].draw(surface)
 
 
 def run():
+    # Starts the pygame version (main.py calls this)
     App().run()

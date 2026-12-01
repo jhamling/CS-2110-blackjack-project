@@ -40,6 +40,7 @@ class SetupScreen(Screen):
     title = "Blackjack"
 
     def __init__(self, app):
+        # Name box, deck - / + buttons, one toggle per bot, Start and How the bots work
         super().__init__(app)
         self.decks = DEFAULT_DECKS
         self.name_box = TextBox((CENTER - 200, NAME_Y, 400, 50), max_length=MAX_NAME_LENGTH,
@@ -55,6 +56,7 @@ class SetupScreen(Screen):
         self.update_buttons()
 
     def enter(self):
+        # Ready to type your name straight away
         super().enter()
         self.name_box.focused = True            # type straight away
 
@@ -62,9 +64,11 @@ class SetupScreen(Screen):
 
     @property
     def name(self):
+        # The typed name without spaces at the ends
         return self.name_box.text.strip()
 
     def name_is_valid(self):
+        # Not blank and at most MAX_NAME_LENGTH characters
         return 0 < len(self.name) <= MAX_NAME_LENGTH
 
     def chosen_bots(self):
@@ -72,6 +76,7 @@ class SetupScreen(Screen):
         return [key for key, toggle in self.toggles.items() if toggle.on]
 
     def change_decks(self, amount):
+        # Adds / removes decks, staying within MIN_DECKS-MAX_DECKS
         self.decks = max(MIN_DECKS, min(self.decks + amount, MAX_DECKS))
         self.update_buttons()
 
@@ -82,6 +87,7 @@ class SetupScreen(Screen):
         self.start_button.enabled = self.name_is_valid()
 
     def start(self):
+        # Seats you and the chosen bots, then betting; says what's wrong if it can't start
         if not self.name_is_valid():
             self.name_box.show_error("Enter your name to start")
             return
@@ -95,6 +101,7 @@ class SetupScreen(Screen):
     # Frame hooks
 
     def handle_event(self, event):
+        # Typing, the buttons and toggles, Enter to start, Up / Down for decks
         self.name_box.handle_event(event)
         self.name_box.focused = True            # the only text box here: clicking a button mustn't unfocus it
         self.update_buttons()
@@ -117,6 +124,7 @@ class SetupScreen(Screen):
                 self.change_decks(-1)
 
     def draw(self, surface):
+        # The description, name box, deck count, bot toggles, buttons and any message
         super().draw(surface)
         mouse = self.app.mouse_pos()
         draw_paragraph(surface, DESCRIPTION, (CENTER, 100), SMALL_SIZE + 3, WHITE, 960, center=True)

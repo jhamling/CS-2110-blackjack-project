@@ -4,10 +4,13 @@ from blackjack.cards.hand import Hand
 
 
 class Player:
+    # A seat at the table: name, bankroll, this round's hands, and the session's results.
+    # The human player is a Player; bots are Players that choose their own moves (bot.py)
 
     is_bot = False      # Bot (bot.py) overrides this; bots make their own decisions
 
     def __init__(self, name, bankroll):
+        # A new seat with this bankroll (not negative) and no hands or results yet
         if bankroll < 0:
             raise ValueError(f"Bankroll can't be negative, got {bankroll}")
         self.name = name
@@ -101,7 +104,9 @@ class Player:
         return self.bankroll < MIN_BET
 
     def __repr__(self):
+        # e.g. Player('You', 1000) in test failures
         return f"Player({self.name!r}, {self.bankroll!r})"
 
     def __str__(self):
+        # e.g. 'You: $1000' for the terminal game
         return f"{self.name}: ${self.bankroll}"

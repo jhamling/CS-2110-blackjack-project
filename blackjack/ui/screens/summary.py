@@ -59,11 +59,13 @@ def chart_points(history, rect, rounds, low, high):
 
 
 def draw_right_aligned(surface, text, right, top, size, color):
+    # Text whose right edge is at x = right
     width = get_font(size).size(text)[0]
     draw_text(surface, text, (right - width, top), size, color)
 
 
 def draw_chart(surface, rows):
+    # Each seat's bankroll after every round as a line (pygame.draw.lines), with axes and labels
     pygame.draw.rect(surface, FELT_DARK, CHART_PANEL, border_radius=12)
     draw_text(surface, "Bankroll by round", (CHART_PANEL.left + 16, CHART_PANEL.top + 10), SMALL_SIZE, GOLD)
     histories = [row["bankroll_history"] for row in rows]
@@ -103,6 +105,7 @@ class SummaryScreen(Screen):
     # whether that worked and shows your best finish across saved sessions
 
     def __init__(self, app):
+        # New game and Quit buttons; the save note is filled in by enter()
         super().__init__(app)
         self.save_note = ""
         self.save_failed = False
@@ -112,10 +115,12 @@ class SummaryScreen(Screen):
 
     @property
     def title(self):
+        # 'Game over' if you went broke, otherwise 'Session summary'
         table = self.app.table
         return "Game over" if table is not None and table.seats[0].is_broke() else "Session summary"
 
     def enter(self):
+        # Saves this session to scores.json and notes whether that worked
         super().enter()
         path = scores.scores_path()
         problem = scores.save_session(scores.session_record(self.app.table), path)
@@ -130,6 +135,7 @@ class SummaryScreen(Screen):
                               f"over {count} game{'s' if count != 1 else ''}")
 
     def handle_event(self, event):
+        # New game / Enter starts over at setup; Quit closes the game
         is_enter = event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER)
         if self.new_game.is_clicked(event) or is_enter:
             self.app.table = None
@@ -138,6 +144,7 @@ class SummaryScreen(Screen):
             self.app.running = False
 
     def draw(self, surface):
+        # The save note, the ranking table, the bankroll chart and the buttons
         super().draw(surface)
         draw_text(surface, self.save_note, (CENTER, SAVE_NOTE_Y), SMALL_SIZE, RED if self.save_failed else GRAY,
                   center=True)

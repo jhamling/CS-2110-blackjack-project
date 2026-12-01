@@ -61,6 +61,7 @@ def play_round(table):
 
 
 def print_summary(table):
+    # Every seat's results for the session, including bankroll and EV history
     print("\n===== Session summary =====")
     for s in table.session_stats():
         print(f"{s['name']}: {s['hands_played']} hands  W/L/P {s[WINS]}/{s[LOSSES]}/{s[PUSHES]}  "
@@ -92,6 +93,7 @@ def setup():
 
 
 def play():
+    # The terminal game: setup, then rounds until you quit (q) or go broke, then the summary
     table = setup()
     you = table.players[0]
 

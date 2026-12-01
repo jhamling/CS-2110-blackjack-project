@@ -23,6 +23,12 @@ SUIT_FILE_NAMES = {"Spades": "spade", "Hearts": "heart", "Diamonds": "diamond", 
 RANK_FILE_NUMBERS = {"A": 1, "J": 11, "Q": 12, "K": 13}
 BACK = "back"           # key for the card back in the loaded images
 
+# Drawn cards (when an image is missing): font sizes for the corner rank, corner suit and big middle suit
+RANK_SIZE = 26
+CORNER_SUIT_SIZE = 22
+CENTER_SUIT_SIZE = 42
+GLYPH_TEST_COLOR = (0, 0, 0)    # any color works: draws_glyph only compares two renders
+
 _fonts = {}             # size -> pygame Font, so each size is only loaded once
 _suit_fonts = {}        # size -> Font that really draws ♠♥♦♣, or None (use S/H/D/C)
 _card_images = {}       # file name (or BACK) -> image scaled to the card size; filled by load_card_images()
@@ -124,7 +130,7 @@ def draw_paragraph(surface, text, pos, size, color, width, center=False):
 def draws_glyph(font, char):
     # True if the font really draws char. A missing glyph renders as the same "box" as a character
     # no font has, so compare the pixels (asking the font's metrics isn't reliable: it said yes for boxes)
-    real, missing = font.render(char, True, (0, 0, 0)), font.render(MISSING_CHAR, True, (0, 0, 0))
+    real, missing = font.render(char, True, GLYPH_TEST_COLOR), font.render(MISSING_CHAR, True, GLYPH_TEST_COLOR)
     return real.get_size() != missing.get_size() or \
         pygame.image.tobytes(real, "RGBA") != pygame.image.tobytes(missing, "RGBA")
 
@@ -155,6 +161,7 @@ def suit_symbol(suit, size):
 
 
 def suit_color(suit):
+    # Red for hearts and diamonds, black for spades and clubs
     return CARD_RED if suit in RED_SUITS else CARD_BLACK
 
 
@@ -179,15 +186,17 @@ def draw_card(surface, card, pos, face_up=True):
     pygame.draw.rect(surface, CARD_FACE, rect, border_radius=CARD_RADIUS)
     pygame.draw.rect(surface, CARD_EDGE, rect, width=1, border_radius=CARD_RADIUS)
     color = suit_color(card.suit)
-    draw_text(surface, card.rank, (rect.left + 7, rect.top + 5), 26, color)
-    corner_suit, corner_font = suit_symbol(card.suit, 22)
-    draw_text(surface, corner_suit, (rect.left + 8, rect.top + 30), 22, color, font=corner_font)
-    big_suit, big_font = suit_symbol(card.suit, 42)
-    draw_text(surface, big_suit, (rect.centerx + 4, rect.centery + 14), 42, color, center=True, font=big_font)
+    draw_text(surface, card.rank, (rect.left + 7, rect.top + 5), RANK_SIZE, color)
+    corner_suit, corner_font = suit_symbol(card.suit, CORNER_SUIT_SIZE)
+    draw_text(surface, corner_suit, (rect.left + 8, rect.top + 30), CORNER_SUIT_SIZE, color, font=corner_font)
+    big_suit, big_font = suit_symbol(card.suit, CENTER_SUIT_SIZE)
+    draw_text(surface, big_suit, (rect.centerx + 4, rect.centery + 14), CENTER_SUIT_SIZE, color, center=True,
+              font=big_font)
     return rect
 
 
 def hand_width(count, fan=CARD_FAN):
+    # Width of `count` fanned cards, each `fan` pixels right of the one before
     return CARD_WIDTH + max(count - 1, 0) * fan
 
 

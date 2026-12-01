@@ -38,12 +38,14 @@ def count_stats(table):
 
 
 def cut_text(stats):
+    # How close the cut card is, e.g. '40 cards to the cut card'
     if stats["to_cut"] == 0:
         return "Cut card is out: reshuffle after this round"
     return f"{stats['to_cut']} card{'s' if stats['to_cut'] != 1 else ''} to the cut card"
 
 
 def bar_rect(panel=PANEL):
+    # Where the shoe bar goes inside the panel
     return pygame.Rect(panel.left + PADDING, panel.top + 132, panel.width - 2 * PADDING, BAR_HEIGHT)
 
 
@@ -61,6 +63,7 @@ def draw_shoe_bar(surface, rect, stats):
 
 
 def draw_count_panel(surface, table, visible=True):
+    # The full panel, or the small 'Count hidden' panel when visible is False
     if not visible:
         pygame.draw.rect(surface, FELT_DARK, HIDDEN_PANEL, border_radius=PANEL_RADIUS)
         draw_text(surface, "Count hidden", (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 10), TEXT_SIZE, GOLD)
