@@ -7,8 +7,8 @@ from blackjack.ui.settings import GOLD, GRAY, RED, TEXT_SIZE, WHITE, WINDOW_WIDT
 from blackjack.ui.states import SETUP
 from blackjack.ui.widgets import Button
 
-# What each bot does, one entry per roster key. Edges are from simulate.py (README, "Full comparison,
-# current bots"): 1,000,000 rounds per bot, 6 decks, seed 1, with double down and Hi-Lo deviations.
+# What each bot does, one entry per roster key. Edges are from simulate.py (README, "The bots"):
+# 1,000,000 rounds per bot, 6 decks, seed 1, with double down and Hi-Lo deviations.
 BOT_PAGES = {
     "mimic": {
         "plays": "Copies the dealer: hits below 17 and stands on 17 or more. Never doubles or splits.",
