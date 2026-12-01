@@ -33,6 +33,7 @@ LETTERBOX = (0, 0, 0)           # bars around the table when the window's shape 
 
 # Fonts (None = pygame's default font, always available)
 FONT_NAME = None
+FALLBACK_FONTS = "dejavusans,arial,helvetica"   # system fonts to try if FONT_NAME can't load (BJ-34)
 TITLE_SIZE = 64
 TEXT_SIZE = 28
 SMALL_SIZE = 22

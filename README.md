@@ -30,6 +30,10 @@ screens) shows the running count, true count, decks left and how close the cut c
 card by card; `C` hides it to practice counting yourself, and shows it again. `F11` switches
 between fullscreen and a window, `Esc` quits.
 
+Every finished session is saved to `scores.json` (repo root, not committed), and the summary shows
+your best finish across saved games. A missing or damaged file is ignored and the game starts fresh;
+if saving fails, the summary says so and the game carries on.
+
 Terminal version: pick the bots (`mimic`, `basic`, `hilo`, any 0–3, or `all`) and decks, then type a
 bet and `h` / `s` / `d` / `p`; `q` at the bet prompt quits and shows the session summary.
 
@@ -192,6 +196,7 @@ blackjack/
     betting.py          bet limits, win/loss/push, payouts
     simulation.py       simulate(): runs bot-only rounds and measures the edge
     seating.py          create_table(): seats the player + 0-3 chosen bots (setup screen calls this)
+    scores.py           save / load scores.json (session results); starts fresh if the file is missing or broken
   players/
     player.py           Player: bankroll, hands, stats and history
     bot.py              Bot base class: choose_bet / choose_action + decision records
@@ -220,7 +225,8 @@ blackjack/
       betting.py        BETTING: pick a bet
       round.py          DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN
       results.py        RESULTS: round banner, Next round / Cash out, game over when broke
-      summary.py        SUMMARY: seats ranked by bankroll, W/L/P, net $, bankroll-by-round chart
+      summary.py        SUMMARY: seats ranked by bankroll, W/L/P, net $, bankroll-by-round chart;
+                        saves the session to scores.json
       bot_info.py       BOT_INFO: how each bot plays and counts, and its edge from simulate.py
 tests/                  unittest tests, one file per area
 ```

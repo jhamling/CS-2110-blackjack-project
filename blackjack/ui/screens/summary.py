@@ -1,6 +1,7 @@
 import pygame
 
 from blackjack.constants import LOSSES, PUSHES, STARTING_BANKROLL, WINS
+from blackjack.game import scores
 from blackjack.ui.draw import draw_text, get_font
 from blackjack.ui.screens.base import Screen
 from blackjack.ui.settings import (FELT_DARK, GOLD, GRAY, RED, RESULT_COLORS, SERIES_COLORS, SMALL_SIZE, TEXT_SIZE,
@@ -9,6 +10,8 @@ from blackjack.ui.states import SETUP
 from blackjack.ui.widgets import Button
 
 CENTER = WINDOW_WIDTH // 2
+
+SAVE_NOTE_Y = 90                # "Saved to scores.json · ..." under the title
 
 # Ranking table: header row, then one row per seat
 TABLE_TOP = 112
@@ -96,9 +99,13 @@ class SummaryScreen(Screen):
     # SUMMARY (BJ-32): every seat (including ones that went broke) ranked by final bankroll, with
     # W / L / P and net $, and each seat's bankroll over the rounds as a line chart.
     #   New game   button or Enter      Quit   button or Esc
+    # Each session is saved to scores.json when the summary opens (BJ-34); the note under the title says
+    # whether that worked and shows your best finish across saved sessions
 
     def __init__(self, app):
         super().__init__(app)
+        self.save_note = ""
+        self.save_failed = False
         left = CENTER - BUTTON_WIDTH - BUTTON_GAP // 2
         self.new_game = Button((left, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT), "New game (Enter)")
         self.quit = Button((left + BUTTON_WIDTH + BUTTON_GAP, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT), "Quit (Esc)")
@@ -107,6 +114,20 @@ class SummaryScreen(Screen):
     def title(self):
         table = self.app.table
         return "Game over" if table is not None and table.seats[0].is_broke() else "Session summary"
+
+    def enter(self):
+        super().enter()
+        path = scores.scores_path()
+        problem = scores.save_session(scores.session_record(self.app.table), path)
+        self.save_failed = bool(problem)
+        best, count = scores.your_best(scores.load_scores(path))
+        if problem:
+            self.save_note = problem
+        elif best is None:
+            self.save_note = f"Saved to {path.name}"
+        else:
+            self.save_note = (f"Saved to {path.name} · your best finish: ${best:,.0f} "
+                              f"over {count} game{'s' if count != 1 else ''}")
 
     def handle_event(self, event):
         is_enter = event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER)
@@ -118,6 +139,8 @@ class SummaryScreen(Screen):
 
     def draw(self, surface):
         super().draw(surface)
+        draw_text(surface, self.save_note, (CENTER, SAVE_NOTE_Y), SMALL_SIZE, RED if self.save_failed else GRAY,
+                  center=True)
         rows = ranked(self.app.table)
 
         for header, x in COLUMNS:

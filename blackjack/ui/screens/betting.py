@@ -67,7 +67,12 @@ class BettingScreen(Screen):
 
     @property
     def bet(self):
-        return int(self.bet_box.text) if self.bet_box.text else 0
+        # The amount in the box; 0 when it's empty or somehow not a number (the box only takes digits,
+        # but int() is guarded anyway, so the screen can't crash on bad text, BJ-34)
+        try:
+            return int(self.bet_box.text)
+        except ValueError:
+            return 0
 
     @bet.setter
     def bet(self, amount):

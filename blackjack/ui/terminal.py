@@ -1,7 +1,7 @@
 from blackjack.constants import (MIN_BET, MAX_BET, WINS, LOSSES, PUSHES,
                                  DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN, DEALER_TURN,
                                  SETTLE, ROUND_OVER)
-from blackjack.game.betting import is_valid_bet
+from blackjack.game.betting import bet_problem
 from blackjack.game.seating import create_table
 from blackjack.players.roster import BOTS
 
@@ -100,10 +100,16 @@ def play():
         bet = input(f"Your bet ({MIN_BET}-{min(MAX_BET, you.bankroll)}, q to quit): ").strip()
         if bet == "q":
             break
-        if not bet.isdigit() or not is_valid_bet(int(bet), you.bankroll):
-            print("Invalid bet")
+        try:
+            amount = int(bet)
+        except ValueError:
+            print(f"Bets are whole dollars, not {bet!r}")
             continue
-        table.take_bets({you: int(bet)})
+        problem = bet_problem(amount, you.bankroll)
+        if problem:
+            print(problem)
+            continue
+        table.take_bets({you: amount})
         play_round(table)
 
         if table.end_round():
