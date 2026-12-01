@@ -1,6 +1,6 @@
 import pygame
 
-from blackjack.ui.draw import draw_text, get_font, wrap_text
+from blackjack.ui.draw import draw_text, rect as draw_rect, text_size, wrap_text
 from blackjack.ui.settings import DECISION_LOG_SIZE, FELT_DARK, GOLD, GRAY, TEXT_SIZE, WHITE, WINDOW_WIDTH
 
 # Decision log panel (BJ-31): the last few bot decisions with their reasons, e.g.
@@ -59,16 +59,15 @@ def entry_lines(record, width, size=LINE_SIZE, max_lines=MAX_LINES_PER_ENTRY):
     lines = wrap_text(entry_text(record), size, width)
     if len(lines) <= max_lines:
         return lines
-    font = get_font(size)
     last = " ".join([lines[max_lines - 1], *lines[max_lines:]])
-    while last and font.size(last + "…")[0] > width:
+    while last and text_size(last + "…", size)[0] > width:
         last = last[:-1]
     return lines[:max_lines - 1] + [last.rstrip() + "…"]
 
 
 def draw_decision_log(surface, log):
     # The 'Bot decisions' panel, newest decision at the bottom
-    pygame.draw.rect(surface, FELT_DARK, PANEL, border_radius=PANEL_RADIUS)
+    draw_rect(surface, FELT_DARK, PANEL, border_radius=PANEL_RADIUS)
     draw_text(surface, "Bot decisions", (PANEL.left + PADDING, PANEL.top + 12), TEXT_SIZE, GOLD)
     width = PANEL.width - 2 * PADDING
     top = PANEL.top + TITLE_HEIGHT

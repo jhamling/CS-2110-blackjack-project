@@ -9,6 +9,10 @@ WINDOW_WIDTH = 1280
 WINDOW_HEIGHT = 720
 WINDOW_SIZE = (WINDOW_WIDTH, WINDOW_HEIGHT)
 MIN_WINDOW_SIZE = (640, 360)    # the window can't be dragged smaller than this
+# Resolutions on the Settings screen (BJ-81): 16:9 and 16:10. The screen also always offers the monitor's own
+# resolution. The game is 16:9, so 16:10 sizes get thin bars above and below
+RESOLUTIONS = ((1280, 720), (1280, 800), (1600, 900), (1680, 1050), (1920, 1080), (1920, 1200),
+               (2560, 1440), (2560, 1600), (3840, 2160), (3840, 2400))
 START_FULLSCREEN = True         # open fullscreen; F11 switches to a WINDOW_SIZE window and back
 WINDOW_TITLE = "Blackjack: Card-Counting Bots"
 FPS = 60                        # frames per second the main loop is capped at

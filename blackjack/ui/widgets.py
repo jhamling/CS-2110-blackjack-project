@@ -1,6 +1,6 @@
 import pygame
 
-from blackjack.ui.draw import draw_text, get_font
+from blackjack.ui.draw import draw_text, line as draw_line, rect as draw_rect, text_size
 from blackjack.ui.settings import (BUTTON_COLOR, BUTTON_DISABLED, BUTTON_HOVER, BUTTON_TEXT, GRAY, RED,
                                    SMALL_SIZE, TEXT_SIZE, WHITE)
 
@@ -32,8 +32,8 @@ class Button:
             color, text_color = BUTTON_DISABLED, GRAY
         else:
             color, text_color = (BUTTON_HOVER if self.is_hovered(mouse_pos) else BUTTON_COLOR), BUTTON_TEXT
-        pygame.draw.rect(surface, color, self.rect, border_radius=10)
-        pygame.draw.rect(surface, text_color, self.rect, width=2, border_radius=10)
+        draw_rect(surface, color, self.rect, border_radius=10)
+        draw_rect(surface, text_color, self.rect, width=2, border_radius=10)
         draw_text(surface, self.label, self.rect.center, TEXT_SIZE, text_color, center=True)
 
 
@@ -59,8 +59,8 @@ class Toggle(Button):
             super().draw(surface, mouse_pos)
             return
         border = WHITE if self.is_hovered(mouse_pos) else BUTTON_TEXT
-        pygame.draw.rect(surface, BUTTON_TEXT, self.rect, border_radius=10)
-        pygame.draw.rect(surface, border, self.rect, width=2, border_radius=10)
+        draw_rect(surface, BUTTON_TEXT, self.rect, border_radius=10)
+        draw_rect(surface, border, self.rect, width=2, border_radius=10)
         draw_text(surface, self.label, self.rect.center, TEXT_SIZE, BUTTON_COLOR, center=True)
 
 
@@ -114,13 +114,13 @@ class TextBox:
     def draw(self, surface):
         # The box, its text (or the gray placeholder), a blinking cursor, and any error
         border = BUTTON_TEXT if self.focused else GRAY
-        pygame.draw.rect(surface, BUTTON_COLOR, self.rect, border_radius=8)
-        pygame.draw.rect(surface, border, self.rect, width=2, border_radius=8)
+        draw_rect(surface, BUTTON_COLOR, self.rect, border_radius=8)
+        draw_rect(surface, border, self.rect, width=2, border_radius=8)
         shown, color = (self.text, WHITE) if self.text else (self.placeholder, GRAY)
-        top = self.rect.centery - get_font(TEXT_SIZE).get_height() // 2    # text vertically centered
+        top = self.rect.centery - text_size(shown or " ", TEXT_SIZE)[1] / 2    # text vertically centered
         text_rect = draw_text(surface, shown, (self.rect.left + 12, top), TEXT_SIZE, color)
         if self.focused and pygame.time.get_ticks() // 500 % 2 == 0:        # blinking cursor
             x = self.rect.left + 12 + (text_rect.width if self.text else 0) + 2
-            pygame.draw.line(surface, WHITE, (x, self.rect.top + 10), (x, self.rect.bottom - 10), 2)
+            draw_line(surface, WHITE, (x, self.rect.top + 10), (x, self.rect.bottom - 10), 2)
         if self.error:
             draw_text(surface, self.error, (self.rect.left, self.rect.bottom + 6), SMALL_SIZE, RED)

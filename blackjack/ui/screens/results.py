@@ -1,7 +1,7 @@
 import pygame
 
 from blackjack.constants import MIN_BET
-from blackjack.ui.draw import draw_text, get_font
+from blackjack.ui.draw import draw_text, rect as draw_rect, text_size
 from blackjack.ui.screens.base import Screen
 from blackjack.ui.screens.round import draw_table
 from blackjack.ui.settings import FELT_DARK, RED, RESULT_COLORS, TEXT_SIZE, WINDOW_WIDTH
@@ -96,10 +96,10 @@ class ResultsScreen(Screen):
         self.update_buttons()
         draw_table(self, surface)
         text, color = banner(self.app.table)
-        pygame.draw.rect(surface, FELT_DARK, BANNER, border_radius=12)
-        pygame.draw.rect(surface, color, BANNER, width=2, border_radius=12)
+        draw_rect(surface, FELT_DARK, BANNER, border_radius=12)
+        draw_rect(surface, color, BANNER, width=2, border_radius=12)
         size = TEXT_SIZE
-        while size > 18 and get_font(size).size(text)[0] > BANNER.width - 24:     # long text: smaller font
+        while size > 18 and text_size(text, size)[0] > BANNER.width - 24:     # long text: smaller font
             size -= 2
         draw_text(surface, text, BANNER.center, size, color, center=True)
         mouse = self.app.mouse_pos()

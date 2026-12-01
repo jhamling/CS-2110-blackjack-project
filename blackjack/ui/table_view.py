@@ -1,7 +1,7 @@
 import pygame
 
 from blackjack.constants import BLACKJACK, LOSSES, PLAYING, PUSHES, WINS
-from blackjack.ui.draw import draw_hand, draw_text, get_font
+from blackjack.ui.draw import blit, draw_hand, draw_text, new_surface, px, rect as draw_rect, text_size
 from blackjack.ui.settings import (CARD_HEIGHT, CARD_WIDTH, FELT_DARK, GOLD, GRAY, RED, RESULT_COLORS, SMALL_SIZE,
                                    TEXT_SIZE, WHITE, WINDOW_HEIGHT, WINDOW_WIDTH)
 
@@ -84,12 +84,13 @@ def draw_seat_hand(surface, hand, slot, highlight):
         draw_hand(surface, hand, (slot.centerx, SEAT_CARDS_Y), max_width=room, highlight=highlight)
         return
     pad = 8                                         # room for the highlight outline
-    full = pygame.Surface((CARD_WIDTH + 2 * pad + 60, CARD_HEIGHT + 2 * pad + 40), pygame.SRCALPHA)
-    draw_hand(full, hand, (full.get_width() // 2, pad), max_width=CARD_WIDTH + 60, highlight=highlight)
+    full_size = (CARD_WIDTH + 2 * pad + 60, CARD_HEIGHT + 2 * pad + 40)            # canvas units
+    full = new_surface(full_size)
+    draw_hand(full, hand, (full_size[0] // 2, pad), max_width=CARD_WIDTH + 60, highlight=highlight)
     room = max(room, 1)
-    scale = room / full.get_width()
-    small = pygame.transform.smoothscale(full, (room, max(round(full.get_height() * scale), 1)))
-    surface.blit(small, small.get_rect(midtop=(slot.centerx, SEAT_CARDS_Y - round(pad * scale))))
+    shrink = room / full_size[0]
+    small = pygame.transform.smoothscale(full, (max(px(room), 1), max(px(full_size[1] * shrink), 1)))
+    blit(surface, small, (slot.centerx - room / 2, SEAT_CARDS_Y - pad * shrink))
 
 
 def draw_result(surface, hand, slot):
@@ -97,22 +98,22 @@ def draw_result(surface, hand, slot):
     text = result_text(hand)
     color = RESULT_COLORS[result_word(hand)]
     size = SMALL_SIZE
-    while size > 12 and get_font(size).size(text)[0] > slot.width - 14:
+    while size > 12 and text_size(text, size)[0] > slot.width - 14:
         size -= 2
-    width = min(get_font(size).size(text)[0] + 14, slot.width - 2)
+    width = min(round(text_size(text, size)[0]) + 14, slot.width - 2)
     pill = pygame.Rect(0, 0, width, RESULT_HEIGHT)
     pill.center = (slot.centerx, RESULT_Y)
-    pygame.draw.rect(surface, FELT_DARK, pill, border_radius=RESULT_HEIGHT // 2)
-    pygame.draw.rect(surface, color, pill, width=2, border_radius=RESULT_HEIGHT // 2)
+    draw_rect(surface, FELT_DARK, pill, border_radius=RESULT_HEIGHT // 2)
+    draw_rect(surface, color, pill, width=2, border_radius=RESULT_HEIGHT // 2)
     draw_text(surface, text, pill.center, size, color, center=True)
 
 
 def draw_seat(surface, table, player, seat):
     # Name, bankroll · bet, then the hand(s) with totals, and each hand's result once it's settled
     is_active = player is table.active
-    pygame.draw.rect(surface, FELT_DARK, seat, border_radius=PANEL_RADIUS)
+    draw_rect(surface, FELT_DARK, seat, border_radius=PANEL_RADIUS)
     if is_active:
-        pygame.draw.rect(surface, GOLD, seat, width=3, border_radius=PANEL_RADIUS)
+        draw_rect(surface, GOLD, seat, width=3, border_radius=PANEL_RADIUS)
 
     draw_text(surface, f"{'> ' if is_active else ''}{player.name}", (seat.centerx, SEAT_NAME_Y), TEXT_SIZE,
               GOLD if is_active else WHITE, center=True)
@@ -134,7 +135,7 @@ def draw_seat(surface, table, player, seat):
 
 def draw_dealer(surface, dealer):
     # The dealer panel: label, cards (hole card face down until revealed) and total
-    pygame.draw.rect(surface, FELT_DARK, DEALER_PANEL, border_radius=PANEL_RADIUS)
+    draw_rect(surface, FELT_DARK, DEALER_PANEL, border_radius=PANEL_RADIUS)
     draw_text(surface, "Dealer", (CENTER, DEALER_LABEL_Y), TEXT_SIZE, GOLD, center=True)
     if dealer.hand.cards:
         draw_hand(surface, dealer.hand, (CENTER, DEALER_CARDS_Y), hide_second=not dealer.hole_revealed,

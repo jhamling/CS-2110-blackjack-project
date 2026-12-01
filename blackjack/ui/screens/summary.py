@@ -2,7 +2,7 @@ import pygame
 
 from blackjack.constants import LOSSES, PUSHES, STARTING_BANKROLL, WINS
 from blackjack.game import scores
-from blackjack.ui.draw import draw_text, get_font
+from blackjack.ui.draw import draw_text, line as draw_line, lines as draw_lines, rect as draw_rect, text_size
 from blackjack.ui.screens.base import Screen
 from blackjack.ui.settings import (FELT_DARK, GOLD, GRAY, RED, RESULT_COLORS, SERIES_COLORS, SMALL_SIZE, TEXT_SIZE,
                                    WHITE, WINDOW_WIDTH)
@@ -60,13 +60,13 @@ def chart_points(history, rect, rounds, low, high):
 
 def draw_right_aligned(surface, text, right, top, size, color):
     # Text whose right edge is at x = right
-    width = get_font(size).size(text)[0]
+    width = text_size(text, size)[0]
     draw_text(surface, text, (right - width, top), size, color)
 
 
 def draw_chart(surface, rows):
     # Each seat's bankroll after every round as a line (pygame.draw.lines), with axes and labels
-    pygame.draw.rect(surface, FELT_DARK, CHART_PANEL, border_radius=12)
+    draw_rect(surface, FELT_DARK, CHART_PANEL, border_radius=12)
     draw_text(surface, "Bankroll by round", (CHART_PANEL.left + 16, CHART_PANEL.top + 10), SMALL_SIZE, GOLD)
     histories = [row["bankroll_history"] for row in rows]
     rounds = max(len(history) for history in histories) - 1
@@ -76,17 +76,17 @@ def draw_chart(surface, rows):
     low, high = chart_range(histories)
 
     # Axes, a dashed line at the starting bankroll, and labels for the top / bottom / start
-    pygame.draw.line(surface, GRAY, CHART.bottomleft, CHART.bottomright, 1)
-    pygame.draw.line(surface, GRAY, CHART.bottomleft, CHART.topleft, 1)
+    draw_line(surface, GRAY, CHART.bottomleft, CHART.bottomright, 1)
+    draw_line(surface, GRAY, CHART.bottomleft, CHART.topleft, 1)
     start_y = chart_points([STARTING_BANKROLL], CHART, rounds, low, high)[0][1]
     for x in range(CHART.left, CHART.right, 12):
-        pygame.draw.line(surface, GRAY, (x, start_y), (min(x + 6, CHART.right), start_y), 1)
-    line_height = get_font(SMALL_SIZE).get_height()
+        draw_line(surface, GRAY, (x, start_y), (min(x + 6, CHART.right), start_y), 1)
+    line_height = text_size("$", SMALL_SIZE)[1]
     labels = {high: CHART.top, low: CHART.bottom}
     if min(abs(start_y - CHART.top), abs(start_y - CHART.bottom)) >= line_height:   # only if it won't overlap
         labels[STARTING_BANKROLL] = start_y
     for value, y in labels.items():
-        draw_right_aligned(surface, f"${value:,.0f}", CHART.left - 8, y - line_height // 2, SMALL_SIZE, GRAY)
+        draw_right_aligned(surface, f"${value:,.0f}", CHART.left - 8, y - line_height / 2, SMALL_SIZE, GRAY)
     draw_text(surface, "round 0", (CHART.left, CHART.bottom + 6), SMALL_SIZE, GRAY)
     draw_right_aligned(surface, f"round {rounds}", CHART.right, CHART.bottom + 6, SMALL_SIZE, GRAY)
 
@@ -94,7 +94,7 @@ def draw_chart(surface, rows):
     for row in sorted(rows, key=lambda r: r["is_you"]):          # yours drawn last, on top
         points = chart_points(row["bankroll_history"], CHART, rounds, low, high)
         if len(points) >= 2:
-            pygame.draw.lines(surface, row["color"], False, points, 4 if row["is_you"] else 2)
+            draw_lines(surface, row["color"], False, points, 4 if row["is_you"] else 2)
 
 
 class SummaryScreen(Screen):
@@ -162,7 +162,7 @@ class SummaryScreen(Screen):
             for text, color, (_, x) in zip(cells, colors, COLUMNS):
                 draw_text(surface, text, (x, y), TEXT_SIZE, color)
             key_y = y + TEXT_SIZE // 3                                  # chart color key, left of the name
-            pygame.draw.line(surface, row["color"], (COLUMNS[1][1] - 26, key_y), (COLUMNS[1][1] - 8, key_y), 4)
+            draw_line(surface, row["color"], (COLUMNS[1][1] - 26, key_y), (COLUMNS[1][1] - 8, key_y), 4)
 
         draw_chart(surface, rows)
         mouse = self.app.mouse_pos()

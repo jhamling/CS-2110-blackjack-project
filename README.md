@@ -19,7 +19,8 @@ Run everything from the project folder, not from inside `blackjack/`.
 ## How to play
 
 1. **Setup:** type your name, pick the number of decks (1–8), and choose which bots sit at the table.
-   **How the bots work** explains each one.
+   **How the bots work** explains each one. **Settings** (top right) picks the resolution and
+   windowed or fullscreen.
 2. **Betting:** type a bet or use the chip buttons, then **Deal**. The bots place their bets when you
    lock in yours.
 3. **Your turn:** hit, stand, double down or split. Dealing, the bots' moves and the dealer play out
@@ -39,6 +40,7 @@ Every button can be clicked. These keys do the same things:
 | --- | --- |
 | Setup | type your name · `↑` `↓` decks · `Enter` start |
 | How the bots work | `Backspace` back |
+| Settings | click a resolution and Windowed / Fullscreen · `Enter` apply · `Esc` or `Backspace` back |
 | Betting | type the bet · `↑` `↓` ±$10 · `Enter` deal · `X` cash out |
 | Your turn | `H` hit · `S` stand · `D` double down · `P` split |
 | Results | `Enter` next round · `X` cash out |
@@ -50,10 +52,19 @@ On any screen with the table:
 | --- | --- |
 | `C` | show / hide the count panel (hidden = practice counting yourself) |
 | `F2` | normal / fast speed (also the **Speed** button, bottom right) |
-| `F11` | fullscreen / window |
-| `Esc` | quit |
+| `F11` | fullscreen / window, each at the resolution picked for it in Settings |
+| `Esc` | quit (on the Settings screen: back) |
 
 Buttons that can't be used right now are grayed out, and their keys are ignored too.
+
+**Settings:** pick a resolution (1280 x 720, 1600 x 900, 1920 x 1080 or 2560 x 1440; only the ones that
+fit your screen are shown) and **Windowed** or **Fullscreen**, then **Apply**. Any resolution works in
+either mode: windowed gives a window of that size, fullscreen switches the screen to that resolution.
+Windowed and fullscreen each keep their own resolution, so `F11` flips between your two choices
+(fullscreen starts at your screen's own resolution). Apply is grayed out while your choice is already in
+use. The game always draws at 1280 x 720 and scales to fit, so every resolution shows the same layout.
+You can still drag the window to any size; Settings shows the real size. Choices last until you close
+the game.
 
 ## Table rules
 
