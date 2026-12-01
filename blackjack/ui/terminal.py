@@ -103,7 +103,7 @@ def play():
         if bet == "q":
             break
         try:
-            amount = int(bet)
+            amount = int(bet) if bet else None             # None: nothing typed
         except ValueError:
             print(f"Bets are whole dollars, not {bet!r}")
             continue

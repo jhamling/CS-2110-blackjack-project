@@ -42,7 +42,7 @@ class TestBetRules(unittest.TestCase):
     # BJ-33: min <= bet <= min(max bet, bankroll), and the message says what's wrong
 
     def test_messages(self):
-        self.assertEqual(bet_problem(0, 1000), "Enter a bet")
+        self.assertEqual(bet_problem(0, 1000), f"Minimum bet is ${MIN_BET}")       # a 0 typed in (BJ-37)
         self.assertEqual(bet_problem(None, 1000), "Enter a bet")
         self.assertEqual(bet_problem(5, 1000), f"Minimum bet is ${MIN_BET}")
         self.assertEqual(bet_problem(600, 1000), f"Table maximum is ${MAX_BET}")
