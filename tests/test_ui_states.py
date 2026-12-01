@@ -148,7 +148,7 @@ class TestStateMachine(unittest.TestCase):
     def test_cash_out_and_new_game(self):
         key(self.app, pygame.K_RETURN)
         self.play_round()
-        key(self.app, pygame.K_c)               # cash out after the round
+        key(self.app, pygame.K_x)               # cash out after the round
         self.assertEqual(self.app.state, SUMMARY)
         key(self.app, pygame.K_RETURN)          # new game
         self.assertEqual(self.app.state, SETUP)
@@ -156,7 +156,7 @@ class TestStateMachine(unittest.TestCase):
 
     def test_cash_out_from_betting(self):
         key(self.app, pygame.K_RETURN)
-        key(self.app, pygame.K_c)
+        key(self.app, pygame.K_x)
         self.assertEqual(self.app.state, SUMMARY)
 
     def test_going_broke_ends_in_summary(self):

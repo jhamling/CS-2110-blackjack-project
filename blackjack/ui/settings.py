@@ -50,6 +50,10 @@ CARD_BACK = (36, 66, 140)
 CARD_BACK_TRIM = (205, 215, 240)
 HIGHLIGHT = (240, 200, 90)      # outline around the hand being played
 
+# Count panel shoe bar (blackjack/ui/count_panel.py)
+SHOE_DEALT = (120, 135, 120)    # cards already dealt
+SHOE_LEFT = (30, 50, 36)        # cards still in the shoe
+
 # Buttons (blackjack/ui/widgets.py)
 BUTTON_COLOR = (14, 70, 36)
 BUTTON_HOVER = (30, 120, 64)

@@ -7,8 +7,8 @@ from blackjack.ui.settings import (CARD_HEIGHT, CARD_WIDTH, FELT_DARK, GOLD, GRA
 
 # The table during a round (BJ-28), shared by DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN and RESULTS:
 #
-#                +---- dealer panel: cards + total ----+
-#                  running / true count · last bot move
+#   [count panel]  +---- dealer panel: cards + total ----+     (count panel: count_panel.py, BJ-30)
+#                           last bot move
 #   +-- seat --+  +-- seat --+  +-- seat --+  +-- seat --+
 #   | name     |  | name     |      ...        one panel per seat, left to right,
 #   | $ · bet  |  | $ · bet  |                  the active seat outlined in gold
@@ -24,9 +24,8 @@ DEALER_PANEL = pygame.Rect(CENTER - 230, 8, 460, 196)
 DEALER_LABEL_Y = 26
 DEALER_CARDS_Y = 48
 
-# Middle lines
-COUNT_Y = 222
-LAST_MOVE_Y = 248
+# Middle line
+LAST_MOVE_Y = 236
 
 # Seats along the bottom
 SEATS_TOP = 268
@@ -148,9 +147,6 @@ def draw_table(surface, table, prompt="", message=""):
     # Draws the whole round view on top of whatever is already on surface (the screen fills the felt)
     draw_dealer(surface, table.dealer)
 
-    count = table.counter
-    draw_text(surface, f"Running count {count.running_count:+} · True count {count.trueCount(table.shoe):+.1f} · "
-              f"{table.shoe.decks_left():.1f} decks left", (CENTER, COUNT_Y), SMALL_SIZE, GRAY, center=True)
     if table.decision_log:
         last = table.decision_log[-1]
         draw_text(surface, f"{last['bot']}: {last['reason']}", (CENTER, LAST_MOVE_Y), SMALL_SIZE, GRAY,
