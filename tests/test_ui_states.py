@@ -226,7 +226,9 @@ class TestTimedActions(unittest.TestCase):
         self.assertEqual(self.app.state, DEALING)
 
     def cards(self):
-        return sum(len(h.cards) for p in self.app.table.players for h in p.hands)
+        table = self.app.table
+        assert table is not None
+        return sum(len(h.cards) for p in table.players for h in p.hands)
 
     def test_each_automatic_state_has_a_short_delay(self):
         delays = {DEALING: DEAL_DELAY, BOT_TURNS: BOT_DELAY, DEALER_TURN: DEALER_DELAY}
@@ -267,7 +269,10 @@ class TestTimedActions(unittest.TestCase):
     def test_frame_time_comes_from_get_ticks(self):
         from unittest.mock import patch
         seen = []
-        self.app.update = seen.append
+
+        def record(dt):
+            seen.append(dt)
+        self.app.update = record
         self.app.draw = lambda surface: None    # only the loop's own get_ticks() calls are mocked
         with patch("blackjack.ui.app.pygame.time.get_ticks", side_effect=[1000, 1016, 1050, 1800]):
             self.app.run(max_frames=3)
