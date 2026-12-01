@@ -1,6 +1,6 @@
 import pygame
 
-from blackjack.ui.draw import draw_text
+from blackjack.ui.draw import draw_text, line as draw_line, rect as draw_rect
 from blackjack.ui.settings import (FELT_DARK, GOLD, GRAY, RED, SHOE_DEALT, SHOE_LEFT, SMALL_SIZE, TEXT_SIZE,
                                    WHITE)
 
@@ -52,27 +52,27 @@ def bar_rect(panel=PANEL):
 def draw_shoe_bar(surface, rect, stats):
     # Dealt part on the left, what's left on the right, and a red line where the cut card is
     total = max(stats["total"], 1)
-    pygame.draw.rect(surface, SHOE_LEFT, rect, border_radius=BAR_HEIGHT // 2)
+    draw_rect(surface, SHOE_LEFT, rect, border_radius=BAR_HEIGHT // 2)
     dealt = rect.copy()
     dealt.width = round(rect.width * min(stats["dealt"] / total, 1))
     if dealt.width > 0:
-        pygame.draw.rect(surface, SHOE_DEALT, dealt, border_radius=BAR_HEIGHT // 2)
+        draw_rect(surface, SHOE_DEALT, dealt, border_radius=BAR_HEIGHT // 2)
     cut_x = rect.left + round(rect.width * min(stats["cut"] / total, 1))
-    pygame.draw.line(surface, RED, (cut_x, rect.top - CUT_MARK_OVERHANG), (cut_x, rect.bottom + CUT_MARK_OVERHANG),
+    draw_line(surface, RED, (cut_x, rect.top - CUT_MARK_OVERHANG), (cut_x, rect.bottom + CUT_MARK_OVERHANG),
                      3)
 
 
 def draw_count_panel(surface, table, visible=True):
     # The full panel, or the small 'Count hidden' panel when visible is False
     if not visible:
-        pygame.draw.rect(surface, FELT_DARK, HIDDEN_PANEL, border_radius=PANEL_RADIUS)
+        draw_rect(surface, FELT_DARK, HIDDEN_PANEL, border_radius=PANEL_RADIUS)
         draw_text(surface, "Count hidden", (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 10), TEXT_SIZE, GOLD)
         draw_text(surface, "C: show · practice counting yourself",
                   (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 38), SMALL_SIZE, GRAY)
         return
 
     stats = count_stats(table)
-    pygame.draw.rect(surface, FELT_DARK, PANEL, border_radius=PANEL_RADIUS)
+    draw_rect(surface, FELT_DARK, PANEL, border_radius=PANEL_RADIUS)
     draw_text(surface, "Hi-Lo count", (PANEL.left + PADDING, PANEL.top + 12), TEXT_SIZE, GOLD)
     draw_text(surface, "C: hide", (PANEL.right - PADDING - 60, PANEL.top + 16), SMALL_SIZE, GRAY)
 

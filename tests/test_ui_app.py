@@ -40,7 +40,7 @@ class TestWindowAndLoop(unittest.TestCase):
     def test_window_size_and_title(self):
         app = App()
         try:
-            self.assertEqual(app.screen.get_size(), WINDOW_SIZE)
+            self.assertEqual(app.screen.get_size(), app.scaled_rect().size)   # canvas = the window's 16:9 area
             self.assertEqual(pygame.display.get_caption()[0], WINDOW_TITLE)
         finally:
             pygame.quit()
@@ -107,7 +107,21 @@ class TestResizableWindow(unittest.TestCase):
 
     def test_window_is_resizable(self):
         self.assertTrue(self.app.window.get_flags() & pygame.RESIZABLE)
-        self.assertEqual(self.app.screen.get_size(), WINDOW_SIZE)       # screens always draw 1280x720
+        self.assertEqual(self.app.screen.get_size(), WINDOW_SIZE)       # a 1280x720 window: 1280x720 canvas
+
+    def test_bigger_window_draws_more_pixels(self):
+        # BJ-81: the canvas is as big as the window, so text and cards are drawn sharp, not stretched
+        from blackjack.ui import draw
+        small_text = draw.get_font(28).size("Blackjack")
+        self.app.resize((1920, 1080))
+        self.assertEqual(self.app.screen.get_size(), (1920, 1080))
+        self.assertEqual(draw.get_scale(), 1.5)
+        big_text = draw.get_font(28).size("Blackjack")
+        self.assertGreater(big_text[0], small_text[0] * 1.4)           # the font itself is 1.5x bigger
+        self.assertAlmostEqual(draw.text_size("Blackjack", 28)[0], big_text[0] / 1.5)   # measured in canvas units
+        self.app.draw(self.app.screen)
+        self.app.present()
+        self.assertEqual(self.app.to_canvas((960, 540)), (640, 360))
 
     def test_canvas_fits_any_window(self):
         for size, expected in (((1920, 1080), (0, 0, 1920, 1080)),       # same shape: fills it

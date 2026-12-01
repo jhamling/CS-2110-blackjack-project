@@ -74,7 +74,7 @@ class TestStateMachine(unittest.TestCase):
 
     def test_all_states_have_a_screen(self):
         self.assertEqual(set(SCREEN_FOR_STATE), set(STATES))
-        self.assertEqual(len(STATES), 9)
+        self.assertEqual(len(STATES), 10)
         for state, screen in self.app.screens.items():
             self.assertTrue(callable(screen.handle_event) and callable(screen.draw), state)
 

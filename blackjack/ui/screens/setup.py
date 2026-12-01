@@ -6,7 +6,7 @@ from blackjack.players.roster import BOTS
 from blackjack.ui.draw import draw_paragraph, draw_text
 from blackjack.ui.screens.base import Screen
 from blackjack.ui.settings import GOLD, GRAY, RED, SMALL_SIZE, TEXT_SIZE, TITLE_SIZE, WHITE, WINDOW_WIDTH
-from blackjack.ui.states import BETTING, BOT_INFO
+from blackjack.ui.states import BETTING, BOT_INFO, SETTINGS
 from blackjack.ui.widgets import Button, TextBox, Toggle
 
 DESCRIPTION = (
@@ -26,6 +26,7 @@ BOTS_Y = 470                    # bot toggles
 START_Y = 560                   # Start button
 INFO_Y = 625                    # "How the bots work" button
 MESSAGE_Y = 698
+SETTINGS_BUTTON = (WINDOW_WIDTH - 196, 20, 176, 46)    # top right (BJ-81)
 TOGGLE_WIDTH, GAP = 200, 20
 
 
@@ -35,12 +36,13 @@ class SetupScreen(Screen):
     #   - / +         decks, MIN_DECKS to MAX_DECKS (Up / Down keys too)
     #   Bot toggles   Mimic / Basic / Hi-Lo, all on by default
     #   Start         disabled until the name is valid; Enter does the same
+    #   Settings      window size and windowed / fullscreen (BJ-81)
     # Choices are kept when coming back from the bot info page or after a game ends.
 
     title = "Blackjack"
 
     def __init__(self, app):
-        # Name box, deck - / + buttons, one toggle per bot, Start and How the bots work
+        # Name box, deck - / + buttons, one toggle per bot, Start, How the bots work, and Settings
         super().__init__(app)
         self.decks = DEFAULT_DECKS
         self.name_box = TextBox((CENTER - 200, NAME_Y, 400, 50), max_length=MAX_NAME_LENGTH,
@@ -53,6 +55,7 @@ class SetupScreen(Screen):
                         for i, (key, bot_class) in enumerate(BOTS.items())}
         self.start_button = Button((CENTER - 170, START_Y, 340, 55), "Start")
         self.info_button = Button((CENTER - 170, INFO_Y, 340, 50), "How the bots work")
+        self.settings_button = Button(SETTINGS_BUTTON, "Settings")
         self.update_buttons()
 
     def enter(self):
@@ -109,6 +112,8 @@ class SetupScreen(Screen):
             self.start()
         elif self.info_button.is_clicked(event):
             self.app.change_state(BOT_INFO)
+        elif self.settings_button.is_clicked(event):
+            self.app.change_state(SETTINGS)
         elif self.minus.is_clicked(event):
             self.change_decks(-1)
         elif self.plus.is_clicked(event):
@@ -143,6 +148,7 @@ class SetupScreen(Screen):
 
         self.start_button.draw(surface, mouse)
         self.info_button.draw(surface, mouse)
+        self.settings_button.draw(surface, mouse)
         if self.message:
             draw_text(surface, self.message, (CENTER, MESSAGE_Y), SMALL_SIZE, RED, center=True)
         elif not self.start_button.enabled:

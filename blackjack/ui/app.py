@@ -2,12 +2,12 @@ import pygame
 
 from blackjack.game.table import Table
 from blackjack.ui.decision_log import DecisionLog
-from blackjack.ui.draw import load_card_images, reset_caches
+from blackjack.ui.draw import load_card_images, reset_caches, set_scale
 from blackjack.ui.screens import SCREEN_FOR_STATE
 from blackjack.ui.settings import (CLICK_GUARD, FAST_SPEED, FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT,
                                    WINDOW_SIZE, WINDOW_TITLE, WINDOW_WIDTH)
-from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS, SETUP, TRANSITIONS,
-                                 state_for_phase)
+from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS, SETTINGS, SETUP,
+                                 TRANSITIONS, state_for_phase)
 from blackjack.ui.widgets import Button
 
 MOUSE_EVENTS = (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION)
@@ -30,10 +30,13 @@ class App:
     # handle_event / update / draw. Screens move on with change_state(), or follow_table() during a
     # round so the state always matches the table's phase (round flow, BJ-13).
     #
-    # Resizable window: everything draws on self.screen, a fixed 1280x720 canvas. present() scales it
-    # to fit the window (same shape, letterbox bars if needed), and mouse positions are converted back
-    # to canvas coordinates before handle_event sees them, so screens never think about window size.
-    # Opens fullscreen by default (START_FULLSCREEN); F11 toggles fullscreen, F2 fast / normal speed,
+    # Resizable window: screens lay out in fixed 1280x720 canvas units. self.screen, the canvas they draw on,
+    # is as big as the window's 16:9 area (letterbox bars if the window's shape differs), and draw.set_scale()
+    # turns units into pixels, so text and cards are drawn sharp at the window's real resolution instead of
+    # being stretched (BJ-81). Mouse positions are converted back to canvas units before handle_event sees
+    # them, so screens never think about window size.
+    # Opens fullscreen by default (START_FULLSCREEN); F11 toggles fullscreen (the Settings screen also picks
+    # a window size, BJ-81), F2 fast / normal speed,
     # C shows / hides the count panel (betting and table screens).
 
     def __init__(self, fullscreen=START_FULLSCREEN):
@@ -44,6 +47,7 @@ class App:
         self.window = pygame.display.set_mode(WINDOW_SIZE, pygame.RESIZABLE)
         self.screen = pygame.Surface(WINDOW_SIZE)      # the canvas every screen draws on
         self.windowed_size = WINDOW_SIZE                # size to go back to when leaving fullscreen
+        self.fullscreen_size = None                     # fullscreen resolution; None = the monitor's own (BJ-81)
         self.fullscreen = False
         if fullscreen:
             self.toggle_fullscreen()
@@ -51,6 +55,7 @@ class App:
         self.running = False
         reset_caches()                                  # fonts/images from an earlier pygame.init() can't be reused
         load_card_images()                              # all 52 cards + the back, once (drawn cards if missing)
+        self.fit_canvas()
 
         self.fast = False                               # fast speed: automatic moves wait FAST_SPEED as long
         self.speed_button = Button(SPEED_BUTTON, self.speed_label())
@@ -107,6 +112,7 @@ class App:
             while self.running and (max_frames is None or frames < max_frames):
                 for event in pygame.event.get():
                     self.handle_event(self.to_canvas_event(event))
+                self.fit_canvas()                       # the window may have changed size
                 now = pygame.time.get_ticks()           # ms since pygame.init()
                 dt = (now - last_ticks) / 1000          # seconds since the last frame
                 last_ticks = now
@@ -121,6 +127,14 @@ class App:
 
     # Window size
 
+    def fit_canvas(self):
+        # Makes the canvas exactly as big as the window's 16:9 area, and tells draw.py the new scale, so
+        # every screen is drawn at the window's real resolution (sharp, not stretched)
+        area = self.scaled_rect()
+        if self.screen.get_size() != area.size:
+            self.screen = pygame.Surface(area.size)
+        set_scale(area.width / WINDOW_WIDTH)
+
     def resize(self, size):
         # Called when the window is dragged to a new size; never smaller than MIN_WINDOW_SIZE
         width = max(size[0], MIN_WINDOW_SIZE[0])
@@ -128,17 +142,57 @@ class App:
         self.window = pygame.display.set_mode((width, height), pygame.RESIZABLE)
         if not self.fullscreen:
             self.windowed_size = (width, height)
+        self.fit_canvas()
 
     def toggle_fullscreen(self):
-        # Switches between fullscreen and a resizable window (F11)
+        # Switches between fullscreen (at fullscreen_size, or the monitor's own resolution) and a resizable
+        # window of windowed_size (F11)
         self.fullscreen = not self.fullscreen
         if self.fullscreen:
-            self.window = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+            self.window = pygame.display.set_mode(self.fullscreen_size or (0, 0), pygame.FULLSCREEN)
         else:
             # Called twice on purpose: with SDL 2.28 (pip's pygame 2.6.1) the first call only leaves
             # fullscreen and keeps the fullscreen size; the second sets the window size
             pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
             self.window = pygame.display.set_mode(self.windowed_size, pygame.RESIZABLE)
+        self.fit_canvas()
+
+    def size_for(self, fullscreen):
+        # The size this mode uses: windowed_size, or the fullscreen resolution (the monitor's own if none was picked)
+        if not fullscreen:
+            return self.windowed_size
+        if self.fullscreen_size:
+            return self.fullscreen_size
+        desktop = pygame.display.get_desktop_sizes()
+        return tuple(desktop[0]) if desktop else self.window.get_size()
+
+    def display_matches(self, size, fullscreen):
+        # True if the display already is `size` in this mode
+        if fullscreen != self.fullscreen or tuple(size) != self.size_for(fullscreen):
+            return False
+        return fullscreen or self.window.get_size() == tuple(size)
+
+    def apply_display(self, size, fullscreen):
+        # Settings screen (BJ-81): fullscreen at `size`, or a window of `size`. The size is kept for that mode,
+        # so F11 switches between the two choices. Returns False (and changes nothing) if that's already the display
+        if self.display_matches(size, fullscreen):
+            return False
+        size = tuple(size)
+        if fullscreen:
+            self.fullscreen_size = size
+            if self.fullscreen:                         # already fullscreen: just change the resolution
+                self.window = pygame.display.set_mode(size, pygame.FULLSCREEN)
+                self.fit_canvas()
+            else:
+                self.toggle_fullscreen()                # the same code as F11
+        else:
+            self.windowed_size = size
+            if self.fullscreen:
+                self.toggle_fullscreen()                # leaves fullscreen into a window of windowed_size
+            else:
+                self.window = pygame.display.set_mode(size, pygame.RESIZABLE)
+        self.fit_canvas()
+        return True
 
     def scaled_rect(self):
         # Where the canvas goes in the window: as big as fits, same shape, centered
@@ -148,12 +202,12 @@ class App:
         return pygame.Rect((window_w - width) // 2, (window_h - height) // 2, width, height)
 
     def present(self):
-        # Scales the canvas into the window and shows it
+        # Puts the canvas in the window (already the right size, see fit_canvas) and shows it
         area = self.scaled_rect()
         self.window.fill(LETTERBOX)
-        if area.size == WINDOW_SIZE:
+        if self.screen.get_size() == area.size:
             self.window.blit(self.screen, area)
-        else:
+        else:                                           # only until fit_canvas catches up with a resize
             self.window.blit(pygame.transform.smoothscale(self.screen, area.size), area)
         pygame.display.flip()
 
@@ -182,7 +236,10 @@ class App:
         elif event.type == pygame.VIDEORESIZE and not self.fullscreen:
             self.resize(event.size)
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-            self.running = False
+            if self.state == SETTINGS:
+                self.change_state(SETUP)                # Esc on Settings means Back, not quit
+            else:
+                self.running = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
             self.toggle_fullscreen()
         elif (event.type == pygame.KEYDOWN and event.key == SPEED_KEY) or \
