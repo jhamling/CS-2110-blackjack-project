@@ -5,7 +5,7 @@ from blackjack.ui.draw import load_card_images, reset_caches
 from blackjack.ui.screens import SCREEN_FOR_STATE
 from blackjack.ui.settings import (FAST_SPEED, FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT,
                                    WINDOW_SIZE, WINDOW_TITLE, WINDOW_WIDTH)
-from blackjack.ui.states import (BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS, SETUP, TRANSITIONS,
+from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS, SETUP, TRANSITIONS,
                                  state_for_phase)
 from blackjack.ui.widgets import Button
 
@@ -13,6 +13,8 @@ MOUSE_EVENTS = (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION
 TABLE_STATES = (DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS)    # states that show the table
 SPEED_KEY = pygame.K_F2                         # fast / normal speed (BJ-29); works on every screen
 SPEED_BUTTON = (WINDOW_WIDTH - 216, 16, 200, 44)                         # top right, on the table screens
+COUNT_KEY = pygame.K_c                          # show / hide the count panel (BJ-30)
+COUNT_STATES = (BETTING, *TABLE_STATES)         # screens with the count panel (not setup: C is typed there)
 
 
 class App:
@@ -30,7 +32,8 @@ class App:
     # Resizable window: everything draws on self.screen, a fixed 1280x720 canvas. present() scales it
     # to fit the window (same shape, letterbox bars if needed), and mouse positions are converted back
     # to canvas coordinates before handle_event sees them, so screens never think about window size.
-    # Opens fullscreen by default (START_FULLSCREEN); F11 toggles fullscreen, F2 fast / normal speed.
+    # Opens fullscreen by default (START_FULLSCREEN); F11 toggles fullscreen, F2 fast / normal speed,
+    # C shows / hides the count panel (betting and table screens).
 
     def __init__(self, fullscreen=START_FULLSCREEN):
         pygame.init()
@@ -48,6 +51,7 @@ class App:
 
         self.fast = False                               # fast speed: automatic moves wait FAST_SPEED as long
         self.speed_button = Button(SPEED_BUTTON, self.speed_label())
+        self.show_count = True                          # count panel shown; hidden = practice counting yourself
 
         self.table: Table | None = None                 # the game session, made on the setup screen
         self.screens = {state: screen_class(self) for state, screen_class in SCREEN_FOR_STATE.items()}
@@ -176,6 +180,8 @@ class App:
         elif (event.type == pygame.KEYDOWN and event.key == SPEED_KEY) or \
                 (self.state in TABLE_STATES and self.speed_button.is_clicked(event)):
             self.toggle_speed()
+        elif event.type == pygame.KEYDOWN and event.key == COUNT_KEY and self.state in COUNT_STATES:
+            self.show_count = not self.show_count
         else:
             self.screens[self.state].handle_event(event)
 

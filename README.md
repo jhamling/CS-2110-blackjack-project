@@ -18,12 +18,15 @@ Everyone starts with $1,000. Pygame controls (keyboard for now; buttons come wit
 | --- | --- |
 | Setup | `1` `2` `3` toggle Mimic / Basic / Hi-Lo · `↑` `↓` decks (1–8) · `Enter` start · **How the bots work** button or `I` |
 | How the bots work | each bot's play, betting, card counting and simulated edge · **Back** button or `Backspace` |
-| Betting | `↑` `↓` bet ±$10 · `Enter` deal · `C` cash out |
+| Betting | `↑` `↓` bet ±$10 · `Enter` deal · `X` cash out |
 | Your turn | `H` hit · `S` stand · `D` double down · `P` split |
-| Results | `Enter` next round · `C` cash out |
+| Results | `Enter` next round · `X` cash out |
 | Summary | `Enter` new game |
 
-Deals, bot moves and the dealer play themselves, one step every half second. `F11` switches
+Deals, bot moves and the dealer play themselves, one step at a time (0.5–0.8 s each); `F2` or the
+**Speed** button switches between normal and fast. The count panel (top left, betting and table
+screens) shows the running count, true count, decks left and how close the cut card is, updating
+card by card; `C` hides it to practice counting yourself, and shows it again. `F11` switches
 between fullscreen and a window, `Esc` quits.
 
 Terminal version: pick the bots (`mimic`, `basic`, `hilo`, any 0–3, or `all`) and decks, then type a
@@ -207,11 +210,13 @@ blackjack/
     draw.py             draw_text, draw_card (face up / back), draw_hand (fanned, total + bet);
                         suit symbols ♠♥♦♣ from a font that has them, else S/H/D/C
     widgets.py          Button: click / hover / disabled (more widgets come with BJ-24, BJ-25)
+    table_view.py       the round table: dealer panel, seat panels, split hands, result labels
+    count_panel.py      running / true count, decks left, shoe bar with the cut card (C hides it)
     screens/            one screen per state, each with its own handle_event / update / draw
       base.py           Screen (and TimedScreen for the automatic states)
       setup.py          SETUP: bots + decks
       betting.py        BETTING: pick a bet
-      round.py          DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN + the shared table view
+      round.py          DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN
       results.py        RESULTS: next round / cash out
       summary.py        SUMMARY: seats ranked by bankroll
       bot_info.py       BOT_INFO: how each bot plays and counts, and its edge from simulate.py

@@ -2,6 +2,7 @@ import pygame
 
 from blackjack.constants import MAX_BET, MIN_BET
 from blackjack.game.betting import is_valid_bet
+from blackjack.ui.count_panel import draw_count_panel
 from blackjack.ui.draw import draw_text
 from blackjack.ui.screens.base import Screen
 from blackjack.ui.settings import (GOLD, GRAY, RED, REVEAL_DELAY, SMALL_SIZE, TEXT_SIZE, WHITE,
@@ -31,7 +32,8 @@ class BettingScreen(Screen):
     #   Deal          disabled until the bet is valid ($10 to the smaller of $500 and your bankroll);
     #                 Enter does the same. Locks your bet in: the bots choose theirs, every bet shows
     #                 for REVEAL_DELAY seconds, then the deal starts (Enter / Deal again to skip the wait)
-    #   Cash out      ends the session (or C)
+    #   Cash out      ends the session (or X)
+    #   Count panel   top left; C shows / hides it (handled by the app, BJ-30)
 
     title = "Place your bet"
 
@@ -116,7 +118,7 @@ class BettingScreen(Screen):
             if is_enter or self.deal_button.is_clicked(event):
                 self.start_deal()                           # skip the wait
             return
-        if self.cash_out.is_clicked(event) or (event.type == pygame.KEYDOWN and event.key == pygame.K_c):
+        if self.cash_out.is_clicked(event) or (event.type == pygame.KEYDOWN and event.key == pygame.K_x):
             self.app.change_state(SUMMARY)
             return
         self.bet_box.handle_event(event)
@@ -144,6 +146,7 @@ class BettingScreen(Screen):
     def draw(self, surface):
         super().draw(surface)
         mouse = self.app.mouse_pos()
+        draw_count_panel(surface, self.app.table, self.app.show_count)
         self.draw_seats(surface)
 
         draw_text(surface, f"Your bet (${MIN_BET}-${self.top()})", (CENTER, BOX_Y - 20), TEXT_SIZE, GOLD,
@@ -159,7 +162,7 @@ class BettingScreen(Screen):
         elif not self.bet_is_valid():
             hint, color = f"Enter a bet from ${MIN_BET} to ${self.top()} to deal", GRAY
         else:
-            hint, color = "Enter or Deal to lock in your bet · C to cash out", GRAY
+            hint, color = "Enter or Deal to lock in your bet · X to cash out", GRAY
         draw_text(surface, hint, (CENTER, HINT_Y), SMALL_SIZE, color, center=True)
 
     def draw_seats(self, surface):
