@@ -1,5 +1,7 @@
 import pygame
 
+from blackjack.constants import BETTING as TABLE_BETTING
+from blackjack.game.count_quiz import CountQuiz
 from blackjack.game.table import Table
 from blackjack.ui.decision_log import DecisionLog
 from blackjack.ui.draw import load_card_images, reset_caches, set_scale
@@ -37,7 +39,7 @@ class App:
     # them, so screens never think about window size.
     # Opens fullscreen by default (START_FULLSCREEN); F11 toggles fullscreen (the Settings screen also picks
     # a window size, BJ-81), F2 fast / normal speed,
-    # C shows / hides the count panel (betting and table screens).
+    # C shows / hides the count panel (betting and table screens), except in a count quiz round (BJ-46).
 
     def __init__(self, fullscreen=START_FULLSCREEN):
         # Opens the window (fullscreen unless told otherwise), loads fonts and card images,
@@ -60,6 +62,7 @@ class App:
         self.fast = False                               # fast speed: automatic moves wait FAST_SPEED as long
         self.speed_button = Button(SPEED_BUTTON, self.speed_label())
         self.show_count = True                          # count panel shown; hidden = practice counting yourself
+        self.count_quiz = CountQuiz(every=0)            # off; Count trainer mode on setup turns it on (BJ-46)
         self.decision_log = DecisionLog()               # the last few bot decisions, for the panel (BJ-31)
         self.click_guard = 0.0                          # seconds left during which clicks are ignored
 
@@ -96,6 +99,22 @@ class App:
     def mouse_pos(self):
         # The mouse position in 1280x720 canvas coordinates (for hover effects)
         return self.to_canvas(pygame.mouse.get_pos())
+
+    # Count trainer quiz (BJ-46)
+
+    def quiz_round(self):
+        # The round the betting / table screens are showing: while the table waits on bets that's the next one
+        # (take_bets numbers it), otherwise the one being played
+        if self.table is None:
+            raise RuntimeError("No table yet: the setup screen creates it")
+        return self.table.round_number + (1 if self.table.phase == TABLE_BETTING else 0)
+
+    def quiz_hides_count(self):
+        # True from the betting screen of a quiz round until you've answered: the count stays hidden and
+        # C can't show it
+        if self.table is None or self.state not in COUNT_STATES:
+            return False
+        return self.count_quiz.is_waiting(self.quiz_round())
 
     def follow_table(self):
         # During a round: switch to the state for the table's current phase
@@ -246,7 +265,8 @@ class App:
                 (self.state in TABLE_STATES and self.speed_button.is_clicked(event)):
             self.toggle_speed()
         elif event.type == pygame.KEYDOWN and event.key == COUNT_KEY and self.state in COUNT_STATES:
-            self.show_count = not self.show_count
+            if not self.quiz_hides_count():             # no peeking during a quiz round
+                self.show_count = not self.show_count
         elif event.type == pygame.MOUSEBUTTONDOWN and self.click_guard > 0:
             return                                      # the rest of a double-click that changed screens
         else:

@@ -66,6 +66,7 @@ HI_LO_VALUES = {
     "10": -1, "J": -1, "Q": -1, "K": -1, "A": -1
 }
 MIN_DECKS_LEFT = 0.5   # true count divides by at least this, so it can't divide by zero
+QUIZ_EVERY = 3         # Count trainer mode (BJ-46): every 3rd round hides the count and asks you for it
 
 # Hi-Lo bet ramp: 1 unit (min bet) at true count <= RAMP_START_TC, otherwise floor(TC) units, max RAMP_MAX_UNITS
 RAMP_START_TC = 1

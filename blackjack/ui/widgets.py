@@ -72,11 +72,13 @@ class TextBox:
     # Typed characters that aren't allowed (letters in a digits-only box, past max_length) are
     # refused with an error message instead of being added.
 
-    def __init__(self, rect, max_length=12, digits_only=False, placeholder=""):
-        # max_length = most characters it takes; digits_only for the bet box
+    def __init__(self, rect, max_length=12, digits_only=False, placeholder="", signed=False):
+        # max_length = most characters it takes; digits_only for the bet box; signed also lets a digits-only
+        # box start with + or - (the count quiz's running count, BJ-46)
         self.rect = pygame.Rect(rect)
         self.max_length = max_length
         self.digits_only = digits_only
+        self.signed = signed
         self.placeholder = placeholder
         self.text = ""
         self.focused = False
@@ -102,8 +104,9 @@ class TextBox:
         char = event.unicode
         if not char or not char.isprintable():
             return None                         # Shift, arrows, etc.
-        if self.digits_only and not char.isdigit():
-            self.error = "Numbers only"
+        sign_ok = self.signed and not self.text and char in "+-"
+        if self.digits_only and not char.isdigit() and not sign_ok:
+            self.error = "Numbers only" + (" (+ or - first)" if self.signed else "")
         elif len(self.text) >= self.max_length:
             self.error = f"Max {self.max_length} characters"
         else:

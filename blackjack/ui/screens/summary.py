@@ -99,7 +99,8 @@ def draw_chart(surface, rows):
 
 class SummaryScreen(Screen):
     # SUMMARY (BJ-32): every seat (including ones that went broke) ranked by final bankroll, with
-    # W / L / P and net $, and each seat's bankroll over the rounds as a line chart.
+    # W / L / P and net $, and each seat's bankroll over the rounds as a line chart. In Count trainer mode
+    # your quiz accuracy (BJ-46) sits top right of the chart panel.
     #   New game   button or Enter      Quit   button or Esc
     # Each session is saved to scores.json when the summary opens (BJ-34); the note under the title says
     # whether that worked and shows your best finish across saved sessions
@@ -165,6 +166,9 @@ class SummaryScreen(Screen):
             draw_line(surface, row["color"], (COLUMNS[1][1] - 26, key_y), (COLUMNS[1][1] - 8, key_y), 4)
 
         draw_chart(surface, rows)
+        if self.app.count_quiz.every > 0:                               # Count trainer mode only (BJ-46)
+            draw_right_aligned(surface, self.app.count_quiz.summary_text(), CHART_PANEL.right - 16,
+                               CHART_PANEL.top + 10, SMALL_SIZE, GOLD)
         mouse = self.app.mouse_pos()
         self.new_game.draw(surface, mouse)
         self.quit.draw(surface, mouse)
