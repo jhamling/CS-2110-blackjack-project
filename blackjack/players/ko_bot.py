@@ -17,12 +17,13 @@ class KOBot(BasicStrategyBot):
         decks = shoe.num_decks()
         return ko_running_count(counter, decks), key_count(decks)
 
-    def choose_bet(self, counter, shoe, min_bet=MIN_BET):
-        # The K-O Rookie jump: the minimum below the key count, KO_BIG_BET_UNITS units at or above it
+    def choose_bet(self, counter, shoe, min_bet=MIN_BET, max_bet=MAX_BET):
+        # The K-O Rookie jump: the minimum below the key count, KO_BIG_BET_UNITS units at or above it.
+        # The book's 1-5 spread stays the same at any table max (only a max under 5 units cuts it)
         running, key = self.ko_count(counter, shoe)
-        wanted = KO_BIG_BET_UNITS if running >= key else 1
-        # Whole units only; can't bet more units than the bankroll (or the table max) covers
-        units = max(1, min(wanted, int(self.bankroll // min_bet), int(MAX_BET // min_bet)))
+        wanted = min(KO_BIG_BET_UNITS if running >= key else 1, max_bet // min_bet)
+        # Whole units only; can't bet more units than the bankroll covers
+        units = max(1, min(wanted, int(self.bankroll // min_bet)))
         amount = units * min_bet
         side = ">=" if running >= key else "<"
         reason = f"KO RC {running:+d} {side} key {key:+d} -> bet ${amount}"
