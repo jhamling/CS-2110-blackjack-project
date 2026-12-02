@@ -1,10 +1,11 @@
-from blackjack.constants import MIN_BET, MAX_BET, BLACKJACK_PAYOUT, BASE_EDGE, WINS, LOSSES, PUSHES, BLACKJACK
+from blackjack.constants import (MIN_BET, MAX_BET, BLACKJACK_PAYOUT, BASE_EDGE, EDGE_PER_TRUE_COUNT, WINS, LOSSES,
+                                 PUSHES, BLACKJACK)
 
 
-def estimated_edge(shoe):
-    # Player's estimated edge for the next round as a fraction of the bet (negative = house favored).
-    # TODO BJ-54: replace with the real estimate from the shoe (e.g. true count); for now a flat house edge
-    return BASE_EDGE
+def estimated_edge(true_count):
+    # A basic-strategy player's estimated edge for the next round, as a fraction of the bet (negative =
+    # house favored): the edge off the top plus 0.5% per true count (BJ-62), e.g. TC 0 -> -0.3%, TC +3 -> +1.2%
+    return BASE_EDGE + EDGE_PER_TRUE_COUNT * true_count
 
 
 def result_label(outcome):
