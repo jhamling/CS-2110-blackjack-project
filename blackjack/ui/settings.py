@@ -58,7 +58,7 @@ CARD_BACK_TRIM = (205, 215, 240)
 HIGHLIGHT = (240, 200, 90)      # outline around the hand being played
 
 # Summary chart lines, by seat (you first, then the bots in seat order)
-SERIES_COLORS = ((240, 200, 90), (110, 180, 240), (235, 130, 190), (130, 225, 140))
+SERIES_COLORS = ((240, 200, 90), (110, 180, 240), (235, 130, 190), (130, 225, 140), (190, 150, 240))
 
 # Decision log panel (blackjack/ui/decision_log.py)
 DECISION_LOG_SIZE = 6           # bot decisions kept; the oldest drops off when a new one comes in

@@ -42,7 +42,7 @@ Example: player blackjack vs dealer 3-card 21 stacks `A, 10, 6, K, 8, 5, 10`:
 | 6 | Hi-Lo running count | 2,3,4,5,6,7,8,9,10,J,Q,K,A,5,5 | +1 … +5, flat through 7-9, back to 0 after A, ends +2 | pass |
 | 7 | Hole card not counted until flipped | face up 5,5,5 (+3), hole K | +3 after the deal; −1 only when the dealer flips it | pass |
 | 8 | True count | 6-deck shoe with 3 decks dealt, running +6 | 6 / 3 = +2 | pass |
-| 9 | Bet ramp | `ramp_units`, Hi-Lo bot at TC +12 | TC 0 → 1 unit, 3.7 → 3, 12 → 8 (cap); $1,000 bankroll bets $80; $35 bankroll bets $30 | pass |
+| 9 | Bet ramp | `ramp_units`, Hi-Lo bot at TC +12 | TC 0 → 1 unit, 3.7 → 3, 12 → 5 (cap, the $50 table max); $100 bankroll bets $50; $35 bankroll bets $30 | pass |
 | 10 | Chart spot checks | Basic bot with each hand | 16 v 10 hit, 12 v 4 stand, soft 18 v 9 hit, A,A split, 10,10 stand, 9,9 v 7 stand | pass |
 | 11 | Reshuffle at the cut card resets the count | round played, cut card marked as out | `end_round()` reshuffles: count 0, 52 cards back; before the cut card the count carries over | pass |
 | 12 | Split: two bets, two results, bankroll | 8,8 vs 6 (hole 10); hands get a 3 and a K; dealer hits a 2 | bankroll 990 → 980 after the split; 11 loses −$10, 18 pushes $0; final $990; 2 hands played | pass |

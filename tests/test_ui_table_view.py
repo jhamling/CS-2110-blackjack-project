@@ -7,7 +7,8 @@ import pygame                                           # noqa: E402
 
 from blackjack.cards.card import Card                   # noqa: E402
 from blackjack.cards.hand import Hand                   # noqa: E402
-from blackjack.constants import BLACKJACK, LOSSES, MAX_BOTS, PLAYER_TURN, PUSHES, WINS  # noqa: E402
+from blackjack.constants import BLACKJACK, LOSSES, PLAYER_TURN, PUSHES, WINS  # noqa: E402
+from blackjack.players.roster import BOTS               # noqa: E402
 from blackjack.game.table import Table                  # noqa: E402
 from blackjack.players.player import Player             # noqa: E402
 from blackjack.ui import draw, table_view               # noqa: E402
@@ -46,7 +47,7 @@ class TestLayout(unittest.TestCase):
     # BJ-28: seats along the bottom, split hands side by side, everything on the canvas
 
     def test_seats_fill_the_bottom_left_to_right(self):
-        for count in range(1, MAX_BOTS + 2):
+        for count in range(1, len(BOTS) + 2):
             seats = table_view.seat_rects(count)
             self.assertEqual(len(seats), count)
             for left, right in zip(seats, seats[1:]):
@@ -56,7 +57,7 @@ class TestLayout(unittest.TestCase):
                 self.assertGreater(seat.top, table_view.DEALER_PANEL.bottom)   # dealer on top
 
     def test_split_hands_side_by_side_inside_the_seat(self):
-        seat = table_view.seat_rects(MAX_BOTS + 1)[0]
+        seat = table_view.seat_rects(len(BOTS) + 1)[0]
         for count in range(1, 5):
             slots = table_view.hand_slots(seat, count)
             self.assertEqual(len(slots), count)

@@ -12,7 +12,8 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame                                           # noqa: E402
 
 from blackjack.cards.card import Card                   # noqa: E402
-from blackjack.constants import CARDS_PER_DECK, HI_LO_VALUES, MAX_BET, MIN_DECKS_LEFT  # noqa: E402
+from blackjack.constants import (CARDS_PER_DECK, HI_LO_VALUES, MAX_BET, MIN_DECKS_LEFT,  # noqa: E402
+                                 STARTING_BANKROLL)
 from blackjack.game import scores                       # noqa: E402
 from blackjack.ui.app import App                        # noqa: E402
 from blackjack.ui.count_panel import count_stats        # noqa: E402
@@ -146,8 +147,8 @@ class TestBadBets(UITestCase):
         self.assert_rejected("0", "Minimum bet is $10")
         self.assert_rejected("9", "Minimum bet is $10")
         self.assert_rejected("600", f"Table maximum is ${MAX_BET}")
-        you.bankroll = 75
-        self.assert_rejected("80", "Over your bankroll: you can bet up to $75")
+        you.bankroll = 35
+        self.assert_rejected("40", "Over your bankroll: you can bet up to $35")
         self.app.draw(self.app.screen)
 
     def test_typing_letters_shows_why(self):
@@ -159,9 +160,9 @@ class TestBadBets(UITestCase):
 
     def test_a_good_bet_still_goes_through(self):
         table = start(self.app)
-        self.try_bet("75")
+        self.try_bet("45")
         self.assertTrue(self.app.screens[BETTING].locked)
-        self.assertEqual(table.players[0].hands[0].bet, 75)
+        self.assertEqual(table.players[0].hands[0].bet, 45)
 
 
 class TestSpamClicking(UITestCase):
@@ -358,7 +359,7 @@ class TestGoingBroke(UITestCase):
         click(self.app, summary.new_game.rect.center)
         self.assertEqual(self.app.state, SETUP)
         fresh = start(self.app, name="Jordan")                      # a fresh game starts fine
-        self.assertEqual(fresh.players[0].bankroll, 1000)
+        self.assertEqual(fresh.players[0].bankroll, STARTING_BANKROLL)
 
 
 class TestScoresFile(UITestCase):

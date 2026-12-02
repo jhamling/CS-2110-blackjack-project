@@ -27,16 +27,25 @@ BOT_PAGES = {
         "plays": "The same chart as Basic, but changes 4 plays when the count says to, e.g. stands on "
                  "16 vs 10 at a true count of 0 or more.",
         "bets": "1 unit ($10) at a true count of +1 or less, then one unit per point of true count, "
-                "up to 8 units ($80).",
+                "up to 5 units ($50, the table max).",
         "counting": "Hi-Lo: every card it sees adds +1 (2-6), 0 (7-9) or -1 (10, face cards, Ace) to the "
                     "running count. Running count / decks left = true count. High counts mean lots of "
                     "10s and Aces are left, which favors the player.",
-        "edge": 0.46, "edge_range": 0.25, "per_100": 6.86,
+        "edge": 0.41, "edge_range": 0.24, "per_100": 5.99,
+    },
+    "ko": {
+        "plays": "The same chart as Basic, with no count-based changes (K-O Rookie, from the book "
+                 "Knock-Out Blackjack).",
+        "bets": "1 unit ($10) below the key count, 5 units ($50) at or above it. The key count depends on "
+                "the decks, e.g. -4 for 6 decks, +1 for 2.",
+        "counting": "Knock-Out: like Hi-Lo, but 7s count +1. It starts at 4 - 4 x decks (-20 for 6) and uses "
+                    "the running count as is, with no true count.",
+        "edge": 0.48, "edge_range": 0.26, "per_100": 10.14,
     },
 }
 
-COLUMN_WIDTH = 380
-TEXT = 23                       # paragraph text size on this page
+COLUMN_WIDTH = 296              # 4 columns of 320 on the 1280 canvas, with a gap between
+TEXT = 21                       # paragraph text size on this page
 # Layout (y positions on the 1280x720 canvas)
 NAME_Y = 125                    # each bot's name
 SECTIONS_Y = 155                # Plays / Bets / Counting paragraphs start here

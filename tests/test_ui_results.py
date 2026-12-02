@@ -126,12 +126,12 @@ class TestSummary(ResultsTestCase):
     # BJ-32: every seat ranked by final bankroll with W/L/P and net $, bankroll chart, new game / quit
 
     def test_ranked_by_final_bankroll_including_broke_seats(self):
-        for player, bankroll in zip(self.table.seats, [400, 1500, 0, 900]):
+        for player, bankroll in zip(self.table.seats, [400, 1500, 0, 900, 700]):
             player.bankroll = bankroll
         self.table.players = [p for p in self.table.players if p.bankroll > 0]     # the broke one left
         rows = summary.ranked(self.table)
-        self.assertEqual([row["bankroll"] for row in rows], [1500, 900, 400, 0])
-        self.assertEqual([row["is_you"] for row in rows], [False, False, True, False])
+        self.assertEqual([row["bankroll"] for row in rows], [1500, 900, 700, 400, 0])
+        self.assertEqual([row["is_you"] for row in rows], [False, False, False, True, False])
         for row in rows:
             self.assertTrue({WINS, LOSSES, PUSHES, "net"} <= set(row))
 
@@ -141,8 +141,8 @@ class TestSummary(ResultsTestCase):
         self.assertEqual(summary.net_text(0), "$0")
 
     def test_chart_range_and_points(self):
-        self.assertEqual(summary.chart_range([[1000, 1040, 960]]), (900, 1100))
-        self.assertEqual(summary.chart_range([[STARTING_BANKROLL]]), (1000, 1100))   # never zero height
+        self.assertEqual(summary.chart_range([[100, 140, 60]]), (0, 200))           # rounded out to $100s
+        self.assertEqual(summary.chart_range([[STARTING_BANKROLL]]), (100, 200))     # never zero height
         rect = pygame.Rect(100, 200, 400, 100)
         points = summary.chart_points([1000, 1100, 900], rect, 2, 900, 1100)
         self.assertEqual(points, [(100, 250), (300, 200), (500, 300)])

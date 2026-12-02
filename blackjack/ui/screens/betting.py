@@ -11,16 +11,16 @@ from blackjack.ui.states import SUMMARY
 from blackjack.ui.widgets import Button, TextBox
 
 CENTER = WINDOW_WIDTH // 2
-CHIPS = (10, 50, 100)           # chip buttons add this much to the bet
+CHIPS = (10, 25, 50)            # chip buttons add this much to the bet (the max bet is $100)
 
 # Layout (1280x720 canvas)
-TABLE_Y = 120                   # seat table: header row, then one row per seat
-ROW_HEIGHT = 38
+TABLE_Y = 106                   # seat table: header row, then one row per seat
+ROW_HEIGHT = 34                 # 5 seats (you + every bot) fit above the bet box
 NAME_X, BANKROLL_X, BET_X = 400, 700, 880
-BOX_Y = 345
-CHIPS_Y = 440
-DEAL_Y = 525
-CASH_OUT_Y = 595
+BOX_Y = 372                     # well below the 5th seat row (you + every bot)
+CHIPS_Y = 450
+DEAL_Y = 520
+CASH_OUT_Y = 588
 HINT_Y = 680
 CHIP_WIDTH, CHIP_GAP = 130, 16
 
@@ -28,8 +28,8 @@ CHIP_WIDTH, CHIP_GAP = 130, 16
 class BettingScreen(Screen):
     # BETTING (BJ-27): type a bet or build it with chips, then Deal.
     #   Bet box       digits only; always focused (the only text box). Up / Down: +/- $10
-    #   Chips         +$10 / +$50 / +$100 (never past the most you can bet), Clear empties the box
-    #   Deal          disabled until the bet is valid ($10 to the smaller of $500 and your bankroll);
+    #   Chips         +$10 / +$25 / +$50 (never past the most you can bet), Clear empties the box
+    #   Deal          disabled until the bet is valid ($10 to the smaller of $100 and your bankroll);
     #                 Enter does the same. Locks your bet in: the bots choose theirs, every bet shows
     #                 for REVEAL_DELAY seconds, then the deal starts (Enter / Deal again to skip the wait)
     #   Cash out      ends the session (or X)

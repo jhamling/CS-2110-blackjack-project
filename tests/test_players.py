@@ -215,8 +215,8 @@ class TestHiLoBot(unittest.TestCase):
         return HiLoBot("Hi-Lo", bankroll).choose_bet(counter, FakeShoe(decks_left), 10)
 
     def test_ramp_units(self):
-        # From BJ-36: TC 0 -> 1 unit, TC 3.7 -> 3 units, TC 12 -> 8 units
-        for tc, units in ((-4, 1), (0, 1), (1, 1), (1.9, 1), (2, 2), (3.7, 3), (8, 8), (12, 8)):
+        # From BJ-36: TC 0 -> 1 unit, TC 3.7 -> 3 units, TC 12 -> 5 units (the $50 table max)
+        for tc, units in ((-4, 1), (0, 1), (1, 1), (1.9, 1), (2, 2), (3.7, 3), (5, 5), (8, 5), (12, 5)):
             self.assertEqual(ramp_units(tc), units, tc)
 
     def test_bets_follow_the_ramp(self):
@@ -224,7 +224,7 @@ class TestHiLoBot(unittest.TestCase):
         self.assertEqual(self.bet(-6)["amount"], 10)
         self.assertEqual(self.bet(9, decks_left=3.0)["amount"], 30)     # RC +9 / 3 decks = TC +3 -> 3 units
         record = self.bet(12)
-        self.assertEqual((record["amount"], record["bet_units"]), (80, 8))
+        self.assertEqual((record["amount"], record["bet_units"]), (50, 5))
 
     def test_never_over_bankroll(self):
         record = self.bet(6, bankroll=35)                               # wants 6 units = $60

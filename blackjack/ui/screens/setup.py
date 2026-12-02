@@ -13,7 +13,7 @@ from blackjack.ui.widgets import Button, TextBox, Toggle
 DESCRIPTION = (
     "Blackjack against the dealer, with card-counting bots at your table. You and up to three bots each "
     "play your own hand against the dealer, dealt from the same shoe. You never play against the bots "
-    "directly: everyone starts with $1,000 and you compare bankrolls when you cash out. Can you beat "
+    "directly: everyone starts with $100 and you compare bankrolls when you cash out. Can you beat "
     "the Hi-Lo bot, which counts every card?"
 )
 
@@ -36,7 +36,7 @@ class SetupScreen(Screen):
     # SETUP (BJ-26): name, number of decks, which bots sit down, then Start.
     #   Name box      not blank, at most MAX_NAME_LENGTH characters; always focused (the only text box)
     #   - / +         decks, MIN_DECKS to MAX_DECKS (Up / Down keys too)
-    #   Bot toggles   Mimic / Basic / Hi-Lo, all on by default
+    #   Bot toggles   Mimic / Basic / Hi-Lo / KO, all on by default; any number can sit, from none to all
     #   Start         disabled until the name is valid; Enter does the same
     #   Settings      window size and windowed / fullscreen (BJ-81)
     #   Count trainer a separate mode, off by default (BJ-46): every QUIZ_EVERY rounds the count is hidden

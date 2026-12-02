@@ -15,7 +15,7 @@ SAVE_NOTE_Y = 90                # "Saved to scores.json · ..." under the title
 
 # Ranking table: header row, then one row per seat
 TABLE_TOP = 112
-ROW_HEIGHT = 36
+ROW_HEIGHT = 30                 # 5 seats (you + every bot) fit above the chart
 COLUMNS = (("#", 300), ("Seat", 370), ("Bankroll", 640), ("W / L / P", 790), ("Net", 930))   # (header, x)
 
 # Bankroll chart (pygame.draw.lines): x = round, y = bankroll

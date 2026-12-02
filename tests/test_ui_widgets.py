@@ -133,14 +133,14 @@ class TestSetupScreen(unittest.TestCase):
 
     def test_bot_toggles_choose_who_sits(self):
         self.assertEqual(set(self.setup.toggles), set(BOTS))
-        self.assertEqual(self.setup.chosen_bots(), ["mimic", "basic", "hilo"])  # all on by default
+        self.assertEqual(self.setup.chosen_bots(), ["mimic", "basic", "hilo", "ko"])  # all on by default
         for bot in ("mimic", "hilo"):
             self.app.handle_event(click(self.setup.toggles[bot].rect.center))
         self.app.handle_event(click(self.setup.minus.rect.center))
         type_text(self.app, "Jake")
         self.app.handle_event(key(pygame.K_RETURN))
         assert self.app.table is not None
-        self.assertEqual([p.name for p in self.app.table.players], ["Jake", "Basic"])
+        self.assertEqual([p.name for p in self.app.table.players], ["Jake", "Basic", "KO"])
         self.assertEqual(self.app.table.shoe.num_decks, 5)
 
     def test_no_bots_is_allowed(self):
@@ -181,33 +181,32 @@ class TestBettingScreen(unittest.TestCase):
         self.assertTrue(self.betting.deal_button.enabled)
 
     def test_chips_add_and_clear_empties(self):
-        plus_10, plus_50, plus_100 = self.betting.chips
-        self.press(plus_50)
-        self.press(plus_100)
+        plus_10, plus_25, plus_50 = self.betting.chips
+        self.press(plus_25)
         self.press(plus_10)
-        self.assertEqual(self.betting.bet, 170)
+        self.assertEqual(self.betting.bet, 45)                                  # $10 to start + $25 + $10
         self.press(self.betting.clear)
         self.assertEqual(self.betting.bet_box.text, "")
         self.assertFalse(self.betting.deal_button.enabled)                      # no bet: can't deal
         self.assertFalse(self.betting.clear.enabled)
 
     def test_chips_stop_at_the_max(self):
-        for _ in range(6):
-            self.press(self.betting.chips[2])                                   # +$100 six times
-        self.assertEqual(self.betting.bet, 500)
-        self.assertEqual(self.betting.bet_box.error, "Table maximum is $500")     # says what's wrong (BJ-33)
+        for _ in range(3):
+            self.press(self.betting.chips[2])                                   # +$50 three times
+        self.assertEqual(self.betting.bet, 50)
+        self.assertEqual(self.betting.bet_box.error, "Table maximum is $50")     # says what's wrong (BJ-33)
         self.assertFalse(any(chip.enabled for chip in self.betting.chips))
 
     def test_max_is_the_bankroll_when_its_smaller(self):
-        self.table.players[0].bankroll = 75
+        self.table.players[0].bankroll = 35
         self.betting.enter()
         for _ in range(2):
-            self.press(self.betting.chips[1])                                   # +$50 twice
-        self.assertEqual(self.betting.bet, 75)
+            self.press(self.betting.chips[1])                                   # +$25 twice
+        self.assertEqual(self.betting.bet, 35)
 
     def test_deal_disabled_until_the_bet_is_valid(self):
         self.press(self.betting.clear)
-        for typed, valid in (("5", False), ("50", True), ("600", False), ("500", True)):
+        for typed, valid in (("5", False), ("25", True), ("60", False), ("50", True)):
             self.betting.bet_box.text = ""
             type_text(self.app, typed)
             self.assertEqual(self.betting.deal_button.enabled, valid, typed)
@@ -217,7 +216,7 @@ class TestBettingScreen(unittest.TestCase):
         self.betting.bet_box.text = "600"
         self.app.handle_event(key(pygame.K_RETURN))
         self.assertFalse(self.betting.locked)                                   # Enter refused too
-        self.assertEqual(self.betting.bet_box.error, "Table maximum is $500")
+        self.assertEqual(self.betting.bet_box.error, "Table maximum is $50")
         self.assertEqual(self.table.players[0].hands, [])
 
     def test_typing_letters_is_refused(self):
@@ -230,15 +229,15 @@ class TestBettingScreen(unittest.TestCase):
         self.app.draw(surface)
         bots = self.table.players[1:]
         self.assertTrue(all(not bot.hands for bot in bots))                    # bots haven't bet yet
-        self.press(self.betting.chips[1])                                       # $60
+        self.press(self.betting.chips[1])                                       # $10 + $25 = $35
         self.press(self.betting.deal_button)
         self.assertTrue(self.betting.locked)
         self.assertEqual(self.app.state, BETTING)                               # still showing the bets
-        self.assertEqual(self.table.players[0].hands[0].bet, 60)
+        self.assertEqual(self.table.players[0].hands[0].bet, 35)
         self.assertTrue(all(bot.hands and bot.hands[0].bet >= 10 for bot in bots))
         self.app.draw(surface)                                                  # draws the revealed bets
         self.press(self.betting.chips[0])
-        self.assertEqual(self.table.players[0].hands[0].bet, 60)               # locked: chips do nothing
+        self.assertEqual(self.table.players[0].hands[0].bet, 35)               # locked: chips do nothing
 
     def test_deal_starts_after_the_reveal_or_on_skip(self):
         from blackjack.ui.settings import REVEAL_DELAY
@@ -327,7 +326,7 @@ class TestBotInfoPage(unittest.TestCase):
         self.app.handle_event(key(pygame.K_RETURN))
         self.assertEqual(self.app.state, BETTING)
         assert self.app.table is not None
-        self.assertEqual([p.name for p in self.app.table.players], ["Jake", "Mimic", "Hi-Lo"])
+        self.assertEqual([p.name for p in self.app.table.players], ["Jake", "Mimic", "Hi-Lo", "KO"])
 
     def test_only_reachable_from_setup(self):
         self.assertEqual({s for s, targets in TRANSITIONS.items() if BOT_INFO in targets}, {SETUP})

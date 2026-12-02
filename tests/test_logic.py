@@ -183,14 +183,14 @@ class TestBetRamp(unittest.TestCase):
     def test_units(self):
         self.assertEqual(ramp_units(0), 1)
         self.assertEqual(ramp_units(3.7), 3)
-        self.assertEqual(ramp_units(12), 8)                         # capped at 8 units
+        self.assertEqual(ramp_units(12), 5)                         # capped at 5 units ($50, the table max)
 
     def test_never_over_bankroll(self):
         shoe = Shoe(1)                                              # 1 deck left: TC = running count
         counter = Counter()
         counter.running_count = 12
         bot = HiLoBot("Hi-Lo", 1000)
-        self.assertEqual(bot.choose_bet(counter, ShoeView(shoe))["amount"], 80)        # 8 units of $10
+        self.assertEqual(bot.choose_bet(counter, ShoeView(shoe))["amount"], 50)        # 5 units of $10
         poor = HiLoBot("Hi-Lo", 35)
         self.assertEqual(poor.choose_bet(counter, ShoeView(shoe))["amount"], 30)       # 3 units is all it has
 
