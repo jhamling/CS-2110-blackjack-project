@@ -8,6 +8,9 @@ class Player:
     # The human player is a Player; bots are Players that choose their own moves (bot.py)
 
     is_bot = False      # Bot (bot.py) overrides this; bots make their own decisions
+    # How much this seat's playing decisions add to (or cost) the shoe's edge, per initial bet (BJ-62).
+    # 0 = basic strategy; the human player is measured against basic strategy too
+    play_edge = 0.0
 
     def __init__(self, name, bankroll):
         # A new seat with this bankroll (not negative) and no hands or results yet

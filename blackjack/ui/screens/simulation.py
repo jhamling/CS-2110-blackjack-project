@@ -3,11 +3,12 @@ import random
 import pygame
 
 from blackjack.constants import LOSSES, MAX_BET, PUSHES, WINS
-from blackjack.game.simulation import BOTS, MIN_SIM_ROUNDS, Simulation, bet_unit
-from blackjack.ui.draw import draw_text, rect as draw_rect
+from blackjack.game.simulation import BOTS, MIN_SIM_ROUNDS, Simulation, bet_unit, chart_every
+from blackjack.ui.draw import draw_text, line as draw_line, rect as draw_rect, text_size
+from blackjack.ui.ev_chart import draw_ev_chart, nice_step
 from blackjack.ui.screens.base import Screen
-from blackjack.ui.settings import (FELT_DARK, GOLD, GRAY, RED, RESULT_COLORS, SHOE_DEALT, SHOE_LEFT, SMALL_SIZE,
-                                   TEXT_SIZE, WHITE, WINDOW_WIDTH)
+from blackjack.ui.settings import (FELT_DARK, GOLD, GRAY, RED, RESULT_COLORS, SERIES_COLORS, SHOE_DEALT, SHOE_LEFT,
+                                   SMALL_SIZE, TEXT_SIZE, WHITE, WINDOW_WIDTH)
 from blackjack.ui.states import SETUP
 from blackjack.ui.widgets import Button
 
@@ -33,6 +34,12 @@ COLUMNS = (("Bot", 110), ("$ per 100 hands", 300), ("Edge (95% range)", 505), ("
 NOTE_Y = 586
 FOOTNOTE_Y = 614
 BACK_BUTTON = (40, 650, 160, 50)
+CHART_BUTTON = (WINDOW_WIDTH - 40 - 220, 650, 220, 50)
+# Expected vs actual chart (BJ-62), in place of the results table: net $ per bot, actual and expected
+CHART_PANEL = pygame.Rect(40, 350, WINDOW_WIDTH - 80, 290)
+CHART = pygame.Rect(150, 400, WINDOW_WIDTH - 230, 200)
+LEGEND_GAP = 22                 # between bot names in the chart's color key
+KEY_LINE = 18                   # color swatch before each bot name
 
 
 def money(amount):
@@ -127,6 +134,8 @@ class SimulationScreen(Screen):
     #   - / +, Left / Right   rounds per bot (10,000 / 25,000 / 50,000 / 100,000)
     #   - / +                 starting bankroll ($100 / $1,000 / $10,000 / unlimited), table max ($50 to $10,000)
     #   Run, Enter            start (or start over)
+    #   Chart / Table, G      after a run: each bot's actual net $ against its expected net $ (bet x edge),
+    #                         round by round (BJ-62), in place of the results table, and back
     #   Back, Esc, Backspace  back to setup (stops a run)
 
     title = "Simulation mode"
@@ -141,6 +150,10 @@ class SimulationScreen(Screen):
         self.minus, self.plus = self.rounds_picker.minus, self.rounds_picker.plus     # Left / Right keys
         self.run_button = Button(RUN_BUTTON, "Run (Enter)")
         self.back = Button(BACK_BUTTON, "Back")
+        self.chart_button = Button(CHART_BUTTON, "Chart (G)")
+        self.show_chart = False                         # the chart instead of the results table
+        self.histories = []                             # (actual, expected) per finished bot, for the chart
+        self.chart_every = 1                            # the chart keeps every n-th round
         self.results = []                               # summarize() dicts, in roster order
         self.waiting = []                               # bot classes still to run
         self.current = None                             # the Simulation running now
@@ -189,6 +202,8 @@ class SimulationScreen(Screen):
         super().enter()
         self.stop()
         self.results = []
+        self.histories = []
+        self.show_chart = False
         self.update_buttons()
 
     def stop(self):
@@ -199,6 +214,9 @@ class SimulationScreen(Screen):
     def start(self):
         # Every bot from the roster, one after another, all on the same shoes
         self.results = []
+        self.histories = []
+        self.show_chart = False
+        self.chart_every = chart_every(self.rounds)
         self.waiting = list(BOTS.values())
         self.current = None
         self.seed = random.randrange(10 ** 9)
@@ -216,6 +234,8 @@ class SimulationScreen(Screen):
             picker.set_enabled(idle)
         self.run_button.enabled = idle
         self.run_button.label = "Run again (Enter)" if self.results and idle else "Run (Enter)"
+        self.chart_button.enabled = idle and bool(self.histories)
+        self.chart_button.label = "Table (G)" if self.show_chart else "Chart (G)"
 
     # Frame hooks
 
@@ -228,6 +248,10 @@ class SimulationScreen(Screen):
         elif self.run_button.is_clicked(event) or (is_key and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER)
                                                    and self.run_button.enabled):
             self.start()
+        elif self.chart_button.is_clicked(event) or (is_key and event.key == pygame.K_g
+                                                     and self.chart_button.enabled):
+            self.show_chart = not self.show_chart
+            self.update_buttons()
         elif is_key and event.key == pygame.K_LEFT and self.minus.enabled:
             self.change_rounds(-1)
         elif is_key and event.key == pygame.K_RIGHT and self.plus.enabled:
@@ -245,6 +269,7 @@ class SimulationScreen(Screen):
         self.current.run(min(ROUNDS_PER_FRAME, self.rounds - self.current.rounds))
         if self.current.rounds >= self.rounds or self.current.is_broke():
             self.results.append(self.current.results())
+            self.histories.append(self.current.history(self.chart_every))
             self.current = None
             if not self.waiting:
                 random.seed()                           # done: the game's shoes go back to being unpredictable
@@ -269,7 +294,7 @@ class SimulationScreen(Screen):
         for picker in self.pickers:
             picker.draw(surface, mouse)
         draw_text(surface, self.limits_text(), (CENTER, LIMITS_Y), SMALL_SIZE, GRAY, center=True)
-        for button in (self.run_button, self.back):
+        for button in (self.run_button, self.back, self.chart_button):
             button.draw(surface, mouse)
 
         if self.running():
@@ -282,7 +307,9 @@ class SimulationScreen(Screen):
         elif not self.results:
             draw_text(surface, "Press Run to see how each bot does over many rounds",
                       (CENTER, TABLE_Y + 60), TEXT_SIZE, GRAY, center=True)
-        if self.results:
+        if self.show_chart:
+            self.draw_chart(surface)
+        elif self.results:
             self.draw_results(surface)
 
     def draw_results(self, surface):
@@ -312,3 +339,25 @@ class SimulationScreen(Screen):
             if any(result["broke_round"] is not None for result in self.results):
                 footnote = "A bot that went broke stopped there: its numbers cover only the rounds it played."
             draw_text(surface, footnote, (CENTER, FOOTNOTE_Y), SMALL_SIZE, GRAY, center=True)
+
+    def chart_series(self):
+        # One chart series per finished bot (ev_chart.py), in its seat color from the game (you are color 0)
+        return [{"color": SERIES_COLORS[(row + 1) % len(SERIES_COLORS)], "actual": actual, "expected": expected}
+                for row, (actual, expected) in enumerate(self.histories)]
+
+    def draw_chart(self, surface):
+        # Every bot's net $ (solid) against what its bets and the edge expected (dashed), with a color key.
+        # Over a long run the solid lines close in on the dashed ones: what's left between them is luck
+        series = self.chart_series()
+        rounds = max(result["rounds"] for result in self.results)
+        histories = [s["actual"] for s in series] + [s["expected"] for s in series]
+        draw_ev_chart(surface, CHART_PANEL, CHART, series, "Net $ by round", 0, f"round {rounds:,}",
+                      step=nice_step(histories), floor=None)
+        right = CHART_PANEL.right - 16
+        for result, s in reversed(list(zip(self.results, series))):       # color key, right to left
+            name_width = text_size(result["bot"], SMALL_SIZE)[0]
+            draw_text(surface, result["bot"], (right - name_width, CHART_PANEL.top + 36), SMALL_SIZE, WHITE)
+            key_y = CHART_PANEL.top + 36 + SMALL_SIZE // 3
+            key_right = right - name_width - 6
+            draw_line(surface, s["color"], (key_right - KEY_LINE, key_y), (key_right, key_y), 4)
+            right -= name_width + KEY_LINE + 6 + LEGEND_GAP

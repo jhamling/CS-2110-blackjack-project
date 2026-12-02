@@ -26,12 +26,15 @@ Run everything from the project folder, not from inside `blackjack/`.
    [Simulate the bots](#simulate-the-bots)). **Settings** (top right) picks the resolution and
    windowed or fullscreen.
 2. **Betting:** type a bet or use the chip buttons, then **Deal**. The bots place their bets when you
-   lock in yours.
+   lock in yours. The **edge panel** (top right) shows the shoe's estimated edge from the true count,
+   and each seat's **bet × edge**: what that bet is expected to win or lose (see [Edge and EV](#edge-and-ev)).
+   Before you lock in, the bots' bets (in gray) and bars are previews: what each would bet at this count.
 3. **Your turn:** hit, stand, double down or split. Dealing, the bots' moves and the dealer play out
    one card at a time.
 4. **Results:** every hand shows WIN / LOSS / PUSH / BUST and the amount. **Next round** or **Cash out**.
 5. **Summary:** every seat ranked by final bankroll, with wins / losses / pushes, net $ and a chart of
-   each bankroll over the rounds. Each session is saved to `scores.json`, and the summary shows your
+   each bankroll over the rounds: solid is what happened, dashed is what the bets were expected to
+   make. Each session is saved to `scores.json`, and the summary shows your
    best finish so far.
 
 If you can't cover the $10 minimum bet, the game is over and goes to the summary.
@@ -44,7 +47,7 @@ Every button can be clicked. These keys do the same things:
 | --- | --- |
 | Setup | type your name · `↑` `↓` decks · `Enter` start |
 | How the bots work | `Backspace` back |
-| Simulation mode | `←` `→` rounds per bot · click − / + for bankroll and table max · `Enter` run · `Esc` or `Backspace` back |
+| Simulation mode | `←` `→` rounds per bot · click − / + for bankroll and table max · `Enter` run · `G` chart / table · `Esc` or `Backspace` back |
 | Settings | click a resolution and Windowed / Fullscreen · `Enter` apply · `Esc` or `Backspace` back |
 | Betting | type the bet · `↑` `↓` ±$10 · `Enter` deal · `X` cash out |
 | Your turn | `H` hit · `S` stand · `D` double down · `P` split |
@@ -164,6 +167,30 @@ Two more pickers set the stakes:
   +10), and KO's jump is 5 units, so any max of 10+ units plays the same. A 100-unit bankroll is
   thin for those jumps: a counter can still go broke on a bad run.
 
+After a run, **Chart** (or `G`) swaps the table for the expected vs actual chart: each bot's net $
+round by round (solid) against its expected net $ (dashed, the running total of bet × edge). Over
+more rounds the solid lines close in on the dashed ones. Mimic gets there fastest because its
+expected loss is large; the counters' small edge needs 100,000 rounds to stand out from the swings.
+**Table** (or `G`) goes back.
+
+## Edge and EV
+
+The edge panel and the dashed chart lines keep skill apart from luck. The **shoe edge** is a
+basic-strategy player's estimated edge on the next round:
+
+    edge = -0.3% + 0.5% × true count
+
+measured on this game's rules (4,000,000 flat-bet rounds, 6 decks: -0.29% ± 0.22 at true count 0,
+about +0.5% for each +1 of true count, the usual Hi-Lo rule of thumb). Each seat's **expected value**
+for a round is its bet × (shoe edge + its play edge). The play edge is 0 for basic strategy (Basic,
+Hi-Lo, KO, and you: you're measured against perfect basic play) and -5.5% for Mimic, whose
+dealer-style play loses 5.67% to basic strategy's 0.18% over 1,000,000 rounds.
+
+Flat bettors' bars barely move. Hi-Lo and KO bet more when the count is high, so their bars jump
+exactly when the edge is on their side. That is the whole of card counting. On the summary chart the
+gap between a seat's solid and dashed line is luck; where the dashed line heads is skill. The edge
+panel hides with the count (`C`, or a count quiz round), since it would give the count away.
+
 **From the command line:**
 
 ```bash
@@ -215,7 +242,8 @@ blackjack/
                         seating, simulation, scores.json, the count quiz
   players/              Player, the Bot base class, the four bots, the strategy chart
   ui/                   everything pygame: the App and main loop, one screen per game state
-                        (screens/), the table view, count panel, decision log, widgets, settings
+                        (screens/), the table view, count panel, edge panel, expected vs actual
+                        chart (ev_chart.py), decision log, widgets, settings
                         (sizes, colors, delays); terminal.py is the text version
 tests/                  unittest tests, one file per area
 ```

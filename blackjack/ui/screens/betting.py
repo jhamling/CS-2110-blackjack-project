@@ -4,6 +4,7 @@ from blackjack.constants import MAX_BET, MIN_BET
 from blackjack.game.betting import bet_problem, is_valid_bet
 from blackjack.ui.count_panel import draw_count_panel
 from blackjack.ui.draw import draw_text
+from blackjack.ui.edge_panel import draw_edge_panel
 from blackjack.ui.screens.base import Screen
 from blackjack.ui.settings import (GOLD, GRAY, RED, REVEAL_DELAY, SMALL_SIZE, TEXT_SIZE, WHITE,
                                    WINDOW_WIDTH)
@@ -34,6 +35,8 @@ class BettingScreen(Screen):
     #                 for REVEAL_DELAY seconds, then the deal starts (Enter / Deal again to skip the wait)
     #   Cash out      ends the session (or X)
     #   Count panel   top left; C shows / hides it (handled by the app, BJ-30)
+    #   Edge panel    top right: shoe edge from the true count and each seat's bet x edge (BJ-62);
+    #                 hidden along with the count
 
     title = "Place your bet"
 
@@ -169,6 +172,8 @@ class BettingScreen(Screen):
         super().draw(surface)
         mouse = self.app.mouse_pos()
         draw_count_panel(surface, self.app.table, self.app.show_count, quiz=self.app.quiz_hides_count())
+        count_shown = self.app.show_count and not self.app.quiz_hides_count()
+        draw_edge_panel(surface, self.app.table, count_shown, preview_bet=self.bet if self.bet_is_valid() else None)
         self.draw_seats(surface)
 
         draw_text(surface, f"Your bet (${MIN_BET}-${self.top()})", (CENTER, BOX_Y - 20), TEXT_SIZE, GOLD,
@@ -190,7 +195,7 @@ class BettingScreen(Screen):
         draw_text(surface, hint, (CENTER, HINT_Y), SMALL_SIZE, color, center=True)
 
     def draw_seats(self, surface):
-        # Name / bankroll / bet for every seat. The bots' bets stay hidden until you lock in
+        # Name / bankroll / bet for every seat. Before you lock in, the bots' bets are previews (gray)
         draw_text(surface, "Bankroll", (BANKROLL_X, TABLE_Y), SMALL_SIZE, GRAY, center=True)
         draw_text(surface, "Bet", (BET_X, TABLE_Y), SMALL_SIZE, GRAY, center=True)
         for row, player in enumerate(self.app.table.players):
@@ -204,5 +209,6 @@ class BettingScreen(Screen):
             elif row == 0:
                 bet, bet_color = (f"${self.bet:,}" if self.bet else "-"), WHITE
             else:
-                bet, bet_color = "?", GRAY                  # bots bet once you lock in
+                # What the bot would bet at this count (BJ-62), in gray until it's placed when you lock in
+                bet, bet_color = f"${self.app.table.preview_bet(player):,.0f}", GRAY
             draw_text(surface, bet, (BET_X, y), TEXT_SIZE, bet_color, center=True)

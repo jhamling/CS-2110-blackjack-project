@@ -14,11 +14,12 @@ from blackjack.players.roster import BOTS      # re-exported for simulate.py: {"
 # Simulation plays a few rounds at a time (the pygame Simulation mode runs a slice per frame so the window
 # never freezes, BJ-48); simulate() runs one bot start to finish (simulate.py, tests).
 
-__all__ = ["BOTS", "MIN_SIM_ROUNDS", "Simulation", "bet_unit", "simulate", "summarize"]
+__all__ = ["BOTS", "MIN_SIM_ROUNDS", "Simulation", "bet_unit", "chart_every", "simulate", "summarize"]
 SIM_BANKROLL = 10 ** 12         # effectively unlimited
 Z_95 = 1.96                     # 95% confidence range = mean +/- 1.96 standard errors
 MIN_SIM_ROUNDS = 10_000         # Simulation mode runs at least this many rounds per bot (BJ-48)
 UNITS_PER_BANKROLL = 100        # the bet unit is 1% of the starting bankroll
+CHART_POINTS = 500              # points per line on the Simulation mode chart (BJ-62)
 
 
 def bet_unit(bankroll):
@@ -27,6 +28,12 @@ def bet_unit(bankroll):
     if bankroll is None:
         return MIN_BET
     return max(1, bankroll // UNITS_PER_BANKROLL)
+
+
+def chart_every(rounds, points=CHART_POINTS):
+    # Keep every n-th round for a chart of `rounds` rounds, so it has at most `points` + 1 points
+    # (10,000 rounds -> every 20th)
+    return max(1, -(-rounds // points))
 
 
 class Simulation:
@@ -41,6 +48,7 @@ class Simulation:
             random.seed(seed)
         self.start_bankroll = bankroll
         self.bot = bot_class(bot_class.strategy, SIM_BANKROLL if bankroll is None else bankroll)
+        self.bot_start = self.bot.bankroll     # what the bot sat down with (SIM_BANKROLL when unlimited)
         self.table = Table([self.bot], num_decks=num_decks, max_bet=max_bet,
                            min_bet=bet_unit(bankroll) if min_bet is None else min_bet)
         self.broke_round = None         # the round the bot ran out of money, if it did
@@ -83,6 +91,14 @@ class Simulation:
                        final_bankroll=None if self.start_bankroll is None else self.bot.bankroll,
                        min_bet=self.table.min_bet, max_bet=self.table.max_bet)
         return results
+
+
+    def history(self, every=1):
+        # (actual, expected) net $ after every `every`-th round, starting at round 0 ($0 each), for the
+        # expected vs actual chart (BJ-62). actual = bankroll change; expected = the running total of
+        # bet x edge (Player.ev_history). Over many rounds the actual line closes in on the expected one
+        actual = [bankroll - self.bot_start for bankroll in self.bot.bankroll_history[::every]]
+        return actual, list(self.bot.ev_history[::every])
 
 
 def simulate(bot_class, rounds, num_decks=6, seed=None, bankroll=None, max_bet=MAX_BET, min_bet=None):

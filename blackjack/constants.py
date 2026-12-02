@@ -43,7 +43,12 @@ MIN_DECKS = 1               # decks in the shoe, chosen on the setup screen
 MAX_DECKS = 8
 MAX_NAME_LENGTH = 12        # player name on the setup screen
 BLACKJACK_PAYOUT = 1.5   # 3:2
-BASE_EDGE = -0.005       # player's edge off the top (~0.5% house edge); placeholder until BJ-54
+# Estimated edge (BJ-62): a basic-strategy player's edge per initial bet is about BASE_EDGE at true count 0
+# and EDGE_PER_TRUE_COUNT more for each +1 of true count. Measured on this game's rules with flat bets over
+# 4,000,000 rounds of 6 decks: -0.29% (± 0.22) at TC 0, rising about 0.5% per true count, the usual
+# rule of thumb for Hi-Lo
+BASE_EDGE = -0.003
+EDGE_PER_TRUE_COUNT = 0.005
 
 # Bots
 BOT_STANDS_ON = 17   # Mimic bot: hit below 17 like the dealer

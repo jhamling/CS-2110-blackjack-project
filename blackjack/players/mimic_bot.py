@@ -9,6 +9,9 @@ class MimicBot(Bot):
     #   - never splits, ignores the dealer's up card and the count
 
     strategy = "Mimic"
+    # Playing like the dealer costs about 5.5% of each bet next to basic strategy: measured over 1,000,000
+    # flat-bet rounds, Mimic -5.67% vs basic strategy -0.18% (BJ-62). Its expected line on the charts uses it
+    play_edge = -0.055
 
     def choose_action(self, hand, dealer_up_card, counter, shoe):
         # Plays like the dealer: hit below 17, stand on 17+, never split or double

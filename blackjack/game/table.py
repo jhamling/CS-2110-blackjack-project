@@ -37,6 +37,15 @@ class Table:
         self._deal_order = []       # hands still waiting on a card during DEALING
         self._turn_order = []       # players still waiting on their turn
 
+    def shoe_edge(self):
+        # A basic-strategy player's estimated edge on the next round from the current true count (BJ-62)
+        return estimated_edge(self.counter.trueCount(self.shoe))
+
+    def preview_bet(self, bot):
+        # What a bot would bet if bets were taken now (BJ-62): asks it the same way take_bets does, but
+        # places nothing and logs nothing. Bots' bet choices only read the count, so asking early is safe
+        return bot.choose_bet(self.counter, self.shoe_view, self.min_bet, self.max_bet)["amount"]
+
     def seated(self):
         # Players in the current round (they placed a bet)
         return [player for player in self.players if player.hands]
@@ -94,14 +103,16 @@ class Table:
         # Returns the players whose bet was refused (they sit this round out)
         self.round_number += 1
         refused = []
-        edge = estimated_edge(self.shoe)     # same shoe state for every seat, before any card is dealt
+        edge = self.shoe_edge()              # same shoe state for every seat, before any card is dealt
         for player in self.players:
             if player.is_bot:
                 amount = self._log(player.choose_bet(self.counter, self.shoe_view, self.min_bet,
                                                      self.max_bet))["amount"]
             else:
                 amount = bets.get(player)
-            if amount is None or not player.place_bet(amount, edge, self.max_bet, self.min_bet):
+            # Each seat's expected value: its bet x (the shoe's edge + what its own play adds or costs)
+            if amount is None or not player.place_bet(amount, edge + player.play_edge, self.max_bet,
+                                                      self.min_bet):
                 refused.append(player)
         if self.seated():
             # 1 card to each seat, dealer up card, 2nd card to each seat, dealer hole card
