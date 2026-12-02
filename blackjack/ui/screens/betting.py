@@ -168,7 +168,7 @@ class BettingScreen(Screen):
         # Count panel, every seat's bankroll and bet, the bet box, buttons and a hint line
         super().draw(surface)
         mouse = self.app.mouse_pos()
-        draw_count_panel(surface, self.app.table, self.app.show_count)
+        draw_count_panel(surface, self.app.table, self.app.show_count, quiz=self.app.quiz_hides_count())
         self.draw_seats(surface)
 
         draw_text(surface, f"Your bet (${MIN_BET}-${self.top()})", (CENTER, BOX_Y - 20), TEXT_SIZE, GOLD,

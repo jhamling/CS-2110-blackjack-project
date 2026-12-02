@@ -3,6 +3,9 @@
 Blackjack against a dealer, with up to three computer players at the table: a dealer copycat, a
 basic-strategy player, and a Hi-Lo card counter. A count panel shows the running and true count as
 the cards come out, so you can learn to count alongside them (or hide it and practice on your own).
+Turn on **Count trainer** mode (top left of the setup screen) to be quizzed: every 3rd round the count
+stays hidden all round, and before the next round you type the running count (e.g. `+3` or `-2`). The
+summary screen shows how many you got right. It's off by default.
 
 ## Install and run
 
@@ -43,14 +46,14 @@ Every button can be clicked. These keys do the same things:
 | Settings | click a resolution and Windowed / Fullscreen · `Enter` apply · `Esc` or `Backspace` back |
 | Betting | type the bet · `↑` `↓` ±$10 · `Enter` deal · `X` cash out |
 | Your turn | `H` hit · `S` stand · `D` double down · `P` split |
-| Results | `Enter` next round · `X` cash out |
+| Results | `Enter` next round · `X` cash out (Count trainer quiz rounds: type the running count, `Enter` to answer first) |
 | Summary | `Enter` new game · `Esc` quit |
 
 On any screen with the table:
 
 | Key | Does |
 | --- | --- |
-| `C` | show / hide the count panel (hidden = practice counting yourself) |
+| `C` | show / hide the count panel (hidden = practice counting yourself; does nothing in a quiz round) |
 | `F2` | normal / fast speed (also the **Speed** button, bottom right) |
 | `F11` | fullscreen / window, each at the resolution picked for it in Settings |
 | `Esc` | quit (on the Settings screen: back) |
@@ -139,6 +142,9 @@ opening a window.
 - `tests/test_ui_checklist.py`: the screens, driven like a player (bad bets, spam-clicking,
   disabled buttons, the count panel vs counting by hand, 60 rounds, going broke, a missing or
   broken `scores.json`). Notes: `docs/ui-tests.md`
+- `tests/test_count_quiz.py` and `tests/test_ui_count_quiz.py`: the count trainer quiz (which rounds
+  ask, reading `+3` / `-2`, accuracy), and the mode on screen (off by default, count hidden, no moving on until you
+  answer, accuracy on the summary)
 
 ## Project layout
 
@@ -152,7 +158,7 @@ blackjack/
   cards/                Card, Hand (totals, soft aces, blackjack, split), Shoe (cut card, reshuffle)
   counting/counter.py   Hi-Lo running and true count, shared by the table
   game/                 Table (one round, one step at a time), Dealer, betting and payouts,
-                        seating, simulation, scores.json
+                        seating, simulation, scores.json, the count quiz
   players/              Player, the Bot base class, the three bots, the strategy chart
   ui/                   everything pygame: the App and main loop, one screen per game state
                         (screens/), the table view, count panel, decision log, widgets, settings

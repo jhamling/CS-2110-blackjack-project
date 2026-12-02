@@ -15,7 +15,7 @@ def draw_table(screen, surface, prompt=""):
     # button bottom right (F2 does the same; the app handles both keys)
     Screen.draw(screen, surface)
     draw_round_table(surface, screen.app.table, prompt, screen.message)
-    draw_count_panel(surface, screen.app.table, screen.app.show_count)
+    draw_count_panel(surface, screen.app.table, screen.app.show_count, quiz=screen.app.quiz_hides_count())
     draw_decision_log(surface, screen.app.decision_log)
     screen.app.speed_button.draw(surface, screen.app.mouse_pos())
 

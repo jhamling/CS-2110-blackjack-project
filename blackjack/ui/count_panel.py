@@ -62,8 +62,15 @@ def draw_shoe_bar(surface, rect, stats):
                      3)
 
 
-def draw_count_panel(surface, table, visible=True):
-    # The full panel, or the small 'Count hidden' panel when visible is False
+def draw_count_panel(surface, table, visible=True, quiz=False):
+    # The full panel, or the small 'Count hidden' panel when visible is False. quiz=True is a count quiz
+    # round (BJ-46): the count is hidden whatever `visible` says, and C can't bring it back
+    if quiz:
+        draw_rect(surface, FELT_DARK, HIDDEN_PANEL, border_radius=PANEL_RADIUS)
+        draw_text(surface, "Count quiz round", (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 10), TEXT_SIZE, GOLD)
+        draw_text(surface, "Keep the count: you'll be asked for it",
+                  (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 38), SMALL_SIZE, GRAY)
+        return
     if not visible:
         draw_rect(surface, FELT_DARK, HIDDEN_PANEL, border_radius=PANEL_RADIUS)
         draw_text(surface, "Count hidden", (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 10), TEXT_SIZE, GOLD)
