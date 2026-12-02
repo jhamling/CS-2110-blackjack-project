@@ -9,6 +9,7 @@ from blackjack.ui.screens import SCREEN_FOR_STATE
 from blackjack.ui.settings import (CLICK_GUARD, FAST_SPEED, FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT,
                                    WINDOW_SIZE, WINDOW_TITLE, WINDOW_WIDTH)
 from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS, SETTINGS, SETUP,
+                                 SIMULATION,
                                  TRANSITIONS, state_for_phase)
 from blackjack.ui.widgets import Button
 
@@ -255,8 +256,8 @@ class App:
         elif event.type == pygame.VIDEORESIZE and not self.fullscreen:
             self.resize(event.size)
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-            if self.state == SETTINGS:
-                self.change_state(SETUP)                # Esc on Settings means Back, not quit
+            if self.state in (SETTINGS, SIMULATION):
+                self.change_state(SETUP)                # Esc on Settings / Simulation means Back, not quit
             else:
                 self.running = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:

@@ -1,5 +1,5 @@
 from blackjack.game.betting import remove_broke_players, estimated_edge, result_label
-from blackjack.constants import (MIN_BET, PLAYING, SETTLED, HIT, STAND, SPLIT, DOUBLE,
+from blackjack.constants import (MAX_BET, MIN_BET, PLAYING, SETTLED, HIT, STAND, SPLIT, DOUBLE,
                        BETTING, DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN,
                        DEALER_TURN, SETTLE, ROUND_OVER)
 from blackjack.counting.counter import Counter
@@ -18,9 +18,13 @@ class Table:
     #   - ROUND_OVER:  show results, then call end_round()
     #   - anything else: call step() (one card / one decision per call, so each one can be drawn)
 
-    def __init__(self, players, num_decks=6):
-        # A table for these players (you first, then the bots) with a fresh num_decks shoe
+    def __init__(self, players, num_decks=6, max_bet=MAX_BET, min_bet=MIN_BET):
+        # A table for these players (you first, then the bots) with a fresh num_decks shoe.
+        # min_bet / max_bet = the table limits (the game uses MIN_BET / MAX_BET; Simulation mode picks its own,
+        # BJ-48). A max under the min is raised to the min: everyone flat-bets
         self.players = players
+        self.min_bet = min_bet
+        self.max_bet = max(max_bet, min_bet)
         self.seats = list(players)  # every seat that ever sat down, kept for the summary screen
         self.shoe = Shoe(num_decks)
         self.shoe_view = ShoeView(self.shoe)   # what bots get: cards/decks left, never the cards
@@ -93,10 +97,11 @@ class Table:
         edge = estimated_edge(self.shoe)     # same shoe state for every seat, before any card is dealt
         for player in self.players:
             if player.is_bot:
-                amount = self._log(player.choose_bet(self.counter, self.shoe_view, MIN_BET))["amount"]
+                amount = self._log(player.choose_bet(self.counter, self.shoe_view, self.min_bet,
+                                                     self.max_bet))["amount"]
             else:
                 amount = bets.get(player)
-            if amount is None or not player.place_bet(amount, edge):
+            if amount is None or not player.place_bet(amount, edge, self.max_bet, self.min_bet):
                 refused.append(player)
         if self.seated():
             # 1 card to each seat, dealer up card, 2nd card to each seat, dealer hole card

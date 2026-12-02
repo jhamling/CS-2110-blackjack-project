@@ -20,9 +20,10 @@ class Bot(Player):
 
     # Decisions
 
-    def choose_bet(self, counter, shoe, min_bet=MIN_BET):
-        # Returns a bet record; record["amount"] is the bet. Default: flat bet, always the minimum
-        amount = self.clamp_bet(min_bet, min_bet)
+    def choose_bet(self, counter, shoe, min_bet=MIN_BET, max_bet=MAX_BET):
+        # Returns a bet record; record["amount"] is the bet. Default: flat bet, always the minimum.
+        # max_bet = the table maximum; every bot stays at or under it
+        amount = self.clamp_bet(min_bet, min_bet, max_bet)
         return self.make_record(BET, f"Flat bet: always the table minimum (${amount})",
                                 true_count=counter.trueCount(shoe),
                                 amount=amount, bet_units=amount / min_bet)
@@ -38,9 +39,9 @@ class Bot(Player):
         # Pairs (if this bot can split them) first, then soft totals, then hard. Aces count as 11
         return strategy_chart.chart_key(hand, dealer_up_card, self.can_split(hand))
 
-    def clamp_bet(self, amount, min_bet=MIN_BET):
+    def clamp_bet(self, amount, min_bet=MIN_BET, max_bet=MAX_BET):
         # Keeps a wanted bet inside the table limits and the bankroll
-        return max(min_bet, min(amount, MAX_BET, self.bankroll))
+        return max(min_bet, min(amount, max_bet, self.bankroll))
 
     def make_record(self, action, reason, chart_key=None, tables_checked=None, true_count=None,
                     amount=None, bet_units=None, chart_action=None, deviation=False, running_count=None):

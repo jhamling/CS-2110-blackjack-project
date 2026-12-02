@@ -1,5 +1,5 @@
 from blackjack.game.betting import is_valid_bet, get_outcome, payout, result_label
-from blackjack.constants import WINS, LOSSES, PUSHES, MIN_BET
+from blackjack.constants import WINS, LOSSES, PUSHES, MIN_BET, MAX_BET
 from blackjack.cards.hand import Hand
 
 
@@ -23,10 +23,10 @@ class Player:
         self.ev_history = [0]                                 # running total of bet x edge, one entry per round
         self.round_ev = 0                                     # bet x edge for the current round
 
-    def place_bet(self, amount, edge=0):
+    def place_bet(self, amount, edge=0, max_bet=MAX_BET, min_bet=MIN_BET):
         # Takes the bet out of the bankroll and starts a hand for it; False if the bet isn't valid.
-        # edge = estimated player edge at bet time, used for ev_history
-        if not is_valid_bet(amount, self.bankroll):
+        # edge = estimated player edge at bet time, used for ev_history; min_bet / max_bet = the table's limits
+        if not is_valid_bet(amount, self.bankroll, max_bet, min_bet):
             return False
         self.bankroll -= amount
         self.hands.append(Hand(bet=amount))
@@ -99,9 +99,9 @@ class Player:
             "ev_history": list(self.ev_history),
         }
 
-    def is_broke(self):
+    def is_broke(self, min_bet=MIN_BET):
         # Broke = can't cover the table minimum
-        return self.bankroll < MIN_BET
+        return self.bankroll < min_bet
 
     def __repr__(self):
         # e.g. Player('You', 1000) in test failures

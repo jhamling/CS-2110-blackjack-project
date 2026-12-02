@@ -12,9 +12,10 @@ def result_label(outcome):
     return WINS if outcome == BLACKJACK else outcome
 
 
-def is_valid_bet(amount, bankroll):
-    # min <= bet <= min(max bet, bankroll)
-    return MIN_BET <= amount <= min(MAX_BET, bankroll)
+def is_valid_bet(amount, bankroll, max_bet=MAX_BET, min_bet=MIN_BET):
+    # min <= bet <= min(max bet, bankroll). min_bet / max_bet are the table's limits (Simulation mode picks
+    # its own, BJ-48)
+    return min_bet <= amount <= min(max_bet, bankroll)
 
 
 def bet_problem(amount, bankroll):

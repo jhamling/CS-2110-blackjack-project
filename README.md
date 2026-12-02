@@ -22,7 +22,8 @@ Run everything from the project folder, not from inside `blackjack/`.
 ## How to play
 
 1. **Setup:** type your name, pick the number of decks (1–8), and choose which bots sit at the table.
-   **How the bots work** explains each one. **Settings** (top right) picks the resolution and
+   **How the bots work** explains each one. **Simulation mode** runs the bots on their own (see
+   [Simulate the bots](#simulate-the-bots)). **Settings** (top right) picks the resolution and
    windowed or fullscreen.
 2. **Betting:** type a bet or use the chip buttons, then **Deal**. The bots place their bets when you
    lock in yours.
@@ -43,6 +44,7 @@ Every button can be clicked. These keys do the same things:
 | --- | --- |
 | Setup | type your name · `↑` `↓` decks · `Enter` start |
 | How the bots work | `Backspace` back |
+| Simulation mode | `←` `→` rounds per bot · click − / + for bankroll and table max · `Enter` run · `Esc` or `Backspace` back |
 | Settings | click a resolution and Windowed / Fullscreen · `Enter` apply · `Esc` or `Backspace` back |
 | Betting | type the bet · `↑` `↓` ±$10 · `Enter` deal · `X` cash out |
 | Your turn | `H` hit · `S` stand · `D` double down · `P` split |
@@ -56,7 +58,7 @@ On any screen with the table:
 | `C` | show / hide the count panel (hidden = practice counting yourself; does nothing in a quiz round) |
 | `F2` | normal / fast speed (also the **Speed** button, bottom right) |
 | `F11` | fullscreen / window, each at the resolution picked for it in Settings |
-| `Esc` | quit (on the Settings screen: back) |
+| `Esc` | quit (on the Settings and Simulation screens: back) |
 
 Buttons that can't be used right now are grayed out, and their keys are ignored too.
 
@@ -133,15 +135,46 @@ the higher count. The jump to 5 units follows the book's "1-5 in shoe games" spr
 
 ## Simulate the bots
 
-Bots-only rounds with no drawing, to measure each bot's edge:
+Bots-only rounds with no drawing, to measure each bot's edge.
+
+**In the game:** click **Simulation mode** on the setup screen, pick 10,000 to 100,000 rounds per
+bot, and press **Run**. Every bot plays alone on the same shoes, with the decks picked on setup,
+and the table shows each bot's **$ per 100 hands** (green if it wins money, red if it loses) with
+its edge, average bet, rounds, hands (a split makes one round two hands, so bots that split show a few
+hundred more hands than rounds) and W / L / P. 10,000 rounds per bot takes a few seconds; the window
+keeps responding while it runs. At 10,000 rounds the ± ranges are wide (around ±$20 to ±$55 per
+100 hands), so Hi-Lo and KO can land below Basic on a given run; 100,000 rounds shows the counting
+edge much more reliably.
+
+Two more pickers set the stakes:
+
+- **Starting bankroll:** $100, $1,000, $10,000 or Unlimited (the default). The **bet unit** (the table
+  minimum) is 1% of the bankroll: $1, $10 or $100, so every bankroll is 100 units and the bots bet
+  in proportion (Unlimited keeps the game's $10). A bot that can't cover the unit stops there, and
+  the **Bankroll** column shows what it ended with or "Broke" (its other numbers
+  cover only the rounds it played). Unlimited is the one that measures the edge, since nobody goes
+  broke partway through; the column then reads **Net won** and shows what each bot would have made
+  (green) or lost (red).
+- **Table max:** $50 (the game's), $100, $1,000 or $10,000. The line under the pickers shows the
+  spread it allows, e.g. "Bets $100 to $1,000: 1 to 10 units". The max matters when it squeezes
+  the spread: with a $10,000 bankroll ($100 unit) a $50 or $100 max means everyone flat-bets $100,
+  so KO plays exactly like Basic and Hi-Lo keeps only its play changes. Over 100,000 rounds (6
+  decks, unlimited bankroll, seed 1) that run measured Basic +0.22%, Hi-Lo +0.39%, KO +0.22%; with a
+  $1,000 max Hi-Lo and KO both reach +0.80%. Hi-Lo rarely wants more than 10 units (a true count of
+  +10), and KO's jump is 5 units, so any max of 10+ units plays the same. A 100-unit bankroll is
+  thin for those jumps: a counter can still go broke on a bad run.
+
+**From the command line:**
 
 ```bash
 python simulate.py                              # 100,000 rounds per bot, 6 decks, seed 1
 python simulate.py --rounds 1000000             # the run the edges above come from (~1.5 min per bot)
 python simulate.py --bots basic hilo --decks 1  # pick bots (mimic, basic, hilo, ko) and decks (1-8)
+python simulate.py --bankroll 10000 --max-bet 1000  # a real bankroll ($100 unit) and table max
 ```
 
-Each bot plays alone with an unlimited bankroll; the same seed gives the same shoes. Results show
+Each bot plays alone, with an unlimited bankroll unless `--bankroll` is given; the same seed gives the same shoes. The table shows
+$ per 100 hands and $ per 100 rounds (a round can be more than one hand after a split). Results show
 a 95% range: if two bots' ranges overlap, run more rounds before calling one better.
 
 Hi-Lo's edge by number of decks (300,000 rounds each): **+1.04%** on 1 deck, +0.77% on 2,

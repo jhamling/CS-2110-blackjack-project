@@ -7,11 +7,11 @@ from blackjack.players.roster import BOTS
 from blackjack.ui.draw import draw_paragraph, draw_text
 from blackjack.ui.screens.base import Screen
 from blackjack.ui.settings import GOLD, GRAY, RED, SMALL_SIZE, TEXT_SIZE, TITLE_SIZE, WHITE, WINDOW_WIDTH
-from blackjack.ui.states import BETTING, BOT_INFO, SETTINGS
+from blackjack.ui.states import BETTING, BOT_INFO, SETTINGS, SIMULATION
 from blackjack.ui.widgets import Button, TextBox, Toggle
 
 DESCRIPTION = (
-    "Blackjack against the dealer, with card-counting bots at your table. You and up to three bots each "
+    "Blackjack against the dealer, with card-counting bots at your table. You and any of the bots each "
     "play your own hand against the dealer, dealt from the same shoe. You never play against the bots "
     "directly: everyone starts with $100 and you compare bankrolls when you cash out. Can you beat "
     "the Hi-Lo bot, which counts every card?"
@@ -25,7 +25,7 @@ NAME_Y = 245                    # name box
 DECKS_Y = 360                   # - / count / + row
 BOTS_Y = 470                    # bot toggles
 START_Y = 560                   # Start button
-INFO_Y = 625                    # "How the bots work" button
+INFO_Y = 625                    # "How the bots work" and "Simulation mode", side by side
 MESSAGE_Y = 698
 SETTINGS_BUTTON = (WINDOW_WIDTH - 196, 20, 176, 46)    # top right (BJ-81)
 TRAINER_TOGGLE = (20, 20, 220, 46)                      # top left: Count trainer mode (BJ-46)
@@ -39,6 +39,7 @@ class SetupScreen(Screen):
     #   Bot toggles   Mimic / Basic / Hi-Lo / KO, all on by default; any number can sit, from none to all
     #   Start         disabled until the name is valid; Enter does the same
     #   Settings      window size and windowed / fullscreen (BJ-81)
+    #   Simulation    bots-only rounds with no drawing, each bot's result per 100 hands (BJ-48)
     #   Count trainer a separate mode, off by default (BJ-46): every QUIZ_EVERY rounds the count is hidden
     #                 and the results screen asks you for it; the summary shows how many you got right
     # Choices are kept when coming back from the bot info page or after a game ends.
@@ -58,7 +59,8 @@ class SetupScreen(Screen):
                                     bot_class.strategy, on=True)
                         for i, (key, bot_class) in enumerate(BOTS.items())}
         self.start_button = Button((CENTER - 170, START_Y, 340, 55), "Start")
-        self.info_button = Button((CENTER - 170, INFO_Y, 340, 50), "How the bots work")
+        self.info_button = Button((CENTER - 350, INFO_Y, 340, 50), "How the bots work")
+        self.simulation_button = Button((CENTER + 10, INFO_Y, 340, 50), "Simulation mode")      # BJ-48
         self.settings_button = Button(SETTINGS_BUTTON, "Settings")
         self.trainer = Toggle(TRAINER_TOGGLE, "Count trainer", on=False)
         self.update_buttons()
@@ -119,6 +121,8 @@ class SetupScreen(Screen):
             self.start()
         elif self.info_button.is_clicked(event):
             self.app.change_state(BOT_INFO)
+        elif self.simulation_button.is_clicked(event):
+            self.app.change_state(SIMULATION)
         elif self.settings_button.is_clicked(event):
             self.app.change_state(SETTINGS)
         elif self.minus.is_clicked(event):
@@ -157,6 +161,7 @@ class SetupScreen(Screen):
 
         self.start_button.draw(surface, mouse)
         self.info_button.draw(surface, mouse)
+        self.simulation_button.draw(surface, mouse)
         self.settings_button.draw(surface, mouse)
         self.trainer.draw(surface, mouse)
         trainer_note = f"Quiz every {QUIZ_EVERY} rounds" if self.trainer.on else "Off: normal game"
