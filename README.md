@@ -1,7 +1,7 @@
 # CS-2110 Blackjack
 
-Blackjack against a dealer, with up to three computer players at the table: a dealer copycat, a
-basic-strategy player, and a Hi-Lo card counter. A count panel shows the running and true count as
+Blackjack against a dealer, with as many computer players at the table as you like: a dealer copycat, a
+basic-strategy player, a Hi-Lo card counter and a Knock-Out (KO) card counter. A count panel shows the running and true count as
 the cards come out, so you can learn to count alongside them (or hide it and practice on your own).
 Turn on **Count trainer** mode (top left of the setup screen) to be quizzed: every 3rd round the count
 stays hidden all round, and before the next round you type the running count (e.g. `+3` or `-2`). The
@@ -73,8 +73,8 @@ the game.
 
 | Rule | |
 | --- | --- |
-| Starting bankroll | $1,000 for every seat |
-| Bets | $10 minimum, $500 maximum, never more than your bankroll |
+| Starting bankroll | $100 for every seat |
+| Bets | $10 minimum, $50 maximum, never more than your bankroll |
 | Decks | 1–8 (default 6); reshuffled after the round in which the cut card comes out |
 | Blackjack | pays 3:2 ($10 wins $15); blackjack vs dealer blackjack is a push |
 | Dealer | checks for blackjack first; hits 16 or less, stands on all 17s (soft 17 too) |
@@ -89,11 +89,12 @@ the game.
 | --- | --- | --- | --- |
 | **Mimic** | like the dealer: hits below 17, stands on 17+, never splits or doubles | always $10 | −5.7% |
 | **Basic** | the basic strategy chart (below) | always $10 | −0.1% |
-| **Hi-Lo** | the same chart, plus 4 count-based changes: stands on 16 vs 10 at true count ≥ 0, 15 vs 10 at ≥ +4, 12 vs 3 at ≥ +2, 12 vs 2 at ≥ +3 | 1 unit ($10) at true count +1 or less, then 1 unit per point of true count, up to 8 units ($80) | +0.46% |
+| **Hi-Lo** | the same chart, plus 4 count-based changes: stands on 16 vs 10 at true count ≥ 0, 15 vs 10 at ≥ +4, 12 vs 3 at ≥ +2, 12 vs 2 at ≥ +3 | 1 unit ($10) at true count +1 or less, then 1 unit per point of true count, up to 5 units ($50, the table max) | +0.41% |
+| **KO** | the same chart, no count-based changes (K-O Rookie) | 1 unit ($10) below the key count, 5 units ($50) at or above it | +0.48% |
 
 \*Edge = money won or lost ÷ money bet, from 1,000,000 simulated rounds per bot on 6 decks
 (`python simulate.py --rounds 1000000`). Positive means the bot beats the house. Short games are
-mostly luck: +0.46% is about 7 cents a round at $10 bets.
+mostly luck: +0.41% is about 6 cents a round at $10 bets.
 
 **Basic strategy chart** (dealer's up card in brackets):
 
@@ -110,6 +111,26 @@ up for every card shown since the last shuffle; the dealer's face-down card only
 flipped. The **true count** is the running count ÷ decks left in the shoe. A high true count means
 the shoe has lots of 10s and aces left, which favors the player, so Hi-Lo bets more.
 
+**KO counting** (Knock-Out, from Olaf Vancura and Ken Fuchs, *Knock-Out Blackjack*, Huntington Press,
+1998): 2–7 count +1, 8–9 count 0, 10s and aces count −1. Only the 7 differs from Hi-Lo, which makes
+the count *unbalanced*: a full deck adds up to +4, not 0. So there's no true count. The running count
+starts at **4 − 4 × decks** (0 for 1 deck, −4 for 2, −20 for 6, −28 for 8; p. 63) and is used as is.
+The KO bot plays *K-O Rookie*: basic strategy, and it jumps its bet once the running count reaches the
+**key count**, the point where the player first has the edge (pp. 76–78):
+
+| Decks | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Starting count | 0 | −4 | −8 | −12 | −16 | −20 | −24 | −28 |
+| Key count (bet trigger) | +2 | **+1** | 0† | −1 | −2† | −4 | −5† | −6 |
+
+The 2-deck key count is stated in the book itself (p. 77, from the publisher's free sample). The 1, 4, 6
+and 8-deck values are the book's Rookie table (pp. 73–75, not in the sample) as published by
+[BonusInsider](https://www.bonusinsider.com/blackjack/the-knock-out-card-counting-system/),
+[blackjackcounter.app](https://blackjackcounter.app/systems/ko) and the
+[blackjackinfo.com forum](https://www.blackjackinfo.com/community/threads/ko-system-question.10826/).
+†The book gives no value for 3, 5 or 7 decks: these are halfway between their neighbors, rounded toward
+the higher count. The jump to 5 units follows the book's "1-5 in shoe games" spread (p. 76).
+
 ## Simulate the bots
 
 Bots-only rounds with no drawing, to measure each bot's edge:
@@ -117,14 +138,14 @@ Bots-only rounds with no drawing, to measure each bot's edge:
 ```bash
 python simulate.py                              # 100,000 rounds per bot, 6 decks, seed 1
 python simulate.py --rounds 1000000             # the run the edges above come from (~1.5 min per bot)
-python simulate.py --bots basic hilo --decks 1  # pick bots (mimic, basic, hilo) and decks (1-8)
+python simulate.py --bots basic hilo --decks 1  # pick bots (mimic, basic, hilo, ko) and decks (1-8)
 ```
 
 Each bot plays alone with an unlimited bankroll; the same seed gives the same shoes. Results show
 a 95% range: if two bots' ranges overlap, run more rounds before calling one better.
 
-Hi-Lo's edge by number of decks (300,000 rounds each): **+1.18%** on 1 deck, +0.94% on 2,
-+0.62% on 6, +0.32% on 8. Counting works best with fewer decks, because each card moves the true
+Hi-Lo's edge by number of decks (300,000 rounds each): **+1.04%** on 1 deck, +0.77% on 2,
++0.61% on 6, +0.28% on 8. Counting works best with fewer decks, because each card moves the true
 count more. Mimic and Basic ignore the count, so the number of decks doesn't change their edge.
 
 ## Tests
@@ -159,7 +180,7 @@ blackjack/
   counting/counter.py   Hi-Lo running and true count, shared by the table
   game/                 Table (one round, one step at a time), Dealer, betting and payouts,
                         seating, simulation, scores.json, the count quiz
-  players/              Player, the Bot base class, the three bots, the strategy chart
+  players/              Player, the Bot base class, the four bots, the strategy chart
   ui/                   everything pygame: the App and main loop, one screen per game state
                         (screens/), the table view, count panel, decision log, widgets, settings
                         (sizes, colors, delays); terminal.py is the text version

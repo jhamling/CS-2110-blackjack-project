@@ -87,7 +87,7 @@ class TestStateMachine(unittest.TestCase):
         key(self.app, pygame.K_DOWN)            # 5 decks
         key(self.app, pygame.K_RETURN)
         self.assertEqual(self.app.state, BETTING)
-        self.assertEqual([p.name for p in self.table.players], ["You", "Mimic", "Hi-Lo"])
+        self.assertEqual([p.name for p in self.table.players], ["You", "Mimic", "Hi-Lo", "KO"])
         self.assertEqual(self.table.shoe.num_decks, 5)
 
     def test_automatic_states_wait_for_the_timer(self):

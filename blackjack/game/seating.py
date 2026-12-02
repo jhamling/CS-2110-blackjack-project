@@ -1,12 +1,12 @@
-from blackjack.constants import MAX_BOTS, MAX_DECKS, MAX_NAME_LENGTH, MIN_DECKS, STARTING_BANKROLL
+from blackjack.constants import MAX_DECKS, MAX_NAME_LENGTH, MIN_DECKS, STARTING_BANKROLL
 from blackjack.game.table import Table
 from blackjack.players.player import Player
 from blackjack.players.roster import BOTS
 
 
 def create_table(bot_keys, num_decks=6, player_name="You", bankroll=STARTING_BANKROLL):
-    # Seats the player plus the chosen bots (0-3, each type at most once) and returns the Table.
-    # The player sits first, then the bots in roster order (Mimic, Basic, Hi-Lo).
+    # Seats the player plus the chosen bots (any number, from none to every type, each type at most once)
+    # and returns the Table. The player sits first, then the bots in roster order (Mimic, Basic, Hi-Lo, KO).
     # Raises ValueError with a message the setup screen can show if a choice isn't allowed.
     keys = [key.strip().lower() for key in bot_keys]
     unknown = [key for key in keys if key not in BOTS]
@@ -14,8 +14,6 @@ def create_table(bot_keys, num_decks=6, player_name="You", bankroll=STARTING_BAN
         raise ValueError(f"Unknown bot: {', '.join(unknown)} (choose from {', '.join(BOTS)})")
     if len(set(keys)) != len(keys):
         raise ValueError("Each bot can only sit down once")
-    if len(keys) > MAX_BOTS:
-        raise ValueError(f"At most {MAX_BOTS} bots can sit down")
     if not MIN_DECKS <= num_decks <= MAX_DECKS:
         raise ValueError(f"Decks must be between {MIN_DECKS} and {MAX_DECKS}")
     if not player_name.strip():

@@ -74,3 +74,7 @@ class ShoeView:
     def decks_left(self):
         # Decks left, for the true count
         return self._shoe.decks_left()
+
+    def num_decks(self):
+        # Decks the shoe started with (announced at the table), for the KO starting count (BJ-47)
+        return self._shoe.num_decks

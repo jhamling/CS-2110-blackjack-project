@@ -46,9 +46,9 @@ class TestBetRules(unittest.TestCase):
         self.assertEqual(bet_problem(None, 1000), "Enter a bet")
         self.assertEqual(bet_problem(5, 1000), f"Minimum bet is ${MIN_BET}")
         self.assertEqual(bet_problem(600, 1000), f"Table maximum is ${MAX_BET}")
-        self.assertEqual(bet_problem(90, 75), "Over your bankroll: you can bet up to $75")
-        self.assertEqual(bet_problem(600, 300), "Over your bankroll: you can bet up to $300")
-        self.assertEqual(bet_problem(50, 1000), "")
+        self.assertEqual(bet_problem(40, 35), "Over your bankroll: you can bet up to $35")
+        self.assertEqual(bet_problem(600, 30), "Over your bankroll: you can bet up to $30")
+        self.assertEqual(bet_problem(50, 100), "")
 
     def test_same_rule_as_is_valid_bet(self):
         for bankroll in (0, 9, 10, 75, 499.5, 500, 1000):
@@ -109,12 +109,12 @@ class TestNameAndBetScreens(AppTestCase):
         type_text(self.app, "5")
         key(self.app, pygame.K_RETURN)
         self.assertEqual(betting.bet_box.error, "Minimum bet is $10")
-        table.players[0].bankroll = 75
-        betting.bet = 90
+        table.players[0].bankroll = 35
+        betting.bet = 40
         click(self.app, betting.deal_button.rect.center)            # disabled: nothing happens
         key(self.app, pygame.K_RETURN)                              # Enter: refused with the reason
         self.assertFalse(betting.locked)
-        self.assertEqual(betting.bet_box.error, "Over your bankroll: you can bet up to $75")
+        self.assertEqual(betting.bet_box.error, "Over your bankroll: you can bet up to $35")
         self.app.draw(self.app.screen)
 
 

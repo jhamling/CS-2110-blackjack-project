@@ -37,9 +37,8 @@ DEALER_STANDS_ON = 17   # dealer hits on 16 or less
 
 # Betting
 MIN_BET = 10
-MAX_BET = 500
-STARTING_BANKROLL = 1000    # every seat starts with this (table rules)
-MAX_BOTS = 3                # bots that can sit next to the player
+MAX_BET = 50
+STARTING_BANKROLL = 100     # every seat starts with this (table rules)
 MIN_DECKS = 1               # decks in the shoe, chosen on the setup screen
 MAX_DECKS = 8
 MAX_NAME_LENGTH = 12        # player name on the setup screen
@@ -66,11 +65,30 @@ HI_LO_VALUES = {
     "10": -1, "J": -1, "Q": -1, "K": -1, "A": -1
 }
 MIN_DECKS_LEFT = 0.5   # true count divides by at least this, so it can't divide by zero
+
+# Knock-Out (KO) count (BJ-47), from Vancura & Fuchs, "Knock-Out Blackjack" (Huntington Press, 1998).
+# Like Hi-Lo but 7s count +1, so a full deck adds up to +4 instead of 0 (an "unbalanced" count): there's
+# no true count, the running count starts at 4 - 4 x decks and is used as is (pp. 62-64)
+KO_VALUES = {
+    "2": 1, "3": 1, "4": 1, "5": 1, "6": 1, "7": 1,
+    "8": 0, "9": 0,
+    "10": -1, "J": -1, "Q": -1, "K": -1, "A": -1
+}
+# Key count: the running count at which the player first has the advantage, the K-O Rookie bet trigger
+# (bet small below it, jump the bet at or above it, pp. 76-78). By decks in the shoe:
+#   2 decks: +1 is stated in the book's own example (p. 77: "For a double deck, the IRC is -4 and the
+#            key count is +1")
+#   1, 4, 6, 8 decks: the book's Rookie key count table (pp. 73-75), as published in secondary guides
+#            (BonusInsider, blackjackcounter.app, blackjackinfo.com forum); not in the free sample
+#   3, 5, 7 decks: no published value; halfway between the neighbors, rounded toward the higher count
+#            (bets big a little less often, the safer side)
+KO_KEY_COUNTS = {1: 2, 2: 1, 3: 0, 4: -1, 5: -2, 6: -4, 7: -5, 8: -6}
+KO_BIG_BET_UNITS = 5   # K-O Rookie jump bet: 1 unit below the key count, 5 at or above ("1-5 in shoe games", p. 76)
 QUIZ_EVERY = 3         # Count trainer mode (BJ-46): every 3rd round hides the count and asks you for it
 
 # Hi-Lo bet ramp: 1 unit (min bet) at true count <= RAMP_START_TC, otherwise floor(TC) units, max RAMP_MAX_UNITS
 RAMP_START_TC = 1
-RAMP_MAX_UNITS = 8
+RAMP_MAX_UNITS = MAX_BET // MIN_BET    # 5 units ($50): the table maximum
 
 # Round phases (Table.phase), in order
 BETTING = "betting"             # waiting on bets (input)
