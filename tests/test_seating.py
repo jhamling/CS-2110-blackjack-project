@@ -5,6 +5,7 @@ from blackjack.game.seating import create_table
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
 from blackjack.players.hilo_bot import HiLoBot
 from blackjack.players.mimic_bot import MimicBot
+from tests.test_logic import skip_insurance
 
 
 class TestSeating(unittest.TestCase):
@@ -59,6 +60,7 @@ class TestBotsAtTheTable(unittest.TestCase):
             you = table.players[0]
             table.take_bets({you: 25})
             table.deal()
+            skip_insurance(table)
             table.step()                                               # dealer blackjack check
             while table.phase == PLAYER_TURN:                          # the only input: the player stands
                 self.assertIs(table.active, you)
@@ -76,6 +78,7 @@ class TestBotsAtTheTable(unittest.TestCase):
         you = table.players[0]
         table.take_bets({you: 25})
         table.deal()
+        skip_insurance(table)
         table.step()
         if table.phase == PLAYER_TURN:
             table.stand(table.current_hand(you))

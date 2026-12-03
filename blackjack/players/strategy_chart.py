@@ -1,6 +1,6 @@
 from typing import NamedTuple
 
-from blackjack.constants import HIT, STAND, SPLIT, DOUBLE
+from blackjack.constants import HIT, STAND, SPLIT, DOUBLE, INSURE
 
 # Basic strategy (project board, "Simplified basic strategy chart", plus soft doubles from BJ-67: standard
 # multi-deck basic strategy, dealer stands on soft 17).
@@ -92,7 +92,7 @@ class Deviation(NamedTuple):
 # Hi-Lo play deviations (BJ-45, BJ-66): chart key -> Deviation. Only the Hi-Lo bot uses these; when a
 # deviation doesn't apply it plays the chart like Basic Strategy.
 # Source: the "Illustrious 18", Don Schlesinger, Blackjack Attack: Playing the Pros' Way, 3rd ed. (RGE
-# Publishing, 2005), ch. 5, multi-deck, dealer stands on soft 17. Index #1 (insurance) is BJ-68, not here.
+# Publishing, 2005), ch. 5, multi-deck, dealer stands on soft 17. Index #1 (insurance) is HI_LO_INSURANCE below.
 # Pairs keys are checked before the hand falls through to its total (10,10 vs 5 is a pairs key, not hard 20)
 HI_LO_DEVIATIONS = {
     # Stand at or above the index (chart says hit)
@@ -117,6 +117,10 @@ HI_LO_DEVIATIONS = {
     ("hard", 13, 2): Deviation(-1, HIT, below=True),    # 13 vs 2: hit at TC < -1
     ("hard", 13, 3): Deviation(-2, HIT, below=True),    # 13 vs 3: hit at TC < -2
 }
+
+
+# Insurance (BJ-68), Illustrious 18 #1 (same source): insure at TC >= +3. Not a chart cell, so it's kept apart
+HI_LO_INSURANCE = Deviation(3, INSURE)
 
 
 def chart_key(hand, dealer_up_card, can_split):

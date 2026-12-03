@@ -43,6 +43,8 @@ MIN_DECKS = 1               # decks in the shoe, chosen on the setup screen
 MAX_DECKS = 8
 MAX_NAME_LENGTH = 12        # player name on the setup screen
 BLACKJACK_PAYOUT = 1.5   # 3:2
+INSURANCE_PAYOUT = 2     # insurance pays 2:1 when the dealer has blackjack (BJ-68)
+INSURANCE_COST = 0.5     # insurance costs half the hand's bet
 # Estimated edge (BJ-62): a basic-strategy player's edge per initial bet is about BASE_EDGE at true count 0
 # and EDGE_PER_TRUE_COUNT more for each +1 of true count. Measured on this game's rules with flat bets over
 # 4,000,000 rounds of 6 decks: -0.29% (± 0.22) at TC 0, rising about 0.5% per true count, the usual
@@ -59,6 +61,8 @@ HIT = "hit"
 STAND = "stand"
 SPLIT = "split"
 DOUBLE = "double"
+INSURE = "insure"                   # bot decision records for the insurance offer (BJ-68)
+NO_INSURANCE = "no insurance"
 
 # Double down: first 2 cards only, doubles the bet, takes exactly one card, then stands
 DOUBLE_AFTER_SPLIT = True   # a split hand's first 2 cards can be doubled too (common 6-deck rule)
@@ -101,6 +105,7 @@ RAMP_MAX_UNITS = 12
 # Round phases (Table.phase), in order
 BETTING = "betting"             # waiting on bets (input)
 DEALING = "dealing"             # one card per step
+INSURANCE = "insurance"         # dealer shows an Ace: each seat takes insurance or not (human seats: input)
 DEALER_CHECK = "dealer_check"   # dealer blackjack check
 PLAYER_TURN = "player_turn"     # waiting on a human's hit/stand/split (input)
 BOT_TURN = "bot_turn"           # one bot decision per step

@@ -8,13 +8,12 @@ from blackjack.ui.draw import load_card_images, reset_caches, set_scale
 from blackjack.ui.screens import SCREEN_FOR_STATE
 from blackjack.ui.settings import (CLICK_GUARD, FAST_SPEED, FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT,
                                    WINDOW_SIZE, WINDOW_TITLE, WINDOW_WIDTH)
-from blackjack.ui.states import (BETTING, BOT_INFO, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS, SETTINGS, SETUP,
-                                 SIMULATION,
-                                 TRANSITIONS, state_for_phase)
+from blackjack.ui.states import (BETTING, BOT_INFO, BOT_TURNS, DEALER_TURN, DEALING, INSURANCE, PLAYER_TURN, RESULTS,
+                                 SETTINGS, SETUP, SIMULATION, TRANSITIONS, state_for_phase)
 from blackjack.ui.toolbar import clicked_chip, draw_toolbar
 
 MOUSE_EVENTS = (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION)
-TABLE_STATES = (DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS)    # states that show the table
+TABLE_STATES = (DEALING, INSURANCE, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS)    # states that show the table
 COUNT_STATES = (BETTING, *TABLE_STATES)         # screens with the panels and toolbar (not setup: keys are typed there)
 NEXT_STEP_KEY = pygame.K_SPACE                  # in step mode: the next bot move (BJ-56)
 SPEED_KEY = pygame.K_F2                         # fast / normal speed (BJ-29); works on every screen

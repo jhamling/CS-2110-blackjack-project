@@ -29,8 +29,8 @@ def dealer_text(dealer_hand):
 
 
 def round_net(player):
-    # What the player won (+) or lost (-) this round, over all their hands
-    return sum(hand.net for hand in player.hands)
+    # What the player won (+) or lost (-) this round, over all their hands and insurance (BJ-68)
+    return sum(hand.net for hand in player.hands) + player.insurance_net
 
 
 def banner(table):

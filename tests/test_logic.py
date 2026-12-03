@@ -6,8 +6,8 @@ from pathlib import Path
 from blackjack.cards.card import Card
 from blackjack.cards.hand import Hand
 from blackjack.cards.shoe import Shoe, ShoeView
-from blackjack.constants import (BLACKJACK, CARDS_PER_DECK, DEALER_TURN, DOUBLE, HIT, LOSSES, PLAYER_TURN, PUSHES,
-                                 ROUND_OVER, SPLIT, STAND, WINS)
+from blackjack.constants import (BLACKJACK, CARDS_PER_DECK, DEALER_TURN, DOUBLE, HIT, INSURANCE, LOSSES, PLAYER_TURN,
+                                 PUSHES, ROUND_OVER, SPLIT, STAND, WINS)
 from blackjack.counting.counter import Counter
 from blackjack.game.betting import get_outcome, payout
 from blackjack.game.table import Table
@@ -48,8 +48,17 @@ def stacked_table(sequence, seats=1, bankroll=1000, bet=10):
     shoe.cut_position = len(shoe.cards)                                 # no reshuffle unless a test wants one
     table.take_bets({player: bet for player in players})
     table.deal()
+    skip_insurance(table)
     table.step()                                                        # dealer blackjack check
     return table, players
+
+
+def skip_insurance(table):
+    # Dealer Ace (BJ-68): every human seat declines insurance, then the bots answer (one step)
+    for player in list(table.insurance_waiting):
+        table.insure(player, False)
+    if table.phase == INSURANCE:
+        table.step()
 
 
 def finish(table):

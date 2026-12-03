@@ -3,7 +3,7 @@ import unittest
 
 from blackjack.cards.card import Card
 from blackjack.cards.shoe import Shoe, ShoeView
-from blackjack.constants import (BET, BETTING, BOT_TURN, DEALER_CHECK, DEALER_TURN, DEALING,
+from blackjack.constants import (BET, BETTING, BOT_TURN, DEALER_CHECK, DEALER_TURN, DEALING, INSURANCE,
                                  HI_LO_VALUES, HIT, LOSSES, MIN_BET, PLAYER_TURN, PUSHES,
                                  ROUND_OVER, SETTLE, SETTLED, SPLIT, STAND, WINS, DOUBLE)
 from blackjack.counting.counter import Counter
@@ -13,7 +13,7 @@ from blackjack.players.hilo_bot import HiLoBot
 from blackjack.players.mimic_bot import MimicBot
 from blackjack.players.player import Player
 
-PHASE_ORDER = [BETTING, DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN, DEALER_TURN, SETTLE, ROUND_OVER]
+PHASE_ORDER = [BETTING, DEALING, INSURANCE, DEALER_CHECK, PLAYER_TURN, BOT_TURN, DEALER_TURN, SETTLE, ROUND_OVER]
 
 
 class SpyBot(MimicBot):
@@ -143,6 +143,8 @@ class TestRoundFlow(unittest.TestCase):
                 random.choice([lambda: table.hit(table.active, hand), lambda: table.stand(hand),
                                lambda: table.split(table.active, hand),
                                lambda: table.double(table.active, hand)])()
+            elif table.phase == INSURANCE and table.insurance_waiting:
+                table.insure(table.insurance_waiting[0], random.choice([True, False]))
             else:
                 self.assertTrue(table.step())
             self.assertGreaterEqual(PHASE_ORDER.index(table.phase), PHASE_ORDER.index(last))

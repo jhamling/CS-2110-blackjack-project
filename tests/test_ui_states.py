@@ -11,7 +11,7 @@ from blackjack.game.table import Table                  # noqa: E402
 from blackjack.ui.app import App                        # noqa: E402
 from blackjack.ui.screens import SCREEN_FOR_STATE       # noqa: E402
 from blackjack.ui.settings import BOT_DELAY, DEAL_DELAY, DEALER_DELAY, REVEAL_DELAY  # noqa: E402
-from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN,   # noqa: E402
+from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, INSURANCE, PLAYER_TURN,   # noqa: E402
                                  RESULTS, SETUP, STATES, SUMMARY, TRANSITIONS)
 
 AUTOMATIC = (DEALING, BOT_TURNS, DEALER_TURN)
@@ -58,7 +58,8 @@ class TestStateMachine(unittest.TestCase):
         # after locking in a bet while the bots' bets show (BJ-27)
         for _ in range(max_steps):
             locked_in = self.app.state == BETTING and self.app.screens[BETTING].locked
-            if self.app.state not in AUTOMATIC and not locked_in:
+            waiting = self.app.state == INSURANCE and self.app.table.insurance_waiting
+            if (self.app.state not in AUTOMATIC + (INSURANCE,) or waiting) and not locked_in:
                 return
             self.app.update(LONGEST_DELAY)
         self.fail(f"stuck in {self.app.state}")
@@ -67,14 +68,14 @@ class TestStateMachine(unittest.TestCase):
         # From BETTING: deal, press one of action_keys on every decision, play to RESULTS
         key(self.app, pygame.K_RETURN)
         self.finish_automatic()
-        while self.app.state == PLAYER_TURN:
-            key(self.app, random.choice(action_keys))
+        while self.app.state in (PLAYER_TURN, INSURANCE):
+            key(self.app, pygame.K_n if self.app.state == INSURANCE else random.choice(action_keys))
             self.finish_automatic()
         self.assertEqual(self.app.state, RESULTS)
 
     def test_all_states_have_a_screen(self):
         self.assertEqual(set(SCREEN_FOR_STATE), set(STATES))
-        self.assertEqual(len(STATES), 11)                   # + SIMULATION (BJ-48)
+        self.assertEqual(len(STATES), 12)                   # + SIMULATION (BJ-48), INSURANCE (BJ-68)
         for state, screen in self.app.screens.items():
             self.assertTrue(callable(screen.handle_event) and callable(screen.draw), state)
 

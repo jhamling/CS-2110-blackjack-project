@@ -71,7 +71,7 @@ class Simulation:
             table.take_bets({})
             while table.phase != ROUND_OVER:
                 table.step()
-            round_wager = sum(hand.bet for hand in bot.hands)
+            round_wager = sum(hand.bet for hand in bot.hands) + bot.insurance    # insurance is money bet too
             table.end_round()
             net = bot.bankroll - before
             self.rounds += 1

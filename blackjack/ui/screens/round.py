@@ -71,6 +71,77 @@ class DealingScreen(RoundScreen):
         super().__init__(app, DEAL_DELAY)
 
 
+INSURANCE_KEYS = {pygame.K_i: True, pygame.K_n: False}
+
+
+def insurance_buttons():
+    # Insurance (I) / No insurance (N), centered in the action row; {True: take it, False: decline}
+    width, gap = 260, 24
+    left = (WINDOW_WIDTH - 2 * width - gap) // 2
+    return {True: Button((left, BUTTON_Y, width, BUTTON_HEIGHT), "Insurance (I)"),
+            False: Button((left + width + gap, BUTTON_Y, width, BUTTON_HEIGHT), "No insurance (N)")}
+
+
+class InsuranceScreen(TimedScreen):
+    # INSURANCE (BJ-68): the dealer shows an Ace. You answer first: Insurance (I) puts up half your bet,
+    # paid 2:1 if the dealer has blackjack; grayed out when your bankroll can't cover it. Then the bots decide
+    # (one table step) and the dealer checks for blackjack. With no human seat waiting it plays itself
+
+    def __init__(self, app):
+        # Steps at the dealing pace once nobody is waiting on you
+        super().__init__(app, DEAL_DELAY)
+        self.buttons = insurance_buttons()
+
+    def you(self):
+        # The human seat still deciding, or None
+        waiting = self.app.table.insurance_waiting
+        return waiting[0] if waiting else None
+
+    @property
+    def prompt(self):
+        # The offer, or what's happening once you've answered
+        you = self.you()
+        if you is None:
+            return "Dealer shows an Ace: bots decide on insurance..."
+        return (f"Dealer shows an Ace. Insurance costs ${you.insurance_cost():g}, pays 2:1 if the dealer "
+                "has blackjack")
+
+    def update(self, dt):
+        # Waits for your answer; after that, timed steps like the other automatic screens
+        you = self.you()
+        self.buttons[True].enabled = you is not None and you.can_insure()
+        self.buttons[False].enabled = you is not None
+        if you is None:
+            super().update(dt)
+
+    def handle_event(self, event):
+        # A button click or its key (I / N) answers the offer
+        take = next((choice for choice, button in self.buttons.items() if button.is_clicked(event)), None)
+        if take is None and event.type == pygame.KEYDOWN:
+            take = INSURANCE_KEYS.get(event.key)
+        if take is not None:
+            self.answer(take)
+
+    def answer(self, take):
+        # Your answer; insurance you can't afford explains why instead
+        you = self.you()
+        if you is None:
+            return
+        if take and not you.can_insure():
+            self.message = f"Can't insure: needs ${you.insurance_cost():g}, half your bet"
+            return
+        self.message = ""
+        self.app.table.insure(you, take)
+        self.timer = 0.0
+
+    def draw(self, surface):
+        # The table, the offer and its two buttons
+        draw_table(self, surface, self.prompt)
+        mouse = self.app.mouse_pos()
+        for button in self.buttons.values():
+            button.draw(surface, mouse)
+
+
 class BotTurnsScreen(RoundScreen):
     # BOT_TURNS: each bot decides one move at a time (automatic). In step mode (F3, BJ-56) each move waits
     # for Space instead of the timer, so the decision view can be read
