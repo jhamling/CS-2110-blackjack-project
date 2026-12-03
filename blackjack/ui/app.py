@@ -56,9 +56,11 @@ class App:
     # along the bottom shows each one's key and whether it's on, and clicking a chip works like the key.
     # The count stays hidden all through a count quiz round (BJ-46), and the edge hides with the count.
 
-    def __init__(self, fullscreen=START_FULLSCREEN):
+    def __init__(self, fullscreen=START_FULLSCREEN, seed=None, decks=None):
         # Opens the window (fullscreen unless told otherwise), loads fonts and card images,
-        # makes one screen per state, and starts on setup
+        # makes one screen per state, and starts on setup. seed: every game (and Simulation mode run)
+        # uses these shoes, e.g. for a demo (BJ-60); None = new shoes each time. decks: setup's starting choice
+        self.seed = seed
         pygame.init()
         pygame.display.set_caption(WINDOW_TITLE)
         self.window = pygame.display.set_mode(WINDOW_SIZE, pygame.RESIZABLE)
@@ -88,6 +90,8 @@ class App:
         self.table: Table | None = None                 # the game session, made on the setup screen
         self.screens = {state: screen_class(self) for state, screen_class in SCREEN_FOR_STATE.items()}
         self.state = SETUP
+        if decks is not None:
+            self.screens[SETUP].decks = decks
         self.screens[SETUP].enter()
 
     # Game state machine
@@ -371,6 +375,6 @@ class App:
         self.screens[self.state].draw(surface)
 
 
-def run():
-    # Starts the pygame version (main.py calls this)
-    App().run()
+def run(seed=None, decks=None):
+    # Starts the pygame version (main.py calls this; --seed / --demo pass a seed and deck count)
+    App(seed=seed, decks=decks).run()

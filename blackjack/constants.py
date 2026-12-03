@@ -96,6 +96,10 @@ KO_VALUES = {
 #            (bets big a little less often, the safer side)
 KO_KEY_COUNTS = {1: 2, 2: 1, 3: 0, 4: -1, 5: -2, 6: -4, 7: -5, 8: -6}
 KO_BIG_BET_UNITS = 5   # K-O Rookie jump bet: 1 unit below the key count, 5 at or above ("1-5 in shoe games", p. 76)
+# Demo (BJ-60): `python main.py --demo` = this seed and deck count, so the live demo deals the same cards
+# every time (if you make the same moves: $10 bets, stand every hand, no insurance). See docs/demo.md
+DEMO_SEED = 2155
+DEMO_DECKS = 2
 QUIZ_EVERY = 3         # Count trainer mode (BJ-46): every 3rd round hides the count and asks you for it
 
 # Hi-Lo bet ramp (BJ-65): 1 unit (min bet) at true count <= RAMP_START_TC, then RAMP_UNITS_PER_TC units per point
