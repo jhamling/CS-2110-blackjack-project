@@ -62,10 +62,18 @@ def mimic_differs(table, total, up):
 
 
 def deviation_lines():
-    # '16 vs T: stand at TC ≥ 0' per Hi-Lo deviation, lowest index first
+    # The Hi-Lo deviations grouped by play, each hand with its index (lowest first for ≥, highest first for <):
+    # 'Stand at TC ≥: 16 vs T 0, 12 vs 3 +2, ...', ..., 'Hit at TC <: 12 vs 4 0, 12 vs 6 -1, ...'
+    groups = {}
+    for (table, total, up), rule in HI_LO_DEVIATIONS.items():
+        groups.setdefault((rule.play, rule.below), []).append((rule.index, f"{row_label(table, total)} vs {up_label(up)}"))
     lines = []
-    for (table, total, up), (index, play) in sorted(HI_LO_DEVIATIONS.items(), key=lambda item: item[1][0]):
-        lines.append(f"{row_label(table, total)} vs {up_label(up)}: {play} at TC ≥ {index:+d}".replace("+0", "0"))
+    for play in (STAND, SPLIT, DOUBLE, HIT):
+        for below in (False, True):
+            hands = sorted(groups.get((play, below), []), reverse=below)
+            if hands:
+                items = ", ".join(f"{hand} {index:+d}".replace("+0", "0") for index, hand in hands)
+                lines.append(f"{play.capitalize()} at TC {'<' if below else '≥'}: {items}")
     return lines
 
 
@@ -155,7 +163,7 @@ def draw_legend(surface, key, left, top, width):
         draw_text(surface, word, (box.right + 5, top), CAPTION_SIZE, GRAY)
         x = box.right + 5 + text_size(word, CAPTION_SIZE)[0] + 14
     meaning = {"mimic": "Basic strategy plays these differently: that costs Mimic about 5.5%",
-               "hilo": "Count deviations: Hi-Lo changes the play when the true count is high"}.get(key)
+               "hilo": "Count deviations: Hi-Lo changes the play at high (or low) true counts"}.get(key)
     if meaning:
         box = pygame.Rect(left, top + 30, 22, CELL_HEIGHT)
         draw_rect(surface, WHITE, box.inflate(2, 2), width=2, border_radius=4)

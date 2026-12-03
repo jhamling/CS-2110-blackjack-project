@@ -30,10 +30,10 @@ BOT_PAGES = {
     },
     "hilo": {
         "tagline": "Counts cards, bets the count",
-        "plays": "The chart, plus 4 plays it changes when the count is high.",
+        "plays": "The chart, plus 17 plays it changes at high or low counts.",
         "bets": "$10 to $50: two units per point of true count over +1.",
         "counting": "Hi-Lo: 2-6 are +1, 10s and Aces -1, ÷ decks left.",
-        "edge": 0.49, "edge_range": 0.25, "per_100": 7.60,
+        "edge": 0.50, "edge_range": 0.25, "per_100": 7.78,
     },
     "ko": {
         "tagline": "The easy count",

@@ -74,6 +74,11 @@ class TestWords(unittest.TestCase):
         self.assertEqual(dv.deviation_note(record), "Deviation at TC ≥ +4: stand (TC now +1.2)")
         self.assertEqual(dv.deviation_note({"chart_key": ("hard", 9, 4), "true_count": 0}),
                          "No count deviation for this hand")
+        self.assertEqual(dv.deviation_note({"chart_key": ("hard", 12, 5), "true_count": 0.5}),
+                         "Deviation at TC < -2: hit (TC now +0.5)")
+        # 10,10 the chart didn't split: its split rule, not hard 20's (none)
+        self.assertEqual(dv.deviation_note({"chart_key": ("hard", 20, 6), "tables_checked": ["pairs", "hard"],
+                                            "true_count": 2}), "Deviation at TC ≥ +4: split (TC now +2.0)")
 
 
 class TestRecords(unittest.TestCase):

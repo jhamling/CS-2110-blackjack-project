@@ -1,6 +1,6 @@
 import math
 
-from blackjack.constants import BET, MIN_BET, MAX_BET, RAMP_START_TC, RAMP_MAX_UNITS, RAMP_UNITS_PER_TC
+from blackjack.constants import BET, DOUBLE, MIN_BET, MAX_BET, RAMP_START_TC, RAMP_MAX_UNITS, RAMP_UNITS_PER_TC
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
 from blackjack.players.strategy_chart import HI_LO_DEVIATIONS, describe
 
@@ -35,16 +35,24 @@ class HiLoBot(BasicStrategyBot):
     def choose_action(self, hand, dealer_up_card, counter, shoe):
         # Basic strategy, except at the true counts in HI_LO_DEVIATIONS, where the count overrides the chart
         record = super().choose_action(hand, dealer_up_card, counter, shoe)    # the chart play
-        deviation = HI_LO_DEVIATIONS.get(record["chart_key"])
-        if deviation is None:
+        key = record["chart_key"]
+        if "pairs" in record["tables_checked"] and key[0] != "pairs":
+            # A pair the chart doesn't split (e.g. 10,10 -> hard 20): its split deviation comes first
+            pair_key = ("pairs", hand.cards[0].get_value(), key[2])
+            if pair_key in HI_LO_DEVIATIONS and HI_LO_DEVIATIONS[pair_key].applies(record["true_count"]):
+                key = pair_key
+        deviation = HI_LO_DEVIATIONS.get(key)
+        if deviation is None or not deviation.applies(record["true_count"]) or record["action"] == deviation.play:
             return record
-        index, play = deviation
-        true_count = record["true_count"]
-        if true_count >= index and record["action"] != play:
-            record["reason"] = (f"{describe(record['chart_key'])}: chart says {record['action']}, "
-                                f"TC {true_count:+.1f} >= {index:+d} -> {play} (deviation)")
-            record["action"] = play
-            record["deviation"] = True
+        if deviation.play == DOUBLE and not self.can_double(hand):
+            return record                               # can't double (3+ cards or bankroll): the chart's hit stands
+        if key != record["chart_key"]:
+            record.update(chart_key=key, table=key[0], tables_checked=["pairs"])
+        sign = "<" if deviation.below else ">="
+        record["reason"] = (f"{describe(key)}: chart says {record['action']}, "
+                            f"TC {record['true_count']:+.1f} {sign} {deviation.index:+d} -> {deviation.play} (deviation)")
+        record["action"] = deviation.play
+        record["deviation"] = True
         return record
 
     def choose_bet(self, counter, shoe, min_bet=MIN_BET, max_bet=MAX_BET):

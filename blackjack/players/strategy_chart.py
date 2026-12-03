@@ -1,3 +1,5 @@
+from typing import NamedTuple
+
 from blackjack.constants import HIT, STAND, SPLIT, DOUBLE
 
 # Simplified basic strategy (project board, "Simplified basic strategy chart"; no double down).
@@ -56,13 +58,48 @@ SOFT = {(total, up): _soft(total, up) for total in range(12, 22) for up in UP_VA
 PAIRS = {(value, up): _split(value, up) for value in range(2, 12) for up in UP_VALUES}
 CHARTS = {"pairs": PAIRS, "soft": SOFT, "hard": HARD}
 
-# Hi-Lo play deviations (BJ-45): chart key -> (true count index, play at or above that index).
-# Only the Hi-Lo bot uses these; below the index it plays the chart like Basic Strategy
+class Deviation(NamedTuple):
+    # One Hi-Lo index play: `play` at true count >= index, or (below=True) at true count < index
+    index: int
+    play: str
+    below: bool = False
+
+    def applies(self, true_count):
+        # True when the count calls for this play
+        return true_count < self.index if self.below else true_count >= self.index
+
+    def condition(self):
+        # 'TC ≥ +4' / 'TC < 0' / 'TC < -2'
+        return f"TC {'<' if self.below else '≥'} {self.index:+d}".replace("+0", "0")
+
+
+# Hi-Lo play deviations (BJ-45, BJ-66): chart key -> Deviation. Only the Hi-Lo bot uses these; when a
+# deviation doesn't apply it plays the chart like Basic Strategy.
+# Source: the "Illustrious 18", Don Schlesinger, Blackjack Attack: Playing the Pros' Way, 3rd ed. (RGE
+# Publishing, 2005), ch. 5, multi-deck, dealer stands on soft 17. Index #1 (insurance) is BJ-68, not here.
+# Pairs keys are checked before the hand falls through to its total (10,10 vs 5 is a pairs key, not hard 20)
 HI_LO_DEVIATIONS = {
-    ("hard", 16, 10): (0, STAND),       # 16 vs 10: stand at TC >= 0
-    ("hard", 15, 10): (4, STAND),       # 15 vs 10: stand at TC >= +4
-    ("hard", 12, 3): (2, STAND),        # 12 vs 3:  stand at TC >= +2
-    ("hard", 12, 2): (3, STAND),        # 12 vs 2:  stand at TC >= +3
+    # Stand at or above the index (chart says hit)
+    ("hard", 16, 10): Deviation(0, STAND),      # 16 vs 10: stand at TC >= 0
+    ("hard", 15, 10): Deviation(4, STAND),      # 15 vs 10: stand at TC >= +4
+    ("hard", 12, 3): Deviation(2, STAND),       # 12 vs 3:  stand at TC >= +2
+    ("hard", 12, 2): Deviation(3, STAND),       # 12 vs 2:  stand at TC >= +3
+    ("hard", 16, 9): Deviation(5, STAND),       # 16 vs 9:  stand at TC >= +5
+    # Split tens at or above the index (chart says stand on 20)
+    ("pairs", 10, 5): Deviation(5, SPLIT),      # 10,10 vs 5: split at TC >= +5
+    ("pairs", 10, 6): Deviation(4, SPLIT),      # 10,10 vs 6: split at TC >= +4
+    # Double at or above the index (chart says hit)
+    ("hard", 10, 10): Deviation(4, DOUBLE),     # 10 vs 10: double at TC >= +4
+    ("hard", 10, 11): Deviation(4, DOUBLE),     # 10 vs A:  double at TC >= +4
+    ("hard", 11, 11): Deviation(1, DOUBLE),     # 11 vs A:  double at TC >= +1
+    ("hard", 9, 2): Deviation(1, DOUBLE),       # 9 vs 2:   double at TC >= +1
+    ("hard", 9, 7): Deviation(3, DOUBLE),       # 9 vs 7:   double at TC >= +3
+    # Hit below the index (chart says stand)
+    ("hard", 12, 4): Deviation(0, HIT, below=True),     # 12 vs 4: hit at TC < 0
+    ("hard", 12, 5): Deviation(-2, HIT, below=True),    # 12 vs 5: hit at TC < -2
+    ("hard", 12, 6): Deviation(-1, HIT, below=True),    # 12 vs 6: hit at TC < -1
+    ("hard", 13, 2): Deviation(-1, HIT, below=True),    # 13 vs 2: hit at TC < -1
+    ("hard", 13, 3): Deviation(-2, HIT, below=True),    # 13 vs 3: hit at TC < -2
 }
 
 

@@ -93,14 +93,24 @@ def mimic_text(total):
     return f"{total} ≥ {BOT_STANDS_ON} -> STAND"
 
 
+def deviation_rule(record):
+    # The Hi-Lo deviation for this play's hand, or None. A pair the chart didn't split (10,10 -> hard 20)
+    # has its split rule under the pairs key
+    table, total, up = record["chart_key"]
+    if table == "hard" and "pairs" in record.get("tables_checked", ()):
+        rule = HI_LO_DEVIATIONS.get(("pairs", total // 2, up))
+        if rule is not None:
+            return rule
+    return HI_LO_DEVIATIONS.get(record["chart_key"])
+
+
 def deviation_note(record):
     # Under a Hi-Lo play: the count rule for this hand, if it has one, e.g.
-    # 'Deviation at TC ≥ +4: stand (TC now +1.2)'
-    rule = HI_LO_DEVIATIONS.get(record["chart_key"])
+    # 'Deviation at TC ≥ +4: stand (TC now +1.2)' / 'Deviation at TC < -2: hit (TC now +0.5)'
+    rule = deviation_rule(record)
     if rule is None:
         return "No count deviation for this hand"
-    index, play = rule
-    return f"Deviation at TC ≥ {index:+d}: {play} (TC now {record['true_count']:+.1f})"
+    return f"Deviation at {rule.condition()}: {rule.play} (TC now {record['true_count']:+.1f})"
 
 
 def units_text(units, amount):
