@@ -7,7 +7,7 @@ from blackjack.cards.card import Card
 from blackjack.cards.hand import Hand
 from blackjack.cards.shoe import Shoe, ShoeView
 from blackjack.constants import (BLACKJACK, CARDS_PER_DECK, DEALER_TURN, DOUBLE, HIT, INSURANCE, LOSSES, PLAYER_TURN,
-                                 PUSHES, ROUND_OVER, SPLIT, STAND, WINS)
+                                 PUSHES, ROUND_OVER, SPLIT, STAND, SURRENDER, WINS)
 from blackjack.counting.counter import Counter
 from blackjack.game.betting import get_outcome, payout
 from blackjack.game.table import Table
@@ -214,7 +214,8 @@ class TestChart(unittest.TestCase):
         bot = BasicStrategyBot("Basic", 1000)
         view, counter = ShoeView(Shoe(6)), Counter()
         cases = (
-            (("10", "6"), "10", HIT),           # 16 vs 10
+            (("10", "6"), "10", SURRENDER),     # 16 vs 10: late surrender (BJ-70)
+            (("10", "4", "2"), "10", HIT),      # 16 vs 10 in 3 cards: can't surrender, hits
             (("10", "2"), "4", STAND),          # 12 vs 4
             (("A", "7"), "9", HIT),             # soft 18 vs 9
             (("A", "7"), "5", DOUBLE),          # soft 18 vs 5 (BJ-67 soft doubles)

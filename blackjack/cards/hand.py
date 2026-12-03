@@ -60,6 +60,10 @@ class Hand:
         return (len(self.cards) == 2 and self.status == PLAYING
                 and (DOUBLE_AFTER_SPLIT or not self.is_split))
 
+    def can_surrender(self):
+        # Late surrender (BJ-70): the first 2 cards only, still being played, and not a split hand
+        return len(self.cards) == 2 and self.status == PLAYING and not self.is_split
+
     def split(self):
         # Moves the second card into a new hand with the same bet; returns the new hand
         if not self.can_split():
@@ -75,7 +79,7 @@ class Hand:
             self.status = STOOD
 
     def settle(self, outcome=None, net=0):
-        # Marks the hand as paid: outcome is WINS / LOSSES / PUSHES / BLACKJACK, net the $ won (+) or lost (-)
+        # Marks the hand as paid: outcome is WINS / LOSSES / PUSHES / BLACKJACK / SURRENDERED, net the $ won (+) or lost (-)
         self.status = SETTLED
         self.outcome = outcome
         self.net = net

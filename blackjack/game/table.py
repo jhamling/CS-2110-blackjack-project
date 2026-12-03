@@ -1,6 +1,6 @@
 from blackjack.game.betting import remove_broke_players, estimated_edge, result_label
-from blackjack.constants import (BET, MAX_BET, MIN_BET, PLAYING, SETTLED, HIT, STAND, SPLIT, DOUBLE, INSURE,
-                       NO_INSURANCE, BETTING, DEALING, INSURANCE, DEALER_CHECK, PLAYER_TURN, BOT_TURN,
+from blackjack.constants import (BET, MAX_BET, MIN_BET, PLAYING, SETTLED, HIT, STAND, SPLIT, DOUBLE, SURRENDER,
+                       INSURE, NO_INSURANCE, BETTING, DEALING, INSURANCE, DEALER_CHECK, PLAYER_TURN, BOT_TURN,
                        DEALER_TURN, SETTLE, ROUND_OVER)
 from blackjack.counting.counter import Counter
 from blackjack.game.dealer import Dealer
@@ -10,13 +10,13 @@ from blackjack.cards.shoe import Shoe, ShoeView
 class Table:
     # Runs rounds for a set of seats. Each method is one step the UI can call on its own:
     # take_bets -> deal_step (x each card) -> [insurance, dealer Ace only] -> check_dealer_blackjack
-    # -> player turn (hit/stand/split)
+    # -> player turn (hit/stand/double/split/surrender)
     # -> bot_step -> dealer_step -> settle -> end_round (reshuffle check)
     #
     # self.phase says which step is next. The UI only has to:
     #   - BETTING:     call take_bets(...)
     #   - INSURANCE:   while waiting_for_input(), call insure(...) for each seat in insurance_waiting
-    #   - PLAYER_TURN: call hit/stand/split for self.active
+    #   - PLAYER_TURN: call hit/stand/double/split/surrender for self.active
     #   - ROUND_OVER:  show results, then call end_round()
     #   - anything else: call step() (one card / one decision per call, so each one can be drawn)
 
@@ -249,6 +249,13 @@ class Table:
         self._end_turn_if_done()      # both hands can auto-stand on 21
         return True
 
+    def surrender(self, player, hand):
+        # Late surrender (BJ-70): the hand is over, half the bet comes back; False if not allowed
+        if not player.surrender_hand(hand):
+            return False
+        self._end_turn_if_done()
+        return True
+
     def double(self, player, hand):
         # Doubles the bet, deals exactly one card, then the hand stands (a bust settles as a loss).
         # Returns the card, or None if doubling isn't allowed (not 2 cards, or bankroll can't cover it)
@@ -279,6 +286,8 @@ class Table:
         elif action == SPLIT and self.split(bot, hand):
             pass
         elif action == DOUBLE and self.double(bot, hand) is not None:
+            pass
+        elif action == SURRENDER and self.surrender(bot, hand):
             pass
         else:
             raise ValueError(f"{bot.name} chose an illegal action: {action!r} on {hand}")

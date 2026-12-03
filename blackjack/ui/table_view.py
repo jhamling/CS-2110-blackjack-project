@@ -1,6 +1,6 @@
 import pygame
 
-from blackjack.constants import BLACKJACK, LOSSES, PLAYING, PUSHES, WINS
+from blackjack.constants import BLACKJACK, LOSSES, PLAYING, PUSHES, SURRENDERED, WINS
 from blackjack.ui.draw import blit, draw_hand, draw_text, new_surface, px, rect as draw_rect, text_size
 from blackjack.ui.settings import (CARD_HEIGHT, CARD_WIDTH, FELT_DARK, GOLD, GRAY, RED, RESULT_COLORS, SMALL_SIZE,
                                    TEXT_SIZE, WHITE, WINDOW_HEIGHT, WINDOW_WIDTH)
@@ -40,7 +40,7 @@ PANEL_RADIUS = 12
 PROMPT_Y = WINDOW_HEIGHT - 77         # prompt and message sit between the buttons and the toolbar
 MESSAGE_Y = WINDOW_HEIGHT - 52
 
-RESULT_WORDS = {WINS: "WIN", LOSSES: "LOSS", PUSHES: "PUSH", BLACKJACK: "BLACKJACK"}
+RESULT_WORDS = {WINS: "WIN", LOSSES: "LOSS", PUSHES: "PUSH", BLACKJACK: "BLACKJACK", SURRENDERED: "SURRENDER"}
 
 
 def result_word(hand):

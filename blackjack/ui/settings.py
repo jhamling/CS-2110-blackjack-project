@@ -72,6 +72,7 @@ CHART_HIT = (205, 95, 85)
 CHART_STAND = (215, 185, 90)
 CHART_DOUBLE = (95, 160, 215)
 CHART_SPLIT = (175, 130, 215)
+CHART_SURRENDER = (235, 235, 230)   # late surrender (BJ-70)
 CHART_NO_SPLIT = (60, 85, 66)   # a pair the chart doesn't split: plays as its total
 CHART_TEXT = (20, 30, 22)       # the letter inside a cell
 CHART_OFF = (90, 110, 95)       # a strategy table that wasn't checked
@@ -108,4 +109,5 @@ RESULT_COLORS = {
     "PUSH": (170, 180, 170),
     "LOSS": (230, 90, 80),
     "BUST": (230, 90, 80),
+    "SURRENDER": (230, 150, 90),
 }

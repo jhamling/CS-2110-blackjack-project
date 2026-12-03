@@ -7,7 +7,7 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame                                           # noqa: E402
 
 from blackjack.constants import DOUBLE, HI_LO_VALUES, KO_VALUES, STAND    # noqa: E402
-from blackjack.players.strategy_chart import CHARTS, HI_LO_DEVIATIONS  # noqa: E402
+from blackjack.players.strategy_chart import CHARTS, HI_LO_DEVIATIONS, HI_LO_SURRENDER  # noqa: E402
 from blackjack.ui import bot_pages                      # noqa: E402
 from blackjack.ui.screens.bot_info import KEYS, card_rect   # noqa: E402
 from blackjack.ui.settings import CLICK_GUARD           # noqa: E402
@@ -32,7 +32,8 @@ class TestPageData(unittest.TestCase):
         self.assertTrue(bot_pages.mimic_differs("hard", 11, 6))                 # basic doubles
         self.assertTrue(bot_pages.mimic_differs("hard", 13, 2))                 # basic stands
         self.assertTrue(bot_pages.mimic_differs("pairs", 8, 10))                # basic splits
-        self.assertFalse(bot_pages.mimic_differs("hard", 16, 10))               # both hit
+        self.assertFalse(bot_pages.mimic_differs("hard", 16, 8))                # both hit
+        self.assertTrue(bot_pages.mimic_differs("hard", 16, 10))                # basic surrenders (BJ-70)
         self.assertFalse(bot_pages.mimic_differs("hard", 18, 6))                # both stand
         outlined = bot_pages.outlined_cells("mimic")
         for table in ("hard", "soft"):
@@ -43,7 +44,8 @@ class TestPageData(unittest.TestCase):
             self.assertEqual((("pairs", value, up) in outlined), bool(splits))  # nor splits
 
     def test_hilo_outlines_and_lists_its_deviations(self):
-        self.assertEqual(bot_pages.outlined_cells("hilo"), set(HI_LO_DEVIATIONS))
+        self.assertEqual(bot_pages.outlined_cells("hilo"), set(HI_LO_DEVIATIONS) | set(HI_LO_SURRENDER))
+        self.assertEqual(bot_pages.surrender_line(), "Surrender at TC ≥: 15 vs T 0, 15 vs A +1, 15 vs 9 +2, 14 vs T +3")
         self.assertEqual(bot_pages.outlined_cells("basic"), set())
         self.assertEqual(bot_pages.outlined_cells("ko"), set())
         lines = bot_pages.deviation_lines()                                     # one line per play

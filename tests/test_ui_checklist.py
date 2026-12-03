@@ -85,7 +85,7 @@ def play_round(app, rng, on_step=None):
         if app.state == RESULTS:
             return
         if app.state == PLAYER_TURN:
-            key(app, rng.choice((pygame.K_h, pygame.K_s, pygame.K_s, pygame.K_d, pygame.K_p)))
+            key(app, rng.choice((pygame.K_h, pygame.K_s, pygame.K_s, pygame.K_d, pygame.K_p, pygame.K_r)))
         elif app.state == INSURANCE and app.table.insurance_waiting:
             key(app, rng.choice((pygame.K_i, pygame.K_n)))      # dealer Ace: insure or not (BJ-68)
         else:
