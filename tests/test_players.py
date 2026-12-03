@@ -8,7 +8,7 @@ from blackjack.game.betting import get_outcome, is_valid_bet, payout
 from blackjack.constants import DOUBLE, SPLIT
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
 from blackjack.players.bot import Bot
-from blackjack.players.hilo_bot import HiLoBot, ramp_units
+from blackjack.players.hilo_bot import HiLoBot, ramp_start, ramp_units
 from blackjack.players.mimic_bot import MimicBot
 from blackjack.players.strategy_chart import HARD, PAIRS, SOFT
 from blackjack.players.player import Player
@@ -215,25 +215,36 @@ class TestHiLoBot(unittest.TestCase):
         return HiLoBot("Hi-Lo", bankroll).choose_bet(counter, FakeShoe(decks_left), 10)
 
     def test_ramp_units(self):
-        # From BJ-36: TC 0 -> 1 unit, TC 3.7 -> 3 units, TC 12 -> 5 units (the $50 table max)
-        for tc, units in ((-4, 1), (0, 1), (1, 1), (1.9, 1), (2, 2), (3.7, 3), (5, 5), (8, 5), (12, 5)):
+        # BJ-65: 1 unit at TC <= 1, then floor(2 x (TC - 1)) units, at most 12 (RAMP_MAX_UNITS)
+        for tc, units in ((-4, 1), (0, 1), (1, 1), (1.4, 1), (1.5, 1), (1.9, 1), (2, 2), (2.5, 3), (3, 4),
+                          (3.7, 5), (5, 8), (7, 12), (8, 12), (12, 12)):
             self.assertEqual(ramp_units(tc), units, tc)
+        # The table max (in units) caps it too: 5 units at the game's $50 max, reached at TC 3.5
+        for tc, units in ((2, 2), (3, 4), (3.5, 5), (12, 5)):
+            self.assertEqual(ramp_units(tc, max_units=5), units, tc)
+
+    def test_ramp_start_is_the_inverse_of_ramp_units(self):
+        for units in range(2, 13):
+            tc = ramp_start(units)
+            self.assertEqual(ramp_units(tc), units, units)
+            self.assertEqual(ramp_units(tc - 0.01), units - 1, units)
 
     def test_bets_follow_the_ramp(self):
         self.assertEqual(self.bet(0)["amount"], 10)
         self.assertEqual(self.bet(-6)["amount"], 10)
-        self.assertEqual(self.bet(9, decks_left=3.0)["amount"], 30)     # RC +9 / 3 decks = TC +3 -> 3 units
+        self.assertEqual(self.bet(6, decks_left=3.0)["amount"], 20)     # RC +6 / 3 decks = TC +2 -> 2 units
+        self.assertEqual(self.bet(9, decks_left=3.0)["amount"], 40)     # RC +9 / 3 decks = TC +3 -> 4 units
         record = self.bet(12)
         self.assertEqual((record["amount"], record["bet_units"]), (50, 5))
 
     def test_never_over_bankroll(self):
-        record = self.bet(6, bankroll=35)                               # wants 6 units = $60
+        record = self.bet(4, bankroll=35)                               # TC +4 wants 6 units (capped at 5, $50)
         self.assertEqual((record["amount"], record["bet_units"]), (30, 3))
-        self.assertIn("bankroll only covers 3", record["reason"])
+        self.assertIn("wanted 5 units, bankroll only covers 3", record["reason"])
 
     def test_reason_shows_count(self):
-        record = self.bet(9.3, decks_left=3.0)                          # TC +3.1
-        self.assertEqual(record["reason"], "TC +3.1 -> bet $30")
+        record = self.bet(9.3, decks_left=3.0)                          # TC +3.1 -> 4 units
+        self.assertEqual(record["reason"], "TC +3.1 -> bet $40")
         self.assertAlmostEqual(record["true_count"], 3.1)
         self.assertEqual(record["strategy"], "Hi-Lo")
 

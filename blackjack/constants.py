@@ -91,9 +91,12 @@ KO_KEY_COUNTS = {1: 2, 2: 1, 3: 0, 4: -1, 5: -2, 6: -4, 7: -5, 8: -6}
 KO_BIG_BET_UNITS = 5   # K-O Rookie jump bet: 1 unit below the key count, 5 at or above ("1-5 in shoe games", p. 76)
 QUIZ_EVERY = 3         # Count trainer mode (BJ-46): every 3rd round hides the count and asks you for it
 
-# Hi-Lo bet ramp: 1 unit (min bet) at true count <= RAMP_START_TC, otherwise floor(TC) units, max RAMP_MAX_UNITS
+# Hi-Lo bet ramp (BJ-65): 1 unit (min bet) at true count <= RAMP_START_TC, then RAMP_UNITS_PER_TC units per point
+# of true count above it (floored), at most RAMP_MAX_UNITS, and never over the table max or the bankroll.
+# TC 1 -> 1, 2 -> 2, 3 -> 4, 4 -> 6, ... 7+ -> 12. At the game's $50 max that is 5 units from TC 3.5 up.
 RAMP_START_TC = 1
-RAMP_MAX_UNITS = MAX_BET // MIN_BET    # 5 units ($50): the table maximum
+RAMP_UNITS_PER_TC = 2
+RAMP_MAX_UNITS = 12
 
 # Round phases (Table.phase), in order
 BETTING = "betting"             # waiting on bets (input)

@@ -1,8 +1,9 @@
 import pygame
 
-from blackjack.constants import (BOT_STANDS_ON, DOUBLE, HI_LO_VALUES, HIT, KO_BIG_BET_UNITS, KO_VALUES, MIN_BET,
-                                 RAMP_MAX_UNITS, RAMP_START_TC, SPLIT, STAND)
+from blackjack.constants import (BOT_STANDS_ON, DOUBLE, HI_LO_VALUES, HIT, KO_BIG_BET_UNITS, KO_VALUES, MAX_BET,
+                                 MIN_BET, RAMP_MAX_UNITS, RAMP_START_TC, SPLIT, STAND)
 from blackjack.counting.ko import initial_running_count, key_count
+from blackjack.players.hilo_bot import ramp_start
 from blackjack.players.strategy_chart import CHARTS, HI_LO_DEVIATIONS
 from blackjack.ui.decision_view import ACTION_COLORS, ACTION_LETTERS, cell, row_label, up_label
 from blackjack.ui.draw import draw_paragraph, draw_text, rect as draw_rect, text_size
@@ -74,15 +75,15 @@ def count_values(values):
 
 
 def hilo_bet_boxes():
-    # One box per unit of the Hi-Lo ramp: ('$10', 'TC ≤ 1'), ('$20', 'TC 2'), ... ('$50', 'TC 5+')
+    # One box per unit of the Hi-Lo ramp at the game's table max, with the true count that first bets it:
+    # ('$10', 'TC ≤ 1'), ('$20', 'TC 2'), ('$30', 'TC 2.5'), ('$40', 'TC 3'), ('$50', 'TC 3.5+')
+    top = min(RAMP_MAX_UNITS, MAX_BET // MIN_BET)
     boxes = []
-    for units in range(1, RAMP_MAX_UNITS + 1):
+    for units in range(1, top + 1):
         if units == 1:
             when = f"TC ≤ {RAMP_START_TC}"
-        elif units == RAMP_MAX_UNITS:
-            when = f"TC {units}+"
         else:
-            when = f"TC {units}"
+            when = f"TC {ramp_start(units):g}" + ("+" if units == top else "")
         boxes.append((f"${units * MIN_BET}", when))
     return boxes
 
@@ -208,7 +209,7 @@ def draw_betting(surface, panel, key):
     # One box per bet size, what decides it, and a one-line summary
     content = draw_panel(surface, panel, "Betting")
     if key == "hilo":
-        boxes, note = hilo_bet_boxes(), "1 unit per point of true count, up to the table max"
+        boxes, note = hilo_bet_boxes(), "2 units per point of true count over +1, up to the table max"
     elif key == "ko":
         boxes, note = ko_bet_boxes(), f"Jumps to the max at the key count ({key_count(DECKS):+d} for {DECKS} decks)"
     else:
