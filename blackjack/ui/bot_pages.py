@@ -66,7 +66,7 @@ def deviation_lines():
     # 'Stand at TC ≥: 16 vs T 0, 12 vs 3 +2, ...', ..., 'Hit at TC <: 12 vs 4 0, 12 vs 6 -1, ...'
     groups = {}
     for (table, total, up), rule in HI_LO_DEVIATIONS.items():
-        groups.setdefault((rule.play, rule.below), []).append((rule.index, f"{row_label(table, total)} vs {up_label(up)}"))
+        groups.setdefault((rule.play, rule.below), []).append((rule.tc, f"{row_label(table, total)} vs {up_label(up)}"))
     lines = []
     for play in (STAND, SPLIT, DOUBLE, HIT):
         for below in (False, True):
@@ -79,7 +79,7 @@ def deviation_lines():
 
 def surrender_line():
     # The Fab 4 (BJ-70) on one line, lowest index first: 'Surrender at TC ≥: 15 vs T 0, 15 vs A +1, ...'
-    hands = sorted((rule.index, f"{row_label(table, total)} vs {up_label(up)}")
+    hands = sorted((rule.tc, f"{row_label(table, total)} vs {up_label(up)}")
                    for (table, total, up), rule in HI_LO_SURRENDER.items())
     return "Surrender at TC ≥: " + ", ".join(f"{hand} {index:+d}".replace("+0", "0") for index, hand in hands)
 
@@ -116,7 +116,7 @@ def play_note_lines(key):
                 f"{BOT_STANDS_ON}, stands on {BOT_STANDS_ON}+. Never doubles or splits."]
     if key == "hilo":
         return ["Count deviations (else plays like Basic)"] + deviation_lines() + [surrender_line(),
-            f"Insurance at TC ≥ {HI_LO_INSURANCE.index:+d} (dealer Ace)"]
+            f"Insurance at TC ≥ {HI_LO_INSURANCE.tc:+d} (dealer Ace)"]
     if key == "ko":
         return ["Plays exactly like Basic", "No count deviations: only its bets follow the count."]
     return ["How it reads the chart", "Checks pairs first, then soft, then hard. A double it can't make is "

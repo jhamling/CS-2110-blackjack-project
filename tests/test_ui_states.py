@@ -58,7 +58,7 @@ class TestStateMachine(unittest.TestCase):
         # after locking in a bet while the bots' bets show (BJ-27)
         for _ in range(max_steps):
             locked_in = self.app.state == BETTING and self.app.screens[BETTING].locked
-            waiting = self.app.state == INSURANCE and self.app.table.insurance_waiting
+            waiting = self.app.state == INSURANCE and self.app.table is not None and self.app.table.insurance_waiting
             if (self.app.state not in AUTOMATIC + (INSURANCE,) or waiting) and not locked_in:
                 return
             self.app.update(LONGEST_DELAY)

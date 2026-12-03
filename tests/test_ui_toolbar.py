@@ -17,8 +17,10 @@ from tests.test_ui_checklist import CheckedApp, key     # noqa: E402
 
 
 def chip(app, name):
-    # The chip with this name on the current screen, or None
-    return next((c for c in app.toolbar_chips() if c["name"] == name), None)
+    # The chip with this name on the current screen (the test fails if it isn't there)
+    found = next((c for c in app.toolbar_chips() if c["name"] == name), None)
+    assert found is not None, f"no {name!r} chip on {app.state}"
+    return found
 
 
 def click_chip(app, name):

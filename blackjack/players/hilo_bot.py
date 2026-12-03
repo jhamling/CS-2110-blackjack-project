@@ -57,7 +57,7 @@ class HiLoBot(BasicStrategyBot):
             record.update(chart_key=key, table=key[0], tables_checked=["pairs"])
         sign = "<" if deviation.below else ">="
         record["reason"] = (f"{describe(key)}: chart says {record['action']}, "
-                            f"TC {record['true_count']:+.1f} {sign} {deviation.index:+d} -> {deviation.play} (deviation)")
+                            f"TC {record['true_count']:+.1f} {sign} {deviation.tc:+d} -> {deviation.play} (deviation)")
         record["action"] = deviation.play
         record["deviation"] = True
         return record
@@ -79,7 +79,7 @@ class HiLoBot(BasicStrategyBot):
         else:
             return False
         record["reason"] = (f"{describe(record['chart_key'])}: chart says {chart}, "
-                            f"TC {true_count:+.1f} {sign} {rule.index:+d} -> {play} (deviation)")
+                            f"TC {true_count:+.1f} {sign} {rule.tc:+d} -> {play} (deviation)")
         record["action"] = play
         record["deviation"] = True
         return True
@@ -89,13 +89,13 @@ class HiLoBot(BasicStrategyBot):
         true_count = counter.trueCount(shoe)
         rule = HI_LO_INSURANCE
         if not rule.applies(true_count):
-            return self.make_record(NO_INSURANCE, f"TC {true_count:+.1f} < {rule.index:+d} -> no insurance",
+            return self.make_record(NO_INSURANCE, f"TC {true_count:+.1f} < {rule.tc:+d} -> no insurance",
                                     true_count=true_count, amount=self.insurance_cost())
         if not self.can_insure():
-            return self.make_record(NO_INSURANCE, f"TC {true_count:+.1f} >= {rule.index:+d}, but bankroll can't "
+            return self.make_record(NO_INSURANCE, f"TC {true_count:+.1f} >= {rule.tc:+d}, but bankroll can't "
                                     f"cover ${self.insurance_cost():,.2f}", true_count=true_count,
                                     amount=self.insurance_cost())
-        return self.make_record(INSURE, f"TC {true_count:+.1f} >= {rule.index:+d} -> insure "
+        return self.make_record(INSURE, f"TC {true_count:+.1f} >= {rule.tc:+d} -> insure "
                                 f"(${self.insurance_cost():g})", true_count=true_count, amount=self.insurance_cost(),
                                 deviation=True)
 
