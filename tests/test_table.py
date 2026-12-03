@@ -3,7 +3,8 @@ import unittest
 
 from blackjack.cards.card import Card
 from blackjack.cards.shoe import Shoe, ShoeView
-from blackjack.constants import (BET, BETTING, BOT_TURN, DEALER_CHECK, DEALER_TURN, DEALING, INSURANCE,
+from blackjack.constants import (BET, BETTING, BOT_TURN, DEALER_CHECK, DEALER_TURN, DEALING, INSURANCE, INSURE,
+                                 NO_INSURANCE, SURRENDER,
                                  HI_LO_VALUES, HIT, LOSSES, MIN_BET, PLAYER_TURN, PUSHES,
                                  ROUND_OVER, SETTLE, SETTLED, SPLIT, STAND, WINS, DOUBLE)
 from blackjack.counting.counter import Counter
@@ -212,7 +213,7 @@ class TestRoundFlow(unittest.TestCase):
             log = table.decision_log
         self.assertTrue(log)
         for record in log:
-            self.assertIn(record["action"], (BET, HIT, STAND, SPLIT, DOUBLE))
+            self.assertIn(record["action"], (BET, HIT, STAND, SPLIT, DOUBLE, SURRENDER, INSURE, NO_INSURANCE))
             self.assertTrue(record["reason"])
             if record["action"] == BET:
                 self.assertEqual(record["bet_units"], record["amount"] / MIN_BET)

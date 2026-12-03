@@ -5,12 +5,12 @@ from blackjack.cards.shoe import Shoe, ShoeView
 from blackjack.constants import BET, BLACKJACK, HIT, LOSSES, PUSHES, STAND, WINS
 from blackjack.counting.counter import Counter
 from blackjack.game.betting import get_outcome, is_valid_bet, payout
-from blackjack.constants import DOUBLE, SPLIT
+from blackjack.constants import DOUBLE, SPLIT, SURRENDER
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
 from blackjack.players.bot import Bot
 from blackjack.players.hilo_bot import HiLoBot, ramp_start, ramp_units
 from blackjack.players.mimic_bot import MimicBot
-from blackjack.players.strategy_chart import HARD, HI_LO_DEVIATIONS, PAIRS, SOFT
+from blackjack.players.strategy_chart import HARD, HI_LO_DEVIATIONS, HI_LO_SURRENDER, PAIRS, SOFT
 from blackjack.players.player import Player
 from tests.test_cards import make_hand
 
@@ -138,7 +138,8 @@ class TestBasicStrategyBot(unittest.TestCase):
         self.assertEqual((record["amount"], record["strategy"]), (10, "Basic"))
 
     def test_charts_are_dicts_keyed_by_total_and_up(self):
-        self.assertEqual(HARD[(16, 10)], HIT)
+        self.assertEqual(HARD[(16, 10)], SURRENDER)
+        self.assertEqual(HARD[(16, 8)], HIT)
         self.assertEqual(SOFT[(18, 6)], DOUBLE)
         self.assertEqual(SOFT[(18, 7)], STAND)
         self.assertTrue(PAIRS[(8, 11)])
@@ -146,8 +147,9 @@ class TestBasicStrategyBot(unittest.TestCase):
             self.assertEqual({up for _, up in chart}, set(range(2, 12)))    # every up card, Ace = 11
 
     def test_chart_spot_checks(self):
-        # From BJ-36: 16 vs 10 hit, 12 vs 4 stand, soft 18 vs 9 hit, A,A split, 10,10 stand, 9,9 vs 7 stand
-        cases = [(("10", "6"), "10", HIT), (("10", "2"), "4", STAND), (("A", "7"), "9", HIT),
+        # From BJ-36: 16 vs 10 hit (BJ-70: surrender on 2 cards), 12 vs 4 stand, soft 18 vs 9 hit, A,A split,
+        # 10,10 stand, 9,9 vs 7 stand
+        cases = [(("10", "6"), "10", SURRENDER), (("10", "4", "2"), "10", HIT), (("10", "2"), "4", STAND), (("A", "7"), "9", HIT),
                  (("A", "A"), "10", SPLIT), (("10", "10"), "6", STAND), (("9", "9"), "7", STAND),
                  (("10", "3"), "6", STAND), (("10", "3"), "7", HIT), (("A", "7"), "8", STAND),
                  (("A", "7"), "6", DOUBLE), (("A", "6"), "3", DOUBLE), (("A", "2"), "4", HIT),
@@ -305,8 +307,9 @@ class TestHiLoDeviations(unittest.TestCase):
 
     # BJ-66: every Illustrious 18 play but insurance: (hand, up card, index, chart play, deviation play)
     AT_OR_ABOVE = (
-        (("10", "6"), "10", 0, HIT, STAND), (("10", "5"), "10", 4, HIT, STAND), (("10", "2"), "3", 2, HIT, STAND),
-        (("10", "2"), "2", 3, HIT, STAND), (("10", "6"), "9", 5, HIT, STAND),
+        # 16 vs 10, 15 vs 10 and 16 vs 9 surrender on 2 cards (BJ-70), so these stands are for 3-card hands
+        (("10", "4", "2"), "10", 0, HIT, STAND), (("10", "3", "2"), "10", 4, HIT, STAND),
+        (("10", "2"), "3", 2, HIT, STAND), (("10", "2"), "2", 3, HIT, STAND), (("10", "4", "2"), "9", 5, HIT, STAND),
         (("10", "10"), "5", 5, STAND, SPLIT), (("10", "10"), "6", 4, STAND, SPLIT),
         (("6", "4"), "10", 4, HIT, DOUBLE), (("6", "4"), "A", 4, HIT, DOUBLE), (("6", "5"), "A", 1, HIT, DOUBLE),
         (("5", "4"), "2", 1, HIT, DOUBLE), (("5", "4"), "7", 3, HIT, DOUBLE),
@@ -362,7 +365,7 @@ class TestHiLoDeviations(unittest.TestCase):
         self.assertEqual((record["action"], record["deviation"]), (STAND, False))
 
     def test_log_shows_deviation(self):
-        record = self.action("10", "6", up="10", true_count=1)
+        record = self.action("10", "4", "2", up="10", true_count=1)
         self.assertEqual(record["reason"], "hard 16 vs 10: chart says hit, TC +1.0 >= +0 -> stand (deviation)")
 
     def test_multi_card_hard_total_counts(self):
@@ -377,8 +380,73 @@ class TestHiLoDeviations(unittest.TestCase):
         self.assertEqual(self.action("A", "7", up="5", true_count=-10)["action"], DOUBLE)      # soft 18: the chart's
 
     def test_basic_never_deviates(self):
-        record = self.action("10", "6", up="10", true_count=10, bot_class=BasicStrategyBot)
+        record = self.action("10", "4", "2", up="10", true_count=10, bot_class=BasicStrategyBot)
         self.assertEqual((record["action"], record["deviation"]), (HIT, False))
+        record = self.action("10", "4", up="10", true_count=10, bot_class=BasicStrategyBot)   # no Fab 4 either
+        self.assertEqual((record["action"], record["deviation"]), (HIT, False))
+
+
+class TestSurrender(unittest.TestCase):
+    # BJ-70: late surrender in the chart (16 vs 9-A, 15 vs 10) and Hi-Lo's Fab 4 surrender deviations
+
+    def action(self, *ranks, up, true_count=0, bot_class: type[BasicStrategyBot] = BasicStrategyBot):
+        counter = Counter()
+        counter.running_count = true_count              # 1 deck left, so running count = true count
+        return bot_class("Bot", 1000).choose_action(make_hand(*ranks, bet=10), Card(up, "Clubs"),
+                                                    counter, FakeShoe(1.0))
+
+    def test_chart_surrenders(self):
+        ups = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "A"]
+        for ranks, surrenders_vs in ((("10", "6"), ("9", "10", "A")), (("10", "5"), ("10",)),
+                                     (("10", "4"), ()), (("10", "7"), ())):
+            for up in ups:
+                action = self.action(*ranks, up=up)["action"]
+                self.assertEqual(action == SURRENDER, up in surrenders_vs, (ranks, up))
+
+    def test_pairs_and_soft_never_surrender(self):
+        self.assertEqual(self.action("8", "8", up="A")["action"], SPLIT)            # 8,8 splits (dealer stands soft 17)
+        self.assertEqual(self.action("A", "5", up="10")["action"], HIT)             # soft 16
+
+    def test_falls_back_to_hit(self):
+        record = self.action("10", "4", "2", up="10")                              # 16 in 3 cards
+        self.assertEqual(record["action"], HIT)
+        self.assertEqual(record["reason"], "hard 16 vs 10 -> hit (chart says surrender, but can't surrender this hand)")
+        split_hand = make_hand("10", "6", bet=10)
+        split_hand.is_split = True                                                 # no surrender after a split
+        self.assertFalse(BasicStrategyBot("Bot", 1000).can_surrender(split_hand))
+
+    def test_mimic_never_surrenders(self):
+        self.assertEqual(self.action("10", "6", up="10", bot_class=MimicBot)["action"], HIT)
+
+    # Fab 4: (hand, up card, index, chart play) -> surrender at or above the index
+    FAB_4 = ((("10", "4"), "10", 3, HIT), (("10", "5"), "9", 2, HIT), (("10", "5"), "A", 1, HIT))
+
+    def test_fab_4_at_its_index(self):
+        for ranks, up, index, chart in self.FAB_4:
+            below = self.action(*ranks, up=up, true_count=index - 0.1, bot_class=HiLoBot)
+            at = self.action(*ranks, up=up, true_count=index, bot_class=HiLoBot)
+            self.assertEqual((below["action"], below["deviation"]), (chart, False), (ranks, up))
+            self.assertEqual((at["action"], at["deviation"], at["chart_action"]), (SURRENDER, True, chart), (ranks, up))
+
+    def test_15_vs_10_plays_on_below_0(self):
+        below = self.action("10", "5", up="10", true_count=-0.1, bot_class=HiLoBot)
+        at = self.action("10", "5", up="10", true_count=0, bot_class=HiLoBot)
+        self.assertEqual((below["action"], below["deviation"], below["chart_action"]), (HIT, True, SURRENDER))
+        self.assertEqual(below["reason"], "hard 15 vs 10: chart says surrender, TC -0.1 < +0 -> hit (deviation)")
+        self.assertEqual((at["action"], at["deviation"]), (SURRENDER, False))
+
+    def test_fab_4_keys_are_tested(self):
+        self.assertEqual({("hard", 14, 10), ("hard", 15, 9), ("hard", 15, 11), ("hard", 15, 10)}, set(HI_LO_SURRENDER))
+
+    def test_fab_4_needs_a_surrender(self):
+        # 3 cards: no surrender, so the play deviations decide (14 vs 10 hits; 15 vs 10 stands at +4)
+        self.assertEqual(self.action("10", "2", "2", up="10", true_count=5, bot_class=HiLoBot)["action"], HIT)
+        self.assertEqual(self.action("10", "3", "2", up="10", true_count=5, bot_class=HiLoBot)["action"], STAND)
+
+    def test_surrender_beats_the_play_deviations(self):
+        # 16 vs 10 at TC +2: the I18 says stand, but a 2-card hand surrenders
+        record = self.action("10", "6", up="10", true_count=2, bot_class=HiLoBot)
+        self.assertEqual((record["action"], record["deviation"]), (SURRENDER, False))
 
 
 if __name__ == "__main__":

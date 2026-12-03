@@ -1,10 +1,10 @@
 import pygame
 
 from blackjack.constants import (BOT_STANDS_ON, DOUBLE, HI_LO_VALUES, HIT, KO_BIG_BET_UNITS, KO_VALUES, MAX_BET,
-                                 MIN_BET, RAMP_MAX_UNITS, RAMP_START_TC, SPLIT, STAND)
+                                 MIN_BET, RAMP_MAX_UNITS, RAMP_START_TC, SPLIT, STAND, SURRENDER)
 from blackjack.counting.ko import initial_running_count, key_count
 from blackjack.players.hilo_bot import ramp_start
-from blackjack.players.strategy_chart import CHARTS, HI_LO_DEVIATIONS, HI_LO_INSURANCE
+from blackjack.players.strategy_chart import CHARTS, HI_LO_DEVIATIONS, HI_LO_INSURANCE, HI_LO_SURRENDER
 from blackjack.ui.decision_view import ACTION_COLORS, ACTION_LETTERS, cell, row_label, up_label
 from blackjack.ui.draw import draw_paragraph, draw_text, rect as draw_rect, text_size
 from blackjack.ui.panel import draw_panel
@@ -77,6 +77,13 @@ def deviation_lines():
     return lines
 
 
+def surrender_line():
+    # The Fab 4 (BJ-70) on one line, lowest index first: 'Surrender at TC ≥: 15 vs T 0, 15 vs A +1, ...'
+    hands = sorted((rule.index, f"{row_label(table, total)} vs {up_label(up)}")
+                   for (table, total, up), rule in HI_LO_SURRENDER.items())
+    return "Surrender at TC ≥: " + ", ".join(f"{hand} {index:+d}".replace("+0", "0") for index, hand in hands)
+
+
 def count_values(values):
     # [(rank label, value)] for the ten columns: 2-9, T (10 / J / Q / K), A
     return [("T" if rank == "10" else rank, values[rank]) for rank in RANKS]
@@ -108,7 +115,7 @@ def play_note_lines(key):
         return ["Ignores the dealer's card", "Every column is the same: hits below "
                 f"{BOT_STANDS_ON}, stands on {BOT_STANDS_ON}+. Never doubles or splits."]
     if key == "hilo":
-        return ["Count deviations (else plays like Basic)"] + deviation_lines() + [
+        return ["Count deviations (else plays like Basic)"] + deviation_lines() + [surrender_line(),
             f"Insurance at TC ≥ {HI_LO_INSURANCE.index:+d} (dealer Ace)"]
     if key == "ko":
         return ["Plays exactly like Basic", "No count deviations: only its bets follow the count."]
@@ -121,7 +128,7 @@ def outlined_cells(key):
     if key == "mimic":
         return {(t, total, up) for t in TABLES for (total, up) in CHARTS[t] if mimic_differs(t, total, up)}
     if key == "hilo":
-        return set(HI_LO_DEVIATIONS)
+        return set(HI_LO_DEVIATIONS) | set(HI_LO_SURRENDER)
     return set()
 
 
@@ -157,7 +164,7 @@ def draw_grid(surface, panel, table, cell_of, outlined):
 def draw_legend(surface, key, left, top, width):
     # What the letters and (if this page has them) the outlines mean
     x = left
-    for action, word in ((HIT, "hit"), (STAND, "stand"), (DOUBLE, "double"), (SPLIT, "split")):
+    for action, word in ((HIT, "hit"), (STAND, "stand"), (DOUBLE, "double"), (SPLIT, "split"), (SURRENDER, "surr.")):
         box = pygame.Rect(x, top, 22, CELL_HEIGHT)
         draw_rect(surface, ACTION_COLORS[action], box, border_radius=3)
         draw_text(surface, ACTION_LETTERS[action], box.center, CAPTION_SIZE, CHART_TEXT, center=True)

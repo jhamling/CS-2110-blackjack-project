@@ -1,16 +1,16 @@
 import pygame
 
 from blackjack.constants import (BOT_STANDS_ON, DOUBLE, HIT, MIN_DECKS_LEFT, RAMP_MAX_UNITS, RAMP_START_TC,
-                                 RAMP_UNITS_PER_TC, SPLIT, STAND)
+                                 RAMP_UNITS_PER_TC, SPLIT, STAND, SURRENDER)
 from blackjack.counting.ko import key_count
 from blackjack.players.hilo_bot import HiLoBot, ramp_start
 from blackjack.players.ko_bot import KOBot
-from blackjack.players.strategy_chart import CHARTS, HI_LO_DEVIATIONS, describe
+from blackjack.players.strategy_chart import CHARTS, HI_LO_DEVIATIONS, HI_LO_SURRENDER, describe
 from blackjack.ui.decision_log import PANEL as LOG_PANEL
 from blackjack.ui.panel import draw_panel
 from blackjack.ui.draw import draw_text, line as draw_line, polygon as draw_polygon, rect as draw_rect, text_size
 from blackjack.ui.settings import (CHART_DOUBLE, CHART_HIT, CHART_NO_SPLIT, CHART_OFF, CHART_SPLIT, CHART_STAND,
-                                   CHART_TEXT, GOLD, GRAY, RAMP_OFF, RAMP_ON, RED, SMALL_SIZE,
+                                   CHART_SURRENDER, CHART_TEXT, GOLD, GRAY, RAMP_OFF, RAMP_ON, RED, SMALL_SIZE,
                                    TEXT_SIZE, WHITE)
 
 # Bot decision view (BJ-56): how each bot decides, drawn only from its decision records (BJ-16).
@@ -43,8 +43,9 @@ NOTE_SIZE = 18
 ACTION_SIZE = 20
 TINY_SIZE = 14
 
-ACTION_LETTERS = {HIT: "H", STAND: "S", DOUBLE: "D", SPLIT: "P"}
-ACTION_COLORS = {HIT: CHART_HIT, STAND: CHART_STAND, DOUBLE: CHART_DOUBLE, SPLIT: CHART_SPLIT}
+ACTION_LETTERS = {HIT: "H", STAND: "S", DOUBLE: "D", SPLIT: "P", SURRENDER: "R"}
+ACTION_COLORS = {HIT: CHART_HIT, STAND: CHART_STAND, DOUBLE: CHART_DOUBLE, SPLIT: CHART_SPLIT,
+                 SURRENDER: CHART_SURRENDER}
 TABLE_ORDER = ("pairs", "soft", "hard")     # the order a bot checks the tables
 
 # Betting screen: one block per bot under the count panel
@@ -105,12 +106,17 @@ def deviation_rule(record):
 
 
 def deviation_note(record):
-    # Under a Hi-Lo play: the count rule for this hand, if it has one, e.g.
-    # 'Deviation at TC ≥ +4: stand (TC now +1.2)' / 'Deviation at TC < -2: hit (TC now +0.5)'
-    rule = deviation_rule(record)
-    if rule is None:
+    # Under a Hi-Lo play: the count rules for this hand, if it has any, e.g.
+    # 'Deviation at TC ≥ +4: stand (TC now +1.2)' / 'Deviation at TC < -2: hit (TC now +0.5)', or with a Fab 4
+    # surrender too (BJ-70) 'Surrender at TC ≥ 0 · stand at TC ≥ +4 (TC now +1.2)'
+    rules = [rule for rule in (HI_LO_SURRENDER.get(record["chart_key"]), deviation_rule(record)) if rule]
+    now = f"(TC now {record['true_count']:+.1f})"
+    if not rules:
         return "No count deviation for this hand"
-    return f"Deviation at {rule.condition()}: {rule.play} (TC now {record['true_count']:+.1f})"
+    if len(rules) == 1:
+        return f"Deviation at {rules[0].condition()}: {rules[0].play} {now}"
+    text = " · ".join(f"{rule.play} at {rule.condition()}" for rule in rules)
+    return f"{text[0].upper()}{text[1:]} {now}"
 
 
 def units_text(units, amount):

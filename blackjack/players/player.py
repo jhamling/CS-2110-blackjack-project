@@ -1,5 +1,5 @@
 from blackjack.game.betting import is_valid_bet, get_outcome, insurance_payout, payout, result_label
-from blackjack.constants import WINS, LOSSES, PUSHES, MIN_BET, MAX_BET, INSURANCE_COST
+from blackjack.constants import WINS, LOSSES, PUSHES, MIN_BET, MAX_BET, INSURANCE_COST, SURRENDERED
 from blackjack.cards.hand import Hand
 
 
@@ -70,6 +70,21 @@ class Player:
         self.insurance_net = self.insurance * 2 if dealer_blackjack else -self.insurance
         self.net += self.insurance_net
         return self.insurance_net
+
+    def can_surrender(self, hand):
+        # Late surrender (BJ-70): the first 2 cards of an unsplit hand; costs nothing extra, so no bankroll check
+        return hand.can_surrender()
+
+    def surrender_hand(self, hand):
+        # Gives up the hand for half its bet back; False if it can't surrender
+        if not self.can_surrender(hand):
+            return False
+        paid = payout(hand.bet, SURRENDERED)
+        self.record_result(result_label(SURRENDERED), paid)
+        hand.settle(SURRENDERED, paid - hand.bet)
+        self.hands_played += 1
+        self.net += hand.net
+        return True
 
     def split_hand(self, hand):
         # Split needs a second bet equal to the first; False if the hand can't split or bankroll can't cover it

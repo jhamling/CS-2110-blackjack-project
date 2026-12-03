@@ -31,6 +31,7 @@ SETTLED = "settled"
 WINS = "wins"
 LOSSES = "losses"
 PUSHES = "pushes"
+SURRENDERED = "surrendered"   # hand outcome: gave up half the bet (BJ-70); counts as a loss in W/L/P
 
 # Dealer
 DEALER_STANDS_ON = 17   # dealer hits on 16 or less
@@ -45,6 +46,7 @@ MAX_NAME_LENGTH = 12        # player name on the setup screen
 BLACKJACK_PAYOUT = 1.5   # 3:2
 INSURANCE_PAYOUT = 2     # insurance pays 2:1 when the dealer has blackjack (BJ-68)
 INSURANCE_COST = 0.5     # insurance costs half the hand's bet
+SURRENDER_REFUND = 0.5   # late surrender gives back half the bet (BJ-70)
 # Estimated edge (BJ-62): a basic-strategy player's edge per initial bet is about BASE_EDGE at true count 0
 # and EDGE_PER_TRUE_COUNT more for each +1 of true count. Measured on this game's rules with flat bets over
 # 4,000,000 rounds of 6 decks: -0.29% (± 0.22) at TC 0, rising about 0.5% per true count, the usual
@@ -61,6 +63,7 @@ HIT = "hit"
 STAND = "stand"
 SPLIT = "split"
 DOUBLE = "double"
+SURRENDER = "surrender"             # late surrender (BJ-70): first 2 cards, not after a split
 INSURE = "insure"                   # bot decision records for the insurance offer (BJ-68)
 NO_INSURANCE = "no insurance"
 

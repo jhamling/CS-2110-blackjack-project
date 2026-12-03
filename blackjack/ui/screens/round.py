@@ -27,16 +27,17 @@ def draw_table(screen, surface, prompt=""):
 
 # PLAYER_TURN buttons: (action, label key, keyboard key), left to right
 ACTIONS = (("hit", "H", pygame.K_h), ("stand", "S", pygame.K_s), ("double", "D", pygame.K_d),
-           ("split", "P", pygame.K_p))
+           ("split", "P", pygame.K_p), ("surrender", "R", pygame.K_r))
 NOT_ALLOWED = {
     "double": "Can't double: only on your first 2 cards, with bankroll to match the bet",
     "split": "Can't split: needs a pair and bankroll to match the bet",
+    "surrender": "Can't surrender: only on your first 2 cards, not after a split",
 }
-BUTTON_WIDTH, BUTTON_HEIGHT, BUTTON_GAP, BUTTON_Y = 170, 52, 20, 575
+BUTTON_WIDTH, BUTTON_HEIGHT, BUTTON_GAP, BUTTON_Y = 200, 52, 20, 575
 
 
 def action_buttons():
-    # Hit / Stand / Double / Split, centered in one row; {action: Button}
+    # Hit / Stand / Double / Split / Surrender, centered in one row; {action: Button}
     left = (WINDOW_WIDTH - len(ACTIONS) * BUTTON_WIDTH - (len(ACTIONS) - 1) * BUTTON_GAP) // 2
     return {action: Button((left + i * (BUTTON_WIDTH + BUTTON_GAP), BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT),
                            f"{action.capitalize()} ({label})")
@@ -176,9 +177,10 @@ class DealerTurnScreen(RoundScreen):
 
 
 class PlayerTurnScreen(Screen):
-    # PLAYER_TURN: Hit / Stand / Double / Split buttons, or the keys H / S / D / P (BJ-24).
+    # PLAYER_TURN: Hit / Stand / Double / Split / Surrender buttons, or the keys H / S / D / P / R (BJ-24, BJ-70).
     # Buttons and keys go through act(), so they follow the same rules: Double and Split are grayed
-    # out unless the player can afford them (Player.can_double / can_split), checked every frame.
+    # out unless the player can afford them (Player.can_double / can_split), Surrender after the first 2
+    # cards or a split (Player.can_surrender); checked every frame.
 
     def __init__(self, app):
         # Hit / Stand / Double / Split buttons and their keys
@@ -205,6 +207,7 @@ class PlayerTurnScreen(Screen):
         self.buttons["hit"].enabled = self.buttons["stand"].enabled = True
         self.buttons["double"].enabled = you.can_double(hand)
         self.buttons["split"].enabled = you.can_split(hand)
+        self.buttons["surrender"].enabled = you.can_surrender(hand)
 
     def enter(self):
         # Your turn starts: buttons for your first hand
@@ -240,6 +243,8 @@ class PlayerTurnScreen(Screen):
             table.stand(hand)
         elif action == "double":
             table.double(you, hand)
+        elif action == "surrender":
+            table.surrender(you, hand)
         else:
             table.split(you, hand)
         self.app.follow_table()

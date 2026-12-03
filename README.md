@@ -103,7 +103,7 @@ the game.
 | Split | any pair, with a second bet equal to the first; split hands can't make blackjack |
 | Busts | a bust loses, even if the dealer busts too |
 | Insurance | when the dealer shows an Ace, before the blackjack check: costs half your bet, pays 2:1 if the dealer has blackjack (Insurance `I` / No insurance `N`; grayed out if your bankroll can't cover it) |
-| Not offered | surrender |
+| Surrender | late surrender: on your first 2 cards (not after a split), once the dealer has checked for blackjack, give up the hand for half your bet back (Surrender `R`; grayed out otherwise) |
 
 ## The bots
 
@@ -120,15 +120,15 @@ mostly luck: +0.68% is about 11 cents a round at Hi-Lo's $16.08 average bet.
 
 **Basic strategy chart** (dealer's up card in brackets):
 
-- **Hard totals:** 17+ stand · 13–16 stand [2–6], hit [7–A] · 12 stand [4–6], otherwise hit ·
-  11 double [2–10] · 10 double [2–9] · 9 double [3–6] · 8 or less hit
+- **Hard totals:** 17+ stand · 16 surrender [9, 10, A] · 15 surrender [10] · 13–16 otherwise stand [2–6],
+  hit [7–A] · 12 stand [4–6], otherwise hit · 11 double [2–10] · 10 double [2–9] · 9 double [3–6] · 8 or less hit
 - **Soft totals:** 19+ stand · soft 18 (A,7) double [3–6], stand [2, 7, 8], hit [9, 10, A] ·
   soft 17 (A,6) double [3–6] · soft 15–16 (A,4–A,5) double [4–6] · soft 13–14 (A,2–A,3) double [5–6] ·
   otherwise hit
 - **Pairs:** always split A,A and 8,8 · never split 10,10 or 5,5 · 2,2 / 3,3 / 7,7 split [2–7] ·
   6,6 split [2–6] · 9,9 split [2–6, 8, 9] · 4,4 split [5, 6]
-- If a double or split isn't allowed (more than 2 cards, or not enough bankroll), the bot hits (soft 18
-  stands) or plays the hand's total instead.
+- If a double, split or surrender isn't allowed (more than 2 cards, a split hand, or not enough bankroll),
+  the bot hits (soft 18 stands) or plays the hand's total instead.
 
 **Hi-Lo deviations** (BJ-45, BJ-66): the "Illustrious 18" index plays from Don Schlesinger, *Blackjack
 Attack: Playing the Pros' Way*, 3rd ed. (RGE Publishing, 2005), ch. 5, for multiple decks with the dealer
@@ -144,6 +144,19 @@ standing on soft 17. "TC" is the true count:
 
 A double it can't make (3+ cards, or no bankroll for it) stays a hit, and a split it can't afford stays
 a stand. The table is `HI_LO_DEVIATIONS` in `blackjack/players/strategy_chart.py`.
+
+**Hi-Lo surrender deviations** (BJ-70): the "Fab 4", from the same book (ch. 5, multiple decks, dealer
+stands on soft 17, late surrender). Hi-Lo checks these first on a hand that can surrender, and a surrender
+beats the plays above (16 vs 10 surrenders rather than standing at TC ≥ 0):
+
+| Hand | Surrender at TC ≥ | Chart |
+| --- | --- | --- |
+| 14 vs 10 | +3 | hit |
+| 15 vs 10 | 0 (plays on, a hit, below 0) | surrender |
+| 15 vs 9 | +2 | hit |
+| 15 vs A | +1 | hit |
+
+The table is `HI_LO_SURRENDER` in `blackjack/players/strategy_chart.py`.
 
 **Hi-Lo counting:** 2–6 count +1, 7–9 count 0, 10s and aces count −1. The running count adds these
 up for every card shown since the last shuffle; the dealer's face-down card only counts once it's

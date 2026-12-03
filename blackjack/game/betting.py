@@ -1,5 +1,5 @@
 from blackjack.constants import (MIN_BET, MAX_BET, BLACKJACK_PAYOUT, BASE_EDGE, EDGE_PER_TRUE_COUNT, WINS, LOSSES,
-                                 PUSHES, BLACKJACK, INSURANCE_PAYOUT)
+                                 PUSHES, BLACKJACK, INSURANCE_PAYOUT, SURRENDERED, SURRENDER_REFUND)
 
 
 def estimated_edge(true_count):
@@ -9,8 +9,10 @@ def estimated_edge(true_count):
 
 
 def result_label(outcome):
-    # A natural blackjack counts as a win in the W/L/P stats
-    return WINS if outcome == BLACKJACK else outcome
+    # A natural blackjack counts as a win in the W/L/P stats, a surrender as a loss
+    if outcome == BLACKJACK:
+        return WINS
+    return LOSSES if outcome == SURRENDERED else outcome
 
 
 def is_valid_bet(amount, bankroll, max_bet=MAX_BET, min_bet=MIN_BET):
@@ -60,6 +62,8 @@ def payout(bet, outcome):
         return bet * 2                        # 1:1
     if outcome == PUSHES:
         return bet                            # bet back
+    if outcome == SURRENDERED:
+        return bet * SURRENDER_REFUND         # half the bet back (BJ-70)
     return 0                                  # loss
 
 

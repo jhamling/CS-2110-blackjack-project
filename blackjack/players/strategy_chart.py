@@ -1,9 +1,9 @@
 from typing import NamedTuple
 
-from blackjack.constants import HIT, STAND, SPLIT, DOUBLE, INSURE
+from blackjack.constants import HIT, STAND, SPLIT, DOUBLE, SURRENDER, INSURE
 
-# Basic strategy (project board, "Simplified basic strategy chart", plus soft doubles from BJ-67: standard
-# multi-deck basic strategy, dealer stands on soft 17).
+# Basic strategy (project board, "Simplified basic strategy chart", plus soft doubles from BJ-67 and late
+# surrender from BJ-70: standard multi-deck basic strategy, dealer stands on soft 17).
 # Each chart is a dict keyed by (total, dealer up value). Dealer Ace = 11.
 #   HARD[(16, 10)] -> HIT        SOFT[(18, 9)] -> HIT        PAIRS[(8, 10)] -> True (split)
 # Shared by every chart-playing bot (Basic Strategy, Hi-Lo): import lookup, don't copy the charts.
@@ -12,9 +12,14 @@ UP_VALUES = range(2, 12)        # dealer up card: 2-10, Ace = 11
 
 
 def _hard(total, up):
-    # Hard total chart: what to do with this total (no usable ace) against the dealer's up card
+    # Hard total chart: what to do with this total (no usable ace) against the dealer's up card.
+    # A surrender the hand can't make (3+ cards, a split hand) hits instead (fallback)
     if total >= 17:
         return STAND
+    if total == 16 and up >= 9:
+        return SURRENDER                        # 16 vs 9, 10, A: surrender (BJ-70)
+    if total == 15 and up == 10:
+        return SURRENDER                        # 15 vs 10: surrender
     if total >= 13:
         return STAND if up <= 6 else HIT        # 13-16: stand vs 2-6, hit vs 7-A
     if total == 12:
@@ -30,7 +35,7 @@ def _hard(total, up):
 
 def _soft(total, up):
     # Soft total chart: totals with an ace counted as 11. A double the hand can't make falls back to
-    # double_fallback: stand on soft 18, hit below it
+    # fallback: stand on soft 18, hit below it
     if total >= 19:
         return STAND                            # soft 19+ (A,8 vs 6 doubles only if the dealer hits soft 17)
     if total == 18:
@@ -46,10 +51,13 @@ def _soft(total, up):
     return HIT                                  # soft 12 (A,A unsplit)
 
 
-def double_fallback(table, total):
-    # What a chart double becomes when the hand can't double (more than 2 cards, or no bankroll for it):
-    # soft 18 stands (it's a stand everywhere else it isn't a double), every other double hits
-    return STAND if table == "soft" and total >= 18 else HIT
+def fallback(action, table, total):
+    # What a chart double or surrender becomes when the hand can't make it: a double needs the first 2 cards
+    # and bankroll, a surrender the first 2 cards of an unsplit hand. Soft 18 stands (it's a stand everywhere
+    # else it isn't a double); every other double, and every surrender (hard 15 / 16), hits
+    if action == DOUBLE and table == "soft" and total >= 18:
+        return STAND
+    return HIT
 
 
 def _split(pair_value, up):
@@ -119,6 +127,17 @@ HI_LO_DEVIATIONS = {
 }
 
 
+# Hi-Lo surrender deviations (BJ-70), the "Fab 4": chart key -> Deviation, checked before HI_LO_DEVIATIONS on
+# a hand that can surrender. Source: Don Schlesinger, Blackjack Attack: Playing the Pros' Way, 3rd ed. (RGE
+# Publishing, 2005), ch. 5, multi-deck, dealer stands on soft 17, late surrender.
+# Surrender at TC >= index; 15 vs 10 is a chart surrender that Hi-Lo plays on below TC 0
+HI_LO_SURRENDER = {
+    ("hard", 14, 10): Deviation(3, SURRENDER),      # 14 vs 10: surrender at TC >= +3 (chart: hit)
+    ("hard", 15, 10): Deviation(0, SURRENDER),      # 15 vs 10: surrender at TC >= 0, play on below (chart: surrender)
+    ("hard", 15, 9): Deviation(2, SURRENDER),       # 15 vs 9:  surrender at TC >= +2 (chart: hit)
+    ("hard", 15, 11): Deviation(1, SURRENDER),      # 15 vs A:  surrender at TC >= +1 (chart: hit)
+}
+
 # Insurance (BJ-68), Illustrious 18 #1 (same source): insure at TC >= +3. Not a chart cell, so it's kept apart
 HI_LO_INSURANCE = Deviation(3, INSURE)
 
@@ -132,11 +151,10 @@ def chart_key(hand, dealer_up_card, can_split):
     return ("soft" if hand.is_soft() else "hard", hand.get_value(), up)
 
 
-def lookup(hand, dealer_up_card, can_split, can_double=False):
+def lookup(hand, dealer_up_card, can_split, can_double=False, can_surrender=False):
     # Returns (action, key, tables_checked).
     # A pair the chart doesn't split falls through to its soft / hard total (5,5 -> hard 10).
-    # A double the hand can't make (more than 2 cards, or no bankroll for it) is played as a hit (soft 18:
-    # a stand, see double_fallback)
+    # A double or surrender the hand can't make is played as a hit (soft 18: a stand, see fallback)
     key = chart_key(hand, dealer_up_card, can_split)
     checked = [key[0]]
     if key[0] == "pairs":
@@ -146,8 +164,8 @@ def lookup(hand, dealer_up_card, can_split, can_double=False):
         checked.append(key[0])
     table, total, up = key
     action = CHARTS[table][(total, up)]
-    if action == DOUBLE and not can_double:
-        action = double_fallback(table, total)
+    if (action == DOUBLE and not can_double) or (action == SURRENDER and not can_surrender):
+        action = fallback(action, table, total)
     return action, key, checked
 
 

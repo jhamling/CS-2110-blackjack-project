@@ -25,7 +25,7 @@ def play_round(table):
             hand = table.current_hand(table.active)
             print(f"\nYour hand: {hand}   Dealer shows: {table.dealer.get_up_card()}   "
                   f"{table.counter}  true {table.counter.trueCount(table.shoe):+.1f}")
-            action = input("(h)it, (s)tand, (d)ouble, s(p)lit: ").strip()
+            action = input("(h)it, (s)tand, (d)ouble, s(p)lit, su(r)render: ").strip()
             if action == "h":
                 print(f"You draw {table.hit(table.active, hand)} -> {hand}")
             elif action == "s":
@@ -39,6 +39,9 @@ def play_round(table):
             elif action == "p":
                 if not table.split(table.active, hand):
                     print("Can't split that hand")
+            elif action == "r":
+                if not table.surrender(table.active, hand):
+                    print("Can't surrender: only on your first 2 cards, not after a split")
             else:
                 print("Unknown action")
             continue

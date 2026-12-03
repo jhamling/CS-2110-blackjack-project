@@ -1,8 +1,10 @@
 import math
 
-from blackjack.constants import BET, DOUBLE, INSURE, NO_INSURANCE, MIN_BET, MAX_BET, RAMP_START_TC, RAMP_MAX_UNITS, RAMP_UNITS_PER_TC
+from blackjack.constants import (BET, DOUBLE, INSURE, NO_INSURANCE, SURRENDER, MIN_BET, MAX_BET, RAMP_START_TC,
+                                 RAMP_MAX_UNITS, RAMP_UNITS_PER_TC)
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
-from blackjack.players.strategy_chart import HI_LO_DEVIATIONS, HI_LO_INSURANCE, describe
+from blackjack.players.strategy_chart import (HI_LO_DEVIATIONS, HI_LO_INSURANCE, HI_LO_SURRENDER, describe,
+                                              fallback)
 
 
 def ramp_units(true_count, max_units=RAMP_MAX_UNITS):
@@ -30,12 +32,16 @@ class HiLoBot(BasicStrategyBot):
     #   - bet = ramp_units(TC) x table minimum, never over the bankroll (or the table max)
     #   - play deviations (HI_LO_DEVIATIONS): at certain true counts it overrides the chart
     #   - insurance (HI_LO_INSURANCE, BJ-68): takes it at TC >= +3, when the bankroll covers it
+    #   - surrender deviations (HI_LO_SURRENDER, the Fab 4, BJ-70): checked before the play deviations
 
     strategy = "Hi-Lo"
 
     def choose_action(self, hand, dealer_up_card, counter, shoe):
-        # Basic strategy, except at the true counts in HI_LO_DEVIATIONS, where the count overrides the chart
+        # Basic strategy, except at the true counts in HI_LO_SURRENDER (first, BJ-70) and HI_LO_DEVIATIONS,
+        # where the count overrides the chart
         record = super().choose_action(hand, dealer_up_card, counter, shoe)    # the chart play
+        if self.surrender_deviation(record, hand) or record["action"] == SURRENDER:
+            return record                   # a surrender beats the play deviations (16 vs 10 surrenders, not stands)
         key = record["chart_key"]
         if "pairs" in record["tables_checked"] and key[0] != "pairs":
             # A pair the chart doesn't split (e.g. 10,10 -> hard 20): its split deviation comes first
@@ -55,6 +61,28 @@ class HiLoBot(BasicStrategyBot):
         record["action"] = deviation.play
         record["deviation"] = True
         return record
+
+    def surrender_deviation(self, record, hand):
+        # The Fab 4 (HI_LO_SURRENDER): on a hand that can surrender, surrenders at or above the index, and
+        # plays on (hits) a chart surrender below it (15 vs 10 under TC 0). Updates the record and returns True
+        # when the count decided the play; False leaves it to HI_LO_DEVIATIONS
+        rule = HI_LO_SURRENDER.get(record["chart_key"])
+        if rule is None or not self.can_surrender(hand):
+            return False
+        true_count, chart = record["true_count"], record["action"]
+        if rule.applies(true_count):
+            if chart == SURRENDER:
+                return True                             # the chart surrenders anyway
+            play, sign = SURRENDER, ">="
+        elif chart == SURRENDER:
+            play, sign = fallback(SURRENDER, *record["chart_key"][:2]), "<"
+        else:
+            return False
+        record["reason"] = (f"{describe(record['chart_key'])}: chart says {chart}, "
+                            f"TC {true_count:+.1f} {sign} {rule.index:+d} -> {play} (deviation)")
+        record["action"] = play
+        record["deviation"] = True
+        return True
 
     def choose_insurance(self, counter, shoe):
         # Insures at TC >= +3: enough 10s left that the dealer's Ace has blackjack over 1 time in 3

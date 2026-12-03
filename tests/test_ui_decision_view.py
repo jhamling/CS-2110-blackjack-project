@@ -71,7 +71,10 @@ class TestWords(unittest.TestCase):
 
     def test_deviation_note(self):
         record = {"chart_key": ("hard", 15, 10), "true_count": 1.24}
-        self.assertEqual(dv.deviation_note(record), "Deviation at TC ≥ +4: stand (TC now +1.2)")
+        # 15 vs 10 has a Fab 4 surrender (BJ-70) and an I18 stand
+        self.assertEqual(dv.deviation_note(record), "Surrender at TC ≥ 0 · stand at TC ≥ +4 (TC now +1.2)")
+        self.assertEqual(dv.deviation_note({"chart_key": ("hard", 14, 10), "true_count": 1}),
+                         "Deviation at TC ≥ +3: surrender (TC now +1.0)")
         self.assertEqual(dv.deviation_note({"chart_key": ("hard", 9, 4), "true_count": 0}),
                          "No count deviation for this hand")
         self.assertEqual(dv.deviation_note({"chart_key": ("hard", 12, 5), "true_count": 0.5}),
@@ -97,8 +100,8 @@ class TestRecords(unittest.TestCase):
     def test_hilo_deviation_record(self):
         for _ in range(6):
             self.table.counter.seeCard(Card("3", "Clubs"))      # TC above 0: stand 16 vs 10
-        bot = self.table.players[2]
-        record = bot.choose_action(hand("10", "6"), self.up, self.table.counter, self.table.shoe_view)
+        bot = self.table.players[2]                             # 3 cards: can't surrender (BJ-70)
+        record = bot.choose_action(hand("10", "4", "2"), self.up, self.table.counter, self.table.shoe_view)
         self.assertTrue(record["deviation"])
         self.assertEqual((record["chart_action"], record["action"]), (HIT, STAND))
 
