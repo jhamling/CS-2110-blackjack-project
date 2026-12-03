@@ -86,7 +86,7 @@ class HiLoBot(BasicStrategyBot):
 
     def choose_insurance(self, counter, shoe):
         # Insures at TC >= +3: enough 10s left that the dealer's Ace has blackjack over 1 time in 3
-        true_count = counter.trueCount(shoe)
+        true_count = counter.true_count(shoe)
         rule = HI_LO_INSURANCE
         if not rule.applies(true_count):
             return self.make_record(NO_INSURANCE, f"TC {true_count:+.1f} < {rule.tc:+d} -> no insurance",
@@ -102,7 +102,7 @@ class HiLoBot(BasicStrategyBot):
     def choose_bet(self, counter, shoe, min_bet=MIN_BET, max_bet=MAX_BET):
         # Bets more when the true count is high: ramp_units(true count) units of the minimum bet,
         # up to RAMP_MAX_UNITS or as many units as the table max allows
-        true_count = counter.trueCount(shoe)
+        true_count = counter.true_count(shoe)
         wanted = ramp_units(true_count, max_bet // min_bet)
         # Whole units only; can't bet more units than the bankroll covers
         units = max(1, min(wanted, int(self.bankroll // min_bet)))

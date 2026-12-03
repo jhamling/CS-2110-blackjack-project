@@ -28,8 +28,8 @@ class TestEstimatedEdge(unittest.TestCase):
         table = Table([Player("You", 100)], num_decks=2)
         self.assertAlmostEqual(table.shoe_edge(), BASE_EDGE)    # fresh shoe: count 0
         for _ in range(4):
-            table.counter.seeCard(Card("5", "Hearts"))          # running +4
-        true_count = table.counter.trueCount(table.shoe)
+            table.counter.see_card(Card("5", "Hearts"))          # running +4
+        true_count = table.counter.true_count(table.shoe)
         self.assertAlmostEqual(table.shoe_edge(), estimated_edge(true_count))
         self.assertGreater(table.shoe_edge(), BASE_EDGE)
 
@@ -40,7 +40,7 @@ class TestRoundEV(unittest.TestCase):
         you, mimic, basic = Player("You", 100), MimicBot("Mimic", 100), BasicStrategyBot("Basic", 100)
         table = Table([you, mimic, basic], num_decks=6)
         for _ in range(6):
-            table.counter.seeCard(Card("4", "Spades"))
+            table.counter.see_card(Card("4", "Spades"))
         edge = table.shoe_edge()
         table.take_bets({you: 20})
         self.assertAlmostEqual(you.round_ev, 20 * edge)
@@ -67,7 +67,7 @@ class TestRoundEV(unittest.TestCase):
         flat, counter = BasicStrategyBot("Basic", 1000), HiLoBot("Hi-Lo", 1000)
         table = Table([flat, counter], num_decks=6)
         for _ in range(20):
-            table.counter.seeCard(Card("3", "Clubs"))           # TC about +3.3
+            table.counter.see_card(Card("3", "Clubs"))           # TC about +3.3
         table.take_bets({})
         self.assertGreater(counter.hands[0].bet, flat.hands[0].bet)
         self.assertGreater(flat.round_ev, 0)

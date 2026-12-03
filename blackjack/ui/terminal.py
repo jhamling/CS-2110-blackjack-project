@@ -24,7 +24,7 @@ def play_round(table):
         if phase == PLAYER_TURN:
             hand = table.current_hand(table.active)
             print(f"\nYour hand: {hand}   Dealer shows: {table.dealer.get_up_card()}   "
-                  f"{table.counter}  true {table.counter.trueCount(table.shoe):+.1f}")
+                  f"{table.counter}  true {table.counter.true_count(table.shoe):+.1f}")
             action = input("(h)it, (s)tand, (d)ouble, s(p)lit, su(r)render: ").strip()
             if action == "h":
                 print(f"You draw {table.hit(table.active, hand)} -> {hand}")

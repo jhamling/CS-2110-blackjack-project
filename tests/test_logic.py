@@ -161,7 +161,7 @@ class TestHiLo(unittest.TestCase):
         counter = Counter()
         running = []
         for card in cards("2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A", "5", "5"):
-            counter.seeCard(card)
+            counter.see_card(card)
             running.append(counter.running_count)
         self.assertEqual(running, [1, 2, 3, 4, 5, 5, 5, 5, 4, 3, 2, 1, 0, 1, 2])
 
@@ -184,7 +184,7 @@ class TestHiLo(unittest.TestCase):
         self.assertEqual(shoe.decks_left(), 3)
         counter = Counter()
         counter.running_count = 6
-        self.assertEqual(counter.trueCount(shoe), 2)
+        self.assertEqual(counter.true_count(shoe), 2)
 
 
 class TestBetRamp(unittest.TestCase):

@@ -112,7 +112,7 @@ class TestEdgePanelOnBetting(unittest.TestCase):
 
     def test_preview_matches_the_real_bet_on_a_high_count(self):
         for _ in range(20):
-            self.table.counter.seeCard(Card("5", "Diamonds"))                   # Hi-Lo and KO raise
+            self.table.counter.see_card(Card("5", "Diamonds"))                   # Hi-Lo and KO raise
         log_before = len(self.table.decision_log)
         previews = {bot: self.table.preview_bet(bot) for bot in self.table.players[1:]}
         self.assertEqual(len(self.table.decision_log), log_before)              # previewing logs nothing

@@ -20,7 +20,7 @@ def seen(*ranks):
     # A Counter that has seen these cards
     counter = Counter()
     for rank in ranks:
-        counter.seeCard(Card(rank, "Clubs"))
+        counter.see_card(Card(rank, "Clubs"))
     return counter
 
 
@@ -50,7 +50,7 @@ class TestKOCount(unittest.TestCase):
         for decks in range(1, 9):
             counter = Counter()
             for card in Shoe(decks).cards:
-                counter.seeCard(card)
+                counter.see_card(card)
             self.assertEqual(ko_running_count(counter, decks), 4, decks)
 
     def test_running_count_from_the_shared_counter(self):
