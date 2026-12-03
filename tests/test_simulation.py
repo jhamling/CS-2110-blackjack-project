@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from blackjack.cards.card import Card
 from blackjack.cards.shoe import Shoe, ShoeView
-from blackjack.constants import KO_BIG_BET_UNITS, LOSSES, MAX_BET, MIN_BET, PUSHES, WINS
+from blackjack.constants import KO_BIG_BET_UNITS, LOSSES, MAX_BET, MIN_BET, PUSHES, RAMP_MAX_UNITS, WINS
 from blackjack.counting.counter import Counter
 from blackjack.game.table import Table
 from blackjack.players.strategy_chart import HI_LO_DEVIATIONS
@@ -117,10 +117,11 @@ class TestBankrollAndTableMax(unittest.TestCase):
 
     def test_bots_never_bet_over_the_table_max(self):
         counter = Counter()
-        counter.running_count = 60                                  # TC +60 on 1 deck: wants 60 units
+        counter.running_count = 60                                  # TC +60 on 1 deck: wants the ramp's max
         view = ShoeView(Shoe(1))
         self.assertEqual(HiLoBot("Hi-Lo", 10_000).choose_bet(counter, view, MIN_BET, 100)["amount"], 100)
-        self.assertEqual(HiLoBot("Hi-Lo", 10_000).choose_bet(counter, view, MIN_BET, 10_000)["amount"], 600)
+        self.assertEqual(HiLoBot("Hi-Lo", 10_000).choose_bet(counter, view, MIN_BET, 10_000)["amount"],
+                         RAMP_MAX_UNITS * MIN_BET)                  # a huge max: the ramp's own cap
         self.assertEqual(HiLoBot("Hi-Lo", 10_000).choose_bet(counter, view, MIN_BET)["amount"], MAX_BET)
         ko = KOBot("KO", 10_000)
         hot = Counter()

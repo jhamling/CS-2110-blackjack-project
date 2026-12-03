@@ -1,8 +1,9 @@
 import pygame
 
-from blackjack.constants import BOT_STANDS_ON, DOUBLE, HIT, MIN_DECKS_LEFT, RAMP_START_TC, SPLIT, STAND
+from blackjack.constants import (BOT_STANDS_ON, DOUBLE, HIT, MIN_DECKS_LEFT, RAMP_MAX_UNITS, RAMP_START_TC,
+                                 RAMP_UNITS_PER_TC, SPLIT, STAND)
 from blackjack.counting.ko import key_count
-from blackjack.players.hilo_bot import HiLoBot
+from blackjack.players.hilo_bot import HiLoBot, ramp_start
 from blackjack.players.ko_bot import KOBot
 from blackjack.players.strategy_chart import CHARTS, HI_LO_DEVIATIONS, describe
 from blackjack.ui.decision_log import PANEL as LOG_PANEL
@@ -121,9 +122,11 @@ def ko_math(running, key):
 
 
 def ramp_marker(true_count, max_units):
-    # Where the TC sits along the ramp, in boxes from the left edge (0 to max_units): box k covers TC k to
-    # k + 1 and box 1 everything up to 2, so the marker sits over the box the bot is betting
-    return max(0.0, min(true_count - RAMP_START_TC, float(max_units)))
+    # Where the TC sits along the ramp, in boxes from the left edge (0 to max_units): box k covers the
+    # true counts that bet k units (half a point each: box 2 is TC 2 to 2.5, box 3 2.5 to 3, ...) and box 1
+    # everything below TC 2, so the marker sits over the box the bot is betting
+    position = RAMP_UNITS_PER_TC * (true_count - RAMP_START_TC) - 1
+    return max(0.0, min(position, float(max_units)))
 
 
 # Drawing
@@ -250,7 +253,7 @@ def bet_block_height(bot):
 
 def draw_ramp(surface, top, units, true_count, max_units):
     # Hi-Lo's bet ramp: one box per unit up to the table max, the ones it bets filled, a marker at the TC,
-    # and under each box the TC that bets it (≤1, 2, 3, ...)
+    # and under each box the TC that first bets it (≤1, 2, 2.5, 3, ...)
     left = BET_PANEL_LEFT + PADDING
     width = BET_PANEL_WIDTH - 2 * PADDING
     box_width = (width - (max_units - 1) * RAMP_GAP) / max_units
@@ -262,7 +265,7 @@ def draw_ramp(surface, top, units, true_count, max_units):
         if unit == 1:
             label = f"TC ≤{RAMP_START_TC}"
         else:
-            label = f"{unit}+" if unit == max_units else str(unit)
+            label = f"{ramp_start(unit):g}" + ("+" if unit == max_units else "")
         draw_text(surface, label, (box.centerx, box.bottom + 9), TINY_SIZE, GRAY, center=True)
     position = ramp_marker(true_count, max_units)
     box = min(int(position), max_units - 1)             # the box it falls in (the last one at the right end)
@@ -280,7 +283,7 @@ def draw_bet_view(surface, table):
     panel = pygame.Rect(BET_PANEL_LEFT, BET_PANEL_TOP, BET_PANEL_WIDTH, height)
     draw_panel(surface, panel, "How the bots bet", "V")
     y = panel.top + 40
-    max_units = max(1, table.max_bet // table.min_bet)
+    max_units = max(1, min(table.max_bet // table.min_bet, RAMP_MAX_UNITS))
     for bot in bots:
         record = table.preview_bet_record(bot)
         amount, units = record["amount"], record["bet_units"]

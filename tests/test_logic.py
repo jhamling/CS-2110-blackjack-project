@@ -181,16 +181,20 @@ class TestHiLo(unittest.TestCase):
 class TestBetRamp(unittest.TestCase):
 
     def test_units(self):
+        # BJ-65 ramp: 1 unit at TC <= 1, then 2 units per point of TC over 1, at most 12 units
         self.assertEqual(ramp_units(0), 1)
-        self.assertEqual(ramp_units(3.7), 3)
-        self.assertEqual(ramp_units(12), 5)                         # capped at 5 units ($50, the table max)
+        self.assertEqual(ramp_units(3.7), 5)                        # 2 x 2.7 = 5.4 -> 5 units
+        self.assertEqual(ramp_units(12), 12)                        # capped at RAMP_MAX_UNITS
+        self.assertEqual(ramp_units(12, max_units=5), 5)            # and at the $50 table max (5 units)
 
     def test_never_over_bankroll(self):
         shoe = Shoe(1)                                              # 1 deck left: TC = running count
         counter = Counter()
         counter.running_count = 12
         bot = HiLoBot("Hi-Lo", 1000)
-        self.assertEqual(bot.choose_bet(counter, ShoeView(shoe))["amount"], 50)        # 5 units of $10
+        self.assertEqual(bot.choose_bet(counter, ShoeView(shoe))["amount"], 50)        # 5 units: the $50 table max
+        wide = bot.choose_bet(counter, ShoeView(shoe), max_bet=1000)
+        self.assertEqual(wide["amount"], 120)                                          # 12 units: the ramp's max
         poor = HiLoBot("Hi-Lo", 35)
         self.assertEqual(poor.choose_bet(counter, ShoeView(shoe))["amount"], 30)       # 3 units is all it has
 

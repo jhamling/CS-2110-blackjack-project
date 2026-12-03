@@ -53,7 +53,7 @@ class TestPageData(unittest.TestCase):
 
     def test_bet_boxes(self):
         self.assertEqual(bot_pages.hilo_bet_boxes(),
-                         [("$10", "TC ≤ 1"), ("$20", "TC 2"), ("$30", "TC 3"), ("$40", "TC 4"), ("$50", "TC 5+")])
+                         [("$10", "TC ≤ 1"), ("$20", "TC 2"), ("$30", "TC 2.5"), ("$40", "TC 3"), ("$50", "TC 3.5+")])
         self.assertEqual(bot_pages.ko_bet_boxes(6), [("$10", "RC < -4"), ("$50", "RC ≥ -4")])
 
     def test_count_values(self):

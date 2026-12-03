@@ -64,8 +64,9 @@ class TestWords(unittest.TestCase):
 
     def test_ramp_marker_sits_over_the_box_being_bet(self):
         self.assertEqual(dv.ramp_marker(-3, 5), 0)              # far below: left edge
-        self.assertEqual(dv.ramp_marker(1.5, 5), 0.5)           # middle of box 1
-        self.assertEqual(dv.ramp_marker(3.0, 5), 2.0)           # start of box 3: bets 3 units
+        self.assertEqual(dv.ramp_marker(1.75, 5), 0.5)          # middle of box 1
+        self.assertEqual(dv.ramp_marker(2.0, 5), 1.0)           # start of box 2: bets 2 units
+        self.assertEqual(dv.ramp_marker(3.0, 5), 3.0)           # start of box 4: bets 4 units
         self.assertEqual(dv.ramp_marker(12, 5), 5)              # past the max: right edge
 
     def test_deviation_note(self):

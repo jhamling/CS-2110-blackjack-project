@@ -110,12 +110,12 @@ the game.
 | --- | --- | --- | --- |
 | **Mimic** | like the dealer: hits below 17, stands on 17+, never splits or doubles | always $10 | −5.7% |
 | **Basic** | the basic strategy chart (below) | always $10 | −0.1% |
-| **Hi-Lo** | the same chart, plus 4 count-based changes: stands on 16 vs 10 at true count ≥ 0, 15 vs 10 at ≥ +4, 12 vs 3 at ≥ +2, 12 vs 2 at ≥ +3 | 1 unit ($10) at true count +1 or less, then 1 unit per point of true count, up to 5 units ($50, the table max) | +0.41% |
+| **Hi-Lo** | the same chart, plus 4 count-based changes: stands on 16 vs 10 at true count ≥ 0, 15 vs 10 at ≥ +4, 12 vs 3 at ≥ +2, 12 vs 2 at ≥ +3 | 1 unit ($10) at true count +1 or less, then 2 units per point of true count over +1 (2 at TC +2, 4 at +3, 6 at +4), up to 12 units or the table max (5 units, $50, from TC +3.5) | +0.49% |
 | **KO** | the same chart, no count-based changes (K-O Rookie) | 1 unit ($10) below the key count, 5 units ($50) at or above it | +0.48% |
 
 \*Edge = money won or lost ÷ money bet, from 1,000,000 simulated rounds per bot on 6 decks
 (`python simulate.py --rounds 1000000`). Positive means the bot beats the house. Short games are
-mostly luck: +0.41% is about 6 cents a round at $10 bets.
+mostly luck: +0.49% is about 8 cents a round at Hi-Lo's $15.58 average bet.
 
 **Basic strategy chart** (dealer's up card in brackets):
 
@@ -152,6 +152,26 @@ and 8-deck values are the book's Rookie table (pp. 73–75, not in the sample) a
 †The book gives no value for 3, 5 or 7 decks: these are halfway between their neighbors, rounded toward
 the higher count. The jump to 5 units follows the book's "1-5 in shoe games" spread (p. 76).
 
+**Steeper Hi-Lo ramp (BJ-65).** The old ramp bet 1 unit per point of true count (TC +3 → 3 units, the
+$50 max at TC +5); the new one bets 2 × (TC − 1) units (TC +3 → 4 units, $50 from TC +3.5, 12 units at
+TC +7 when the max allows). The ramp's numbers are `RAMP_START_TC`, `RAMP_UNITS_PER_TC` and
+`RAMP_MAX_UNITS` in `blackjack/constants.py`. Most of the edge is at the rare high counts, so betting more
+there earns more, but the swings grow with it: compare the ± and the $ per 100 rounds, not just the edge.
+Hi-Lo only, 1,000,000 rounds, seed 1, unlimited bankroll (`python simulate.py --rounds 1000000 --bots hilo`,
+plus `--decks 1` and `--max-bet 120`):
+
+| Decks · table max | Old ramp: edge | $ per 100 rounds | Avg bet | New ramp: edge | $ per 100 rounds | Avg bet |
+| --- | --- | --- | --- | --- | --- | --- |
+| 6 · $50 (the game's) | +0.41% ± 0.24% | +$5.99 ± $3.41 | $14.48 | **+0.49% ± 0.25%** | **+$7.60 ± $3.88** | $15.58 |
+| 1 · $50 | +1.31% ± 0.25% | +$23.49 ± $4.52 | $17.97 | **+1.35% ± 0.26%** | **+$25.97 ± $4.96** | $19.29 |
+| 6 · $120 (12 units) | +0.47% ± 0.25% | +$7.02 ± $3.67 | $14.81 | **+0.71% ± 0.30%** | **+$12.29 ± $5.11** | $17.31 |
+| 1 · $120 (12 units) | +1.62% ± 0.29% | +$32.88 ± $5.85 | $20.25 | **+1.92% ± 0.32%** | **+$49.06 ± $8.17** | $25.61 |
+
+At the game's $50 max the ramp can only reach 5 units, just sooner, so the gain is small (+0.08% on 6
+decks, inside the ± range). With room for the full 12 units it is +0.24% on 6 decks and +0.30% on 1 deck,
+and the $ won per 100 rounds goes up 75% and 49%. The ± on $ per 100 rounds widens by 39% on both: the
+bigger bets at high counts make the results swing more. Mimic (−5.67%) and Basic (−0.11%) don't change.
+
 ## Simulate the bots
 
 Bots-only rounds with no drawing, to measure each bot's edge.
@@ -179,8 +199,8 @@ Two more pickers set the stakes:
   the spread: with a $10,000 bankroll ($100 unit) a $50 or $100 max means everyone flat-bets $100,
   so KO plays exactly like Basic and Hi-Lo keeps only its play changes. Over 100,000 rounds (6
   decks, unlimited bankroll, seed 1) that run measured Basic +0.22%, Hi-Lo +0.39%, KO +0.22%; with a
-  $1,000 max Hi-Lo and KO both reach +0.80%. Hi-Lo rarely wants more than 10 units (a true count of
-  +10), and KO's jump is 5 units, so any max of 10+ units plays the same. A 100-unit bankroll is
+  $1,000 max Hi-Lo reaches +0.98% and KO +0.81%. Hi-Lo's ramp stops at 12 units (a true count of +7),
+  and KO's jump is 5 units, so any max of 12+ units plays the same. A 100-unit bankroll is
   thin for those jumps: a counter can still go broke on a bad run.
 
 After a run, **Chart** (or `G`) swaps the table for the expected vs actual chart: each bot's net $
@@ -202,8 +222,9 @@ bots' decision records, so it shows exactly what each bot looked at:
   line reads e.g. `chart says HIT, TC +3.0 -> STAND`. On other hands the note says whether this hand
   has a deviation and at what count.
 - **Between rounds** (betting screen, top right): Mimic and Basic `flat bet $10`; Hi-Lo
-  `RC +18 ÷ 6.0 decks = TC +3.0` and `-> 3 units = $30` over its bet ramp (one box per unit up to the
-  table max: 5 at $50), with a marker at the true count; KO `KO RC -2 ≥ key -4: big bet`. These show
+  `RC +18 ÷ 6.0 decks = TC +3.0` and `-> 4 units = $40` over its bet ramp (one box per unit up to the
+  table max: 5 at $50, labeled with the true count that starts it: ≤1, 2, 2.5, 3, 3.5+), with a marker at
+  the true count; KO `KO RC -2 ≥ key -4: big bet`. These show
   before you lock in, like the edge panel, and hide with the count since they'd give it away.
 
 **Step mode** (`F3`) is for reading along, e.g. in a demo: the bots' turn waits for `Space` before each
@@ -240,8 +261,8 @@ Each bot plays alone, with an unlimited bankroll unless `--bankroll` is given; t
 $ per 100 hands and $ per 100 rounds (a round can be more than one hand after a split). Results show
 a 95% range: if two bots' ranges overlap, run more rounds before calling one better.
 
-Hi-Lo's edge by number of decks (300,000 rounds each): **+1.04%** on 1 deck, +0.77% on 2,
-+0.61% on 6, +0.28% on 8. Counting works best with fewer decks, because each card moves the true
+Hi-Lo's edge by number of decks (300,000 rounds each, $50 max): **+1.06%** on 1 deck, +0.89% on 2,
++0.79% on 6, +0.31% on 8. Counting works best with fewer decks, because each card moves the true
 count more. Mimic and Basic ignore the count, so the number of decks doesn't change their edge.
 
 ## Tests
