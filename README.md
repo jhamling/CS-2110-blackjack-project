@@ -110,12 +110,12 @@ the game.
 | --- | --- | --- | --- |
 | **Mimic** | like the dealer: hits below 17, stands on 17+, never splits or doubles | always $10 | −5.7% |
 | **Basic** | the basic strategy chart (below) | always $10 | −0.1% |
-| **Hi-Lo** | the same chart, plus 4 count-based changes: stands on 16 vs 10 at true count ≥ 0, 15 vs 10 at ≥ +4, 12 vs 3 at ≥ +2, 12 vs 2 at ≥ +3 | 1 unit ($10) at true count +1 or less, then 2 units per point of true count over +1 (2 at TC +2, 4 at +3, 6 at +4), up to 12 units or the table max (5 units, $50, from TC +3.5) | +0.49% |
+| **Hi-Lo** | the same chart, plus 17 count-based changes (the Illustrious 18 minus insurance, listed below the chart): e.g. stands on 16 vs 10 at true count ≥ 0, doubles 10 vs 10 at ≥ +4, hits 12 vs 4 below 0 | 1 unit ($10) at true count +1 or less, then 2 units per point of true count over +1 (2 at TC +2, 4 at +3, 6 at +4), up to 12 units or the table max (5 units, $50, from TC +3.5) | +0.50% |
 | **KO** | the same chart, no count-based changes (K-O Rookie) | 1 unit ($10) below the key count, 5 units ($50) at or above it | +0.48% |
 
 \*Edge = money won or lost ÷ money bet, from 1,000,000 simulated rounds per bot on 6 decks
 (`python simulate.py --rounds 1000000`). Positive means the bot beats the house. Short games are
-mostly luck: +0.49% is about 8 cents a round at Hi-Lo's $15.58 average bet.
+mostly luck: +0.50% is about 8 cents a round at Hi-Lo's $15.68 average bet.
 
 **Basic strategy chart** (dealer's up card in brackets):
 
@@ -126,6 +126,20 @@ mostly luck: +0.49% is about 8 cents a round at Hi-Lo's $15.58 average bet.
   6,6 split [2–6] · 9,9 split [2–6, 8, 9] · 4,4 split [5, 6]
 - If a double or split isn't allowed (more than 2 cards, or not enough bankroll), the bot hits or plays
   the hand's total instead.
+
+**Hi-Lo deviations** (BJ-45, BJ-66): the "Illustrious 18" index plays from Don Schlesinger, *Blackjack
+Attack: Playing the Pros' Way*, 3rd ed. (RGE Publishing, 2005), ch. 5, for multiple decks with the dealer
+standing on soft 17. The 18th, insurance, is BJ-68. "TC" is the true count:
+
+| Play | Hands (index) |
+| --- | --- |
+| Stand at TC ≥ index (chart: hit) | 16 vs 10 (0), 12 vs 3 (+2), 12 vs 2 (+3), 15 vs 10 (+4), 16 vs 9 (+5) |
+| Split 10,10 at TC ≥ index (chart: stand) | vs 6 (+4), vs 5 (+5) |
+| Double at TC ≥ index (chart: hit) | 11 vs A (+1), 9 vs 2 (+1), 9 vs 7 (+3), 10 vs 10 (+4), 10 vs A (+4) |
+| Hit at TC < index (chart: stand) | 12 vs 4 (0), 12 vs 6 (−1), 13 vs 2 (−1), 12 vs 5 (−2), 13 vs 3 (−2) |
+
+A double it can't make (3+ cards, or no bankroll for it) stays a hit, and a split it can't afford stays
+a stand. The table is `HI_LO_DEVIATIONS` in `blackjack/players/strategy_chart.py`.
 
 **Hi-Lo counting:** 2–6 count +1, 7–9 count 0, 10s and aces count −1. The running count adds these
 up for every card shown since the last shuffle; the dealer's face-down card only counts once it's
@@ -172,6 +186,20 @@ decks, inside the ± range). With room for the full 12 units it is +0.24% on 6 d
 and the $ won per 100 rounds goes up 75% and 49%. The ± on $ per 100 rounds widens by 39% on both: the
 bigger bets at high counts make the results swing more. Mimic (−5.67%) and Basic (−0.11%) don't change.
 
+**More deviations (BJ-66).** Going from the 4 BJ-45 deviations to the 17 above, with the BJ-65 ramp
+(Hi-Lo only, 1,000,000 rounds, seed 1, unlimited bankroll):
+
+| Decks · table max | 4 deviations: edge | $ per 100 rounds | 17 deviations: edge | $ per 100 rounds |
+| --- | --- | --- | --- | --- |
+| 6 · $50 (the game's) | +0.49% ± 0.25% | +$7.60 ± $3.88 | **+0.50% ± 0.25%** | **+$7.78 ± $3.94** |
+| 1 · $50 | +1.35% ± 0.26% | +$25.97 ± $4.96 | **+1.48% ± 0.26%** | **+$28.87 ± $5.06** |
+| 6 · $120 (12 units) | +0.71% ± 0.30% | +$12.29 ± $5.11 | **+0.72% ± 0.30%** | **+$12.63 ± $5.20** |
+| 1 · $120 (12 units) | +1.92% ± 0.32% | +$49.06 ± $8.17 | **+2.09% ± 0.32%** | **+$54.37 ± $8.35** |
+
+The gain is +0.13% to +0.17% on 1 deck but only +0.01% on 6 decks, far inside the ± range. On 6 decks
+the true count rarely gets far enough from 0 to reach most of the new indexes. The four BJ-45 plays
+were already the ones that come up most (16 vs 10 at 0 above all).
+
 ## Simulate the bots
 
 Bots-only rounds with no drawing, to measure each bot's edge.
@@ -198,8 +226,8 @@ Two more pickers set the stakes:
   spread it allows, e.g. "Bets $100 to $1,000: 1 to 10 units". The max matters when it squeezes
   the spread: with a $10,000 bankroll ($100 unit) a $50 or $100 max means everyone flat-bets $100,
   so KO plays exactly like Basic and Hi-Lo keeps only its play changes. Over 100,000 rounds (6
-  decks, unlimited bankroll, seed 1) that run measured Basic +0.22%, Hi-Lo +0.39%, KO +0.22%; with a
-  $1,000 max Hi-Lo reaches +0.98% and KO +0.81%. Hi-Lo's ramp stops at 12 units (a true count of +7),
+  decks, unlimited bankroll, seed 1) that run measured Basic +0.22%, Hi-Lo +0.42%, KO +0.22%; with a
+  $1,000 max Hi-Lo reaches +0.80% and KO +0.81%. Hi-Lo's ramp stops at 12 units (a true count of +7),
   and KO's jump is 5 units, so any max of 12+ units plays the same. A 100-unit bankroll is
   thin for those jumps: a counter can still go broke on a bad run.
 
@@ -261,8 +289,8 @@ Each bot plays alone, with an unlimited bankroll unless `--bankroll` is given; t
 $ per 100 hands and $ per 100 rounds (a round can be more than one hand after a split). Results show
 a 95% range: if two bots' ranges overlap, run more rounds before calling one better.
 
-Hi-Lo's edge by number of decks (300,000 rounds each, $50 max): **+1.06%** on 1 deck, +0.89% on 2,
-+0.79% on 6, +0.31% on 8. Counting works best with fewer decks, because each card moves the true
+Hi-Lo's edge by number of decks (300,000 rounds each, $50 max): **+1.19%** on 1 deck, +0.90% on 2,
++0.80% on 6, +0.30% on 8. Counting works best with fewer decks, because each card moves the true
 count more. Mimic and Basic ignore the count, so the number of decks doesn't change their edge.
 
 ## Tests

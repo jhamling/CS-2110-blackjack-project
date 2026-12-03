@@ -46,10 +46,12 @@ class TestPageData(unittest.TestCase):
         self.assertEqual(bot_pages.outlined_cells("hilo"), set(HI_LO_DEVIATIONS))
         self.assertEqual(bot_pages.outlined_cells("basic"), set())
         self.assertEqual(bot_pages.outlined_cells("ko"), set())
-        lines = bot_pages.deviation_lines()
-        self.assertEqual(len(lines), len(HI_LO_DEVIATIONS))
-        self.assertEqual(lines[0], f"16 vs T: {STAND} at TC ≥ 0")              # lowest index first
-        self.assertEqual(lines[-1], f"15 vs T: {STAND} at TC ≥ +4")
+        lines = bot_pages.deviation_lines()                                     # one line per play
+        self.assertEqual(lines, ["Stand at TC ≥: 16 vs T 0, 12 vs 3 +2, 12 vs 2 +3, 15 vs T +4, 16 vs 9 +5",
+                                 "Split at TC ≥: Ts vs 6 +4, Ts vs 5 +5",
+                                 "Double at TC ≥: 11 vs A +1, 9 vs 2 +1, 9 vs 7 +3, 10 vs A +4, 10 vs T +4",
+                                 "Hit at TC <: 12 vs 4 0, 13 vs 2 -1, 12 vs 6 -1, 13 vs 3 -2, 12 vs 5 -2"])
+        self.assertEqual(sum(line.count(" vs ") for line in lines), len(HI_LO_DEVIATIONS))
 
     def test_bet_boxes(self):
         self.assertEqual(bot_pages.hilo_bet_boxes(),
