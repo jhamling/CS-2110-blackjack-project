@@ -2,7 +2,8 @@ from typing import NamedTuple
 
 from blackjack.constants import HIT, STAND, SPLIT, DOUBLE
 
-# Simplified basic strategy (project board, "Simplified basic strategy chart"; no double down).
+# Basic strategy (project board, "Simplified basic strategy chart", plus soft doubles from BJ-67: standard
+# multi-deck basic strategy, dealer stands on soft 17).
 # Each chart is a dict keyed by (total, dealer up value). Dealer Ace = 11.
 #   HARD[(16, 10)] -> HIT        SOFT[(18, 9)] -> HIT        PAIRS[(8, 10)] -> True (split)
 # Shared by every chart-playing bot (Basic Strategy, Hi-Lo): import lookup, don't copy the charts.
@@ -28,12 +29,27 @@ def _hard(total, up):
 
 
 def _soft(total, up):
-    # Soft total chart: totals with an ace counted as 11
+    # Soft total chart: totals with an ace counted as 11. A double the hand can't make falls back to
+    # double_fallback: stand on soft 18, hit below it
     if total >= 19:
-        return STAND
+        return STAND                            # soft 19+ (A,8 vs 6 doubles only if the dealer hits soft 17)
     if total == 18:
-        return STAND if up <= 8 else HIT        # soft 18: stand vs 2-8, hit vs 9, 10, A
-    return HIT                                  # soft 17 or less
+        if 3 <= up <= 6:
+            return DOUBLE                       # A,7: double vs 3-6,
+        return STAND if up <= 8 else HIT        # otherwise stand vs 2, 7, 8 and hit vs 9, 10, A
+    if total == 17:
+        return DOUBLE if 3 <= up <= 6 else HIT  # A,6: double vs 3-6
+    if total >= 15:
+        return DOUBLE if 4 <= up <= 6 else HIT  # A,4 / A,5: double vs 4-6
+    if total >= 13:
+        return DOUBLE if 5 <= up <= 6 else HIT  # A,2 / A,3: double vs 5-6
+    return HIT                                  # soft 12 (A,A unsplit)
+
+
+def double_fallback(table, total):
+    # What a chart double becomes when the hand can't double (more than 2 cards, or no bankroll for it):
+    # soft 18 stands (it's a stand everywhere else it isn't a double), every other double hits
+    return STAND if table == "soft" and total >= 18 else HIT
 
 
 def _split(pair_value, up):
@@ -115,7 +131,8 @@ def chart_key(hand, dealer_up_card, can_split):
 def lookup(hand, dealer_up_card, can_split, can_double=False):
     # Returns (action, key, tables_checked).
     # A pair the chart doesn't split falls through to its soft / hard total (5,5 -> hard 10).
-    # A double the hand can't make (more than 2 cards, or no bankroll for it) is played as a hit
+    # A double the hand can't make (more than 2 cards, or no bankroll for it) is played as a hit (soft 18:
+    # a stand, see double_fallback)
     key = chart_key(hand, dealer_up_card, can_split)
     checked = [key[0]]
     if key[0] == "pairs":
@@ -126,7 +143,7 @@ def lookup(hand, dealer_up_card, can_split, can_double=False):
     table, total, up = key
     action = CHARTS[table][(total, up)]
     if action == DOUBLE and not can_double:
-        action = HIT
+        action = double_fallback(table, total)
     return action, key, checked
 
 

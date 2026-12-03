@@ -26,21 +26,21 @@ BOT_PAGES = {
         "plays": "Looks up its hand vs the dealer's card in the basic strategy chart.",
         "bets": "Always the minimum ($10).",
         "counting": "None.",
-        "edge": -0.11, "edge_range": 0.20, "per_100": -1.18,
+        "edge": 0.04, "edge_range": 0.20, "per_100": 0.44,
     },
     "hilo": {
         "tagline": "Counts cards, bets the count",
         "plays": "The chart, plus 17 plays it changes at high or low counts.",
         "bets": "$10 to $50: two units per point of true count over +1.",
         "counting": "Hi-Lo: 2-6 are +1, 10s and Aces -1, ÷ decks left.",
-        "edge": 0.50, "edge_range": 0.25, "per_100": 7.78,
+        "edge": 0.66, "edge_range": 0.25, "per_100": 10.54,
     },
     "ko": {
         "tagline": "The easy count",
         "plays": "The chart, exactly like Basic.",
         "bets": "$10, or $50 once the count reaches its key.",
         "counting": "Knock-Out: like Hi-Lo with 7s +1, and no dividing.",
-        "edge": 0.48, "edge_range": 0.26, "per_100": 10.14,
+        "edge": 0.67, "edge_range": 0.26, "per_100": 14.52,
     },
 }
 KEYS = tuple(BOT_PAGES)                 # page order: the roster's seating order
