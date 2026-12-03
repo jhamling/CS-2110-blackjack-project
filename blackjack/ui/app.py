@@ -8,17 +8,28 @@ from blackjack.ui.draw import load_card_images, reset_caches, set_scale
 from blackjack.ui.screens import SCREEN_FOR_STATE
 from blackjack.ui.settings import (CLICK_GUARD, FAST_SPEED, FPS, LETTERBOX, MIN_WINDOW_SIZE, START_FULLSCREEN, WINDOW_HEIGHT,
                                    WINDOW_SIZE, WINDOW_TITLE, WINDOW_WIDTH)
-from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS, SETTINGS, SETUP,
+from blackjack.ui.states import (BETTING, BOT_INFO, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS, SETTINGS, SETUP,
                                  SIMULATION,
                                  TRANSITIONS, state_for_phase)
-from blackjack.ui.widgets import Button
+from blackjack.ui.toolbar import clicked_chip, draw_toolbar
 
 MOUSE_EVENTS = (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION)
 TABLE_STATES = (DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS)    # states that show the table
+COUNT_STATES = (BETTING, *TABLE_STATES)         # screens with the panels and toolbar (not setup: keys are typed there)
+NEXT_STEP_KEY = pygame.K_SPACE                  # in step mode: the next bot move (BJ-56)
 SPEED_KEY = pygame.K_F2                         # fast / normal speed (BJ-29); works on every screen
-SPEED_BUTTON = (WINDOW_WIDTH - 266, WINDOW_HEIGHT - 60, 250, 44)        # bottom right, on the table screens
-COUNT_KEY = pygame.K_c                          # show / hide the count panel (BJ-30)
-COUNT_STATES = (BETTING, *TABLE_STATES)         # screens with the count panel (not setup: C is typed there)
+# Everything you can turn on and off on the betting / table screens, by name: (key, keycap text, label).
+# Each one is a chip on the toolbar too (toolbar.py); clicking the chip does the same as the key
+TOGGLES = {
+    "count": (pygame.K_c, "C", "Count"),        # the count panel (BJ-30)
+    "edge": (pygame.K_e, "E", "Edge"),          # the shoe edge and each seat's expected $ (BJ-62), betting only
+    "bots": (pygame.K_v, "V", "Bot view"),      # how each bot decides / bets (BJ-56)
+    "log": (pygame.K_l, "L", "Bot log"),        # the last few bot decisions as text (BJ-31), table screens
+    "step": (pygame.K_F3, "F3", "Step mode"),   # bot moves wait for Space (BJ-56), table screens
+    "speed": (SPEED_KEY, "F2", "Fast"),         # fast speed (BJ-29)
+}
+CHIPS_ON = {BETTING: ("count", "edge", "bots", "step", "speed")}     # which chips each screen shows
+TABLE_CHIPS = ("count", "bots", "log", "step", "speed")
 
 
 class App:
@@ -40,7 +51,11 @@ class App:
     # them, so screens never think about window size.
     # Opens fullscreen by default (START_FULLSCREEN); F11 toggles fullscreen (the Settings screen also picks
     # a window size, BJ-81), F2 fast / normal speed,
-    # C shows / hides the count panel (betting and table screens), except in a count quiz round (BJ-46).
+    # On the betting and table screens every panel can be turned on and off (TOGGLES): C count, E edge,
+    # V bot view, L bot log (V and L share a spot: turning one on turns the other off), F3 step mode (each
+    # bot move waits for Space; dealing and the dealer still play on their own), F2 speed. The toolbar
+    # along the bottom shows each one's key and whether it's on, and clicking a chip works like the key.
+    # The count stays hidden all through a count quiz round (BJ-46), and the edge hides with the count.
 
     def __init__(self, fullscreen=START_FULLSCREEN):
         # Opens the window (fullscreen unless told otherwise), loads fonts and card images,
@@ -61,10 +76,14 @@ class App:
         self.fit_canvas()
 
         self.fast = False                               # fast speed: automatic moves wait FAST_SPEED as long
-        self.speed_button = Button(SPEED_BUTTON, self.speed_label())
         self.show_count = True                          # count panel shown; hidden = practice counting yourself
+        self.show_edge = False                          # edge panel and Expected column (BJ-62); off to start
+        self.show_log = False                           # bot log instead of the bot view, top right (BJ-31)
         self.count_quiz = CountQuiz(every=0)            # off; Count trainer mode on setup turns it on (BJ-46)
         self.decision_log = DecisionLog()               # the last few bot decisions, for the panel (BJ-31)
+        self.show_decisions = True                      # bot view: decisions in a round, bets between (BJ-56)
+        self.step_mode = False                          # bot moves wait for Space (BJ-56)
+        self.step_pending = False                       # Space was pressed: play the next bot move
         self.click_guard = 0.0                          # seconds left during which clicks are ignored
 
         self.table: Table | None = None                 # the game session, made on the setup screen
@@ -84,14 +103,73 @@ class App:
 
     # Speed of the automatic moves (BJ-29)
 
-    def speed_label(self):
-        # The speed button's text for the current speed
-        return f"Speed: {'Fast' if self.fast else 'Normal'} (F2)"
-
     def toggle_speed(self):
-        # Switches between normal and fast speed (F2 or the speed button)
+        # Switches between normal and fast speed (F2 or the toolbar)
         self.fast = not self.fast
-        self.speed_button.label = self.speed_label()
+
+    # Panels and the toolbar
+
+    def count_visible(self):
+        # True when the count panel is showing its numbers (on, and not a quiz round)
+        return self.show_count and not self.quiz_hides_count()
+
+    def edge_visible(self):
+        # The edge would give the count away, so it only shows while the count does
+        return self.show_edge and self.count_visible()
+
+    def toolbar_chips(self):
+        # The chips for the current screen (toolbar.py): each toggle's key, label, whether it's on, and
+        # whether it can be used right now (with a note why not)
+        names = CHIPS_ON.get(self.state, TABLE_CHIPS if self.state in TABLE_STATES else ())
+        states = {"count": self.show_count, "edge": self.show_edge, "bots": self.show_decisions,
+                  "log": self.show_log, "step": self.step_mode, "speed": self.fast}
+        chips = []
+        for name in names:
+            _, cap, label = TOGGLES[name]
+            available, note = True, ""
+            if name == "count" and self.quiz_hides_count():
+                available, note = False, "quiz round"
+            elif name == "edge" and not self.count_visible():
+                available, note = False, "needs the count"
+            elif name == "bots" and self.state == BETTING and not self.count_visible():
+                available, note = False, "needs the count"      # the bots' bet math shows the count
+            chips.append({"name": name, "key": cap, "label": label, "on": states[name], "available": available,
+                          "note": note})
+        return chips
+
+    def toggle(self, name):
+        # Turns one panel / mode on or off (its key or its chip); does nothing if it can't be used right now
+        chip = next((c for c in self.toolbar_chips() if c["name"] == name), None)
+        if chip is None or not chip["available"]:
+            return
+        if name == "count":
+            self.show_count = not self.show_count
+        elif name == "edge":
+            self.show_edge = not self.show_edge
+        elif name == "bots":
+            self.show_decisions = not self.show_decisions
+            self.show_log = self.show_log and not self.show_decisions      # they share a spot
+        elif name == "log":
+            self.show_log = not self.show_log
+            self.show_decisions = self.show_decisions and not self.show_log
+        elif name == "step":
+            self.toggle_step_mode()
+        else:
+            self.toggle_speed()
+
+    def draw_toolbar(self, surface):
+        # The toolbar for the current screen (the betting and table screens call this)
+        draw_toolbar(surface, self.toolbar_chips())
+
+    def toggle_step_mode(self):
+        # Step mode on / off (F3); turning it off lets the bots play on their own again
+        self.step_mode = not self.step_mode
+        self.step_pending = False
+
+    def take_step(self):
+        # In step mode: True once per Space press (the bot turn screen plays one move for it)
+        pending, self.step_pending = self.step_pending, False
+        return pending
 
     def delay(self, seconds):
         # How long a wait of `seconds` (at normal speed) lasts at the current speed
@@ -258,16 +336,22 @@ class App:
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
             if self.state in (SETTINGS, SIMULATION):
                 self.change_state(SETUP)                # Esc on Settings / Simulation means Back, not quit
+            elif self.state == BOT_INFO:
+                self.screens[BOT_INFO].go_back()        # a bot's page -> the overview -> setup
             else:
                 self.running = False
         elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
             self.toggle_fullscreen()
-        elif (event.type == pygame.KEYDOWN and event.key == SPEED_KEY) or \
-                (self.state in TABLE_STATES and self.speed_button.is_clicked(event)):
-            self.toggle_speed()
-        elif event.type == pygame.KEYDOWN and event.key == COUNT_KEY and self.state in COUNT_STATES:
-            if not self.quiz_hides_count():             # no peeking during a quiz round
-                self.show_count = not self.show_count
+        elif event.type == pygame.KEYDOWN and event.key == SPEED_KEY and self.state not in COUNT_STATES:
+            self.toggle_speed()                         # F2 works everywhere; on these screens via toggle()
+        elif event.type == pygame.KEYDOWN and self.state in COUNT_STATES and \
+                any(event.key == k for k, _, _ in TOGGLES.values()):
+            self.toggle(next(name for name, (k, _, _) in TOGGLES.items() if k == event.key))
+        elif self.state in COUNT_STATES and self.click_guard == 0 and clicked_chip(self.toolbar_chips(), event):
+            self.toggle(clicked_chip(self.toolbar_chips(), event))
+        elif (event.type == pygame.KEYDOWN and event.key == NEXT_STEP_KEY and self.step_mode
+              and self.state == BOT_TURNS):
+            self.step_pending = True
         elif event.type == pygame.MOUSEBUTTONDOWN and self.click_guard > 0:
             return                                      # the rest of a double-click that changed screens
         else:

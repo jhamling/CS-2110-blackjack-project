@@ -3,6 +3,7 @@ import pygame
 from blackjack.constants import PLAYER_TURN as TABLE_PLAYER_TURN
 from blackjack.ui.count_panel import draw_count_panel
 from blackjack.ui.decision_log import draw_decision_log
+from blackjack.ui.decision_view import draw_decision_view
 from blackjack.ui.screens.base import Screen, TimedScreen
 from blackjack.ui.table_view import draw_table as draw_round_table
 from blackjack.ui.widgets import Button
@@ -11,13 +12,17 @@ from blackjack.ui.settings import BOT_DELAY, DEAL_DELAY, DEALER_DELAY, WINDOW_WI
 
 def draw_table(screen, surface, prompt=""):
     # The round view (blackjack/ui/table_view.py) on the felt, with the screen's message under the prompt,
-    # the count panel top left (C shows / hides it), the bot decision log top right, and the speed
-    # button bottom right (F2 does the same; the app handles both keys)
+    # the panels that are on (count top left; top right the bot view, BJ-56, or the bot log, BJ-31) and the
+    # toolbar along the bottom that turns them on and off (the app handles its keys and clicks)
+    app = screen.app
     Screen.draw(screen, surface)
-    draw_round_table(surface, screen.app.table, prompt, screen.message)
-    draw_count_panel(surface, screen.app.table, screen.app.show_count, quiz=screen.app.quiz_hides_count())
-    draw_decision_log(surface, screen.app.decision_log)
-    screen.app.speed_button.draw(surface, screen.app.mouse_pos())
+    draw_round_table(surface, app.table, prompt, screen.message)
+    draw_count_panel(surface, app.table, app.show_count, quiz=app.quiz_hides_count())
+    if app.show_decisions:
+        draw_decision_view(surface, app.table, app.step_mode)
+    elif app.show_log:
+        draw_decision_log(surface, app.decision_log)
+    app.draw_toolbar(surface)
 
 
 # PLAYER_TURN buttons: (action, label key, keyboard key), left to right
@@ -67,12 +72,27 @@ class DealingScreen(RoundScreen):
 
 
 class BotTurnsScreen(RoundScreen):
-    # BOT_TURNS: each bot decides one move at a time (automatic)
-    prompt = "Bots are playing..."
+    # BOT_TURNS: each bot decides one move at a time (automatic). In step mode (F3, BJ-56) each move waits
+    # for Space instead of the timer, so the decision view can be read
 
     def __init__(self, app):
         # One bot decision every BOT_DELAY seconds
         super().__init__(app, BOT_DELAY)
+
+    @property
+    def prompt(self):
+        # What's happening, and in step mode how to move on
+        if self.app.step_mode:
+            return "Step mode: Space for the next bot move · F3 to play on"
+        return "Bots are playing..."
+
+    def update(self, dt):
+        # Timed like the other automatic screens, except in step mode: one move per Space
+        if not self.app.step_mode:
+            super().update(dt)
+        elif self.app.take_step():
+            self.app.table.step()
+            self.app.follow_table()
 
 
 class DealerTurnScreen(RoundScreen):

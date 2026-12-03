@@ -24,4 +24,5 @@ class BasicStrategyBot(Bot):
         if CHARTS[key[0]].get(key[1:]) == DOUBLE and action == HIT:
             reason += " (chart says double, but can't double this hand)"
         return self.make_record(action, reason, chart_key=key, tables_checked=checked,
-                                true_count=counter.trueCount(shoe), bet_units=hand.bet / MIN_BET)
+                                true_count=counter.trueCount(shoe), bet_units=hand.bet / MIN_BET,
+                                total=hand.get_value())

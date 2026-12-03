@@ -22,15 +22,18 @@ Run everything from the project folder, not from inside `blackjack/`.
 ## How to play
 
 1. **Setup:** type your name, pick the number of decks (1–8), and choose which bots sit at the table.
-   **How the bots work** explains each one. **Simulation mode** runs the bots on their own (see
-   [Simulate the bots](#simulate-the-bots)). **Settings** (top right) picks the resolution and
+   **How the bots work** sums each one up on a card; click it (**More info**) for its page: its whole
+   strategy chart (Hi-Lo's count deviations outlined, and for Mimic every cell where basic strategy plays
+   differently), each card's count value, its bet sizes and its simulated edge. **Simulation mode**
+   runs the bots on their own (see [Simulate the bots](#simulate-the-bots)). **Settings** (top right) picks the resolution and
    windowed or fullscreen.
 2. **Betting:** type a bet or use the chip buttons, then **Deal**. The bots place their bets when you
-   lock in yours. The **edge panel** (top right) shows the shoe's estimated edge from the true count,
-   and each seat's **bet × edge**: what that bet is expected to win or lose (see [Edge and EV](#edge-and-ev)).
-   Before you lock in, the bots' bets (in gray) and bars are previews: what each would bet at this count.
+   lock in yours; until then their bets show in gray as previews (what each would bet at this count).
+   Turn on **Edge** (`E`) to see the shoe's estimated edge (right side) and an **Expected** column: what
+   each bet is expected to win or lose (see [Edge and EV](#edge-and-ev)).
 3. **Your turn:** hit, stand, double down or split. Dealing, the bots' moves and the dealer play out
-   one card at a time.
+   one card at a time. The **bot decision view** (top right) shows how each bot made its latest move
+   (see [Watching the bots decide](#watching-the-bots-decide)).
 4. **Results:** every hand shows WIN / LOSS / PUSH / BUST and the amount. **Next round** or **Cash out**.
 5. **Summary:** every seat ranked by final bankroll, with wins / losses / pushes, net $ and a chart of
    each bankroll over the rounds: solid is what happened, dashed is what the bets were expected to
@@ -46,7 +49,7 @@ Every button can be clicked. These keys do the same things:
 | Screen | Keys |
 | --- | --- |
 | Setup | type your name · `↑` `↓` decks · `Enter` start |
-| How the bots work | `Backspace` back |
+| How the bots work | click a bot or `1`-`4` its page · `Left` / `Right` other bots · `Backspace` / `Esc` back |
 | Simulation mode | `←` `→` rounds per bot · click − / + for bankroll and table max · `Enter` run · `G` chart / table · `Esc` or `Backspace` back |
 | Settings | click a resolution and Windowed / Fullscreen · `Enter` apply · `Esc` or `Backspace` back |
 | Betting | type the bet · `↑` `↓` ±$10 · `Enter` deal · `X` cash out |
@@ -54,14 +57,27 @@ Every button can be clicked. These keys do the same things:
 | Results | `Enter` next round · `X` cash out (Count trainer quiz rounds: type the running count, `Enter` to answer first) |
 | Summary | `Enter` new game · `Esc` quit |
 
-On any screen with the table:
+### Panels and the toolbar
 
-| Key | Does |
-| --- | --- |
-| `C` | show / hide the count panel (hidden = practice counting yourself; does nothing in a quiz round) |
-| `F2` | normal / fast speed (also the **Speed** button, bottom right) |
-| `F11` | fullscreen / window, each at the resolution picked for it in Settings |
-| `Esc` | quit (on the Settings and Simulation screens: back) |
+The betting and table screens start simple: the **count** (top left) and the **bot view** (how the
+bots decide and bet). Everything else is off until you want it. The **toolbar** along the bottom lists
+what you can turn on and off, each with its key and whether it's on; click a chip or press its key.
+Every panel looks the same: a title top left and its key top right.
+
+| Key | Toggles | Where |
+| --- | --- | --- |
+| `C` | **Count**: running / true count, decks left, the cut card (hidden = practice counting yourself) | top left |
+| `E` | **Edge**: the shoe's edge and each seat's expected $ (betting screen; off to start) | right |
+| `V` | **Bot view**: how each bot made its last move, and between rounds why it bets what it does | top right |
+| `L` | **Bot log**: the last few bot decisions as text (shares the top right with the bot view) | top right |
+| `F3` | **Step mode**: each bot move waits for `Space`, so you can read it | |
+| `F2` | **Fast** speed | |
+
+The edge and the bots' bet math would give the count away, so their chips read "needs the count" and
+can't be turned on while the count is hidden (or during a count quiz round).
+
+Anywhere: `F11` fullscreen / window (each at the resolution picked for it in Settings) · `Esc` quit (on
+the Settings and Simulation screens: back).
 
 Buttons that can't be used right now are grayed out, and their keys are ignored too.
 
@@ -173,6 +189,26 @@ more rounds the solid lines close in on the dashed ones. Mimic gets there fastes
 expected loss is large; the counters' small edge needs 100,000 rounds to stand out from the swings.
 **Table** (or `G`) goes back.
 
+## Watching the bots decide
+
+The bot view (`V`, on to start; `L` shows the plain bot log in its place) is drawn only from the
+bots' decision records, so it shows exactly what each bot looked at:
+
+- **Mimic:** its one rule, "total < 17 -> hit", and this hand's total against it (`15 < 17 -> HIT`).
+- **Basic, Hi-Lo, KO:** seven rows of the strategy chart around the hand, every dealer up card across,
+  the cell it looked up outlined. Above the grid, `pairs -> soft -> hard` shows which tables it
+  checked: the one it used in gold, a pair it didn't split crossed out.
+- **Hi-Lo deviations:** when the count overrides the chart, the chart's cell is crossed out and the
+  line reads e.g. `chart says HIT, TC +3.0 -> STAND`. On other hands the note says whether this hand
+  has a deviation and at what count.
+- **Between rounds** (betting screen, top right): Mimic and Basic `flat bet $10`; Hi-Lo
+  `RC +18 ÷ 6.0 decks = TC +3.0` and `-> 3 units = $30` over its bet ramp (one box per unit up to the
+  table max: 5 at $50), with a marker at the true count; KO `KO RC -2 ≥ key -4: big bet`. These show
+  before you lock in, like the edge panel, and hide with the count since they'd give it away.
+
+**Step mode** (`F3`) is for reading along, e.g. in a demo: the bots' turn waits for `Space` before each
+move. Dealing and the dealer still play on their own. `F3` again lets the bots play on.
+
 ## Edge and EV
 
 The edge panel and the dashed chart lines keep skill apart from luck. The **shoe edge** is a
@@ -186,10 +222,10 @@ for a round is its bet × (shoe edge + its play edge). The play edge is 0 for ba
 Hi-Lo, KO, and you: you're measured against perfect basic play) and -5.5% for Mimic, whose
 dealer-style play loses 5.67% to basic strategy's 0.18% over 1,000,000 rounds.
 
-Flat bettors' bars barely move. Hi-Lo and KO bet more when the count is high, so their bars jump
+Flat bettors' expected $ barely moves. Hi-Lo and KO bet more when the count is high, so theirs jumps
 exactly when the edge is on their side. That is the whole of card counting. On the summary chart the
-gap between a seat's solid and dashed line is luck; where the dashed line heads is skill. The edge
-panel hides with the count (`C`, or a count quiz round), since it would give the count away.
+gap between a seat's solid and dashed line is luck; where the dashed line heads is skill. Turn the edge
+on with `E`; it hides with the count (`C`, or a count quiz round), since it would give the count away.
 
 **From the command line:**
 
@@ -243,7 +279,7 @@ blackjack/
   players/              Player, the Bot base class, the four bots, the strategy chart
   ui/                   everything pygame: the App and main loop, one screen per game state
                         (screens/), the table view, count panel, edge panel, expected vs actual
-                        chart (ev_chart.py), decision log, widgets, settings
+                        chart (ev_chart.py), decision log and decision view, widgets, settings
                         (sizes, colors, delays); terminal.py is the text version
 tests/                  unittest tests, one file per area
 ```

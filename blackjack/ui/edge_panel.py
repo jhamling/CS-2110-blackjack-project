@@ -1,29 +1,23 @@
 import pygame
 
 from blackjack.ui.draw import draw_text, line as draw_line, rect as draw_rect, text_size
-from blackjack.ui.settings import (FELT_DARK, GOLD, GRAY, RED, RESULT_COLORS, SHOE_LEFT, SMALL_SIZE, TEXT_SIZE,
-                                   WHITE, WINDOW_WIDTH)
+from blackjack.ui.panel import draw_panel
+from blackjack.ui.settings import (BODY_SIZE, CAPTION_SIZE, GRAY, RED, RESULT_COLORS, SHOE_LEFT, WHITE,
+                                   WINDOW_WIDTH)
 
-# Edge / EV panel (BJ-62): skill apart from luck. Drawn top right on the betting screen, between rounds.
-#   Shoe edge    a meter for the estimated edge on the next round from the true count (Table.shoe_edge):
-#                left of center = house favored, right = player favored
-#   One bar per seat: this round's bet x edge, the dollars it expects to win (+) or lose (-) on the bet.
-#                Flat bettors barely move; Hi-Lo and KO jump when the count is high because they bet more.
-#                Before you lock in, yours previews the bet in the box and each bot's what it would bet
-#                at this count (Table.preview_bet); after, what was actually placed
-# The edge comes from the true count, so the panel hides whenever the count does (C, or a count quiz round).
+# Edge / EV (BJ-62): skill apart from luck, on the betting screen between rounds. E (or its toolbar chip)
+# turns it on; it's off to start, and hides whenever the count does (C, or a count quiz round), since the
+# edge comes from the true count and would give it away. Two parts:
+#   Shoe edge panel (right)       the estimated edge on the next round from the true count (Table.shoe_edge),
+#                                 as a meter: left of center = house favored, right = player favored
+#   Expected column (seat table)  each seat's bet x edge (seat_ev): the dollars it expects to win (+) or
+#                                 lose (-) on this bet. Flat bettors barely move; Hi-Lo and KO jump when the
+#                                 count is high because they bet more. Before you lock in, yours previews the
+#                                 bet in the box and each bot's what it would bet now (Table.preview_bet)
 
-PANEL = pygame.Rect(WINDOW_WIDTH - 16 - 320, 8, 320, 330)
-HIDDEN_PANEL = pygame.Rect(PANEL.left, PANEL.top, PANEL.width, 64)
-PANEL_RADIUS = 12
-PADDING = 16
-METER = pygame.Rect(PANEL.left + PADDING, PANEL.top + 84, PANEL.width - 2 * PADDING, 14)
-METER_MAX_EDGE = 0.02           # the meter (and each seat's bar) runs from -2% to +2%
-SEATS_TOP = PANEL.top + 172     # one row per seat under the meter
-SEAT_ROW = 30
-NAME_WIDTH = 92                 # seat name column; the bar starts after it
-SEAT_BAR_WIDTH = 120
-BAR_HEIGHT = 12
+PANEL = pygame.Rect(WINDOW_WIDTH - 16 - 370, 266, 370, 128)     # right side, under the bots' bets
+METER = pygame.Rect(PANEL.left + 14, PANEL.top + 80, PANEL.width - 28, 14)
+METER_MAX_EDGE = 0.02           # the meter runs from -2% to +2%
 ZERO_MARK = 4                   # the zero line sticks out this far above and below a bar
 
 
@@ -76,36 +70,15 @@ def seat_ev(table, player, preview_bet=None):
     return None
 
 
-def draw_edge_panel(surface, table, visible=True, preview_bet=None):
-    # The panel (or a small 'hidden' one when the count is hidden). preview_bet = the amount in your bet box
-    if not visible:
-        draw_rect(surface, FELT_DARK, HIDDEN_PANEL, border_radius=PANEL_RADIUS)
-        draw_text(surface, "Edge hidden", (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 10), TEXT_SIZE, GOLD)
-        draw_text(surface, "It would give the count away",
-                  (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 38), SMALL_SIZE, GRAY)
-        return
-
+def draw_edge_panel(surface, table):
+    # The shoe edge panel: the edge in big numbers, the true count it comes from, and the meter
     edge = table.shoe_edge()
-    true_count = table.counter.trueCount(table.shoe)
-    draw_rect(surface, FELT_DARK, PANEL, border_radius=PANEL_RADIUS)
-    draw_text(surface, "Shoe edge", (PANEL.left + PADDING, PANEL.top + 12), TEXT_SIZE, GOLD)
+    area = draw_panel(surface, PANEL, "Shoe edge", "E")
     value = percent(edge)
-    draw_text(surface, value, (PANEL.right - PADDING - text_size(value, TEXT_SIZE)[0], PANEL.top + 12), TEXT_SIZE,
-              edge_color(edge))
-    draw_text(surface, f"from true count {true_count:+.1f}", (PANEL.left + PADDING, PANEL.top + 46), SMALL_SIZE, GRAY)
+    draw_text(surface, value, (area.left, area.top), BODY_SIZE + 6, edge_color(edge))
+    note = f"from true count {table.counter.trueCount(table.shoe):+.1f}"
+    draw_text(surface, note, (area.right - text_size(note, CAPTION_SIZE)[0], area.top + 6), CAPTION_SIZE, GRAY)
     draw_centered_bar(surface, METER, edge, METER_MAX_EDGE)
-    draw_text(surface, "house", (METER.left, METER.bottom + 6), SMALL_SIZE, GRAY)
-    draw_text(surface, "you", (METER.right - text_size("you", SMALL_SIZE)[0], METER.bottom + 6), SMALL_SIZE, GRAY)
-
-    # Each seat's bet x edge; the bars' ends are the table max bet at a 2% edge, so a flat minimum bet
-    # barely moves its bar and a counter's big bet on a high count fills it
-    scale = table.max_bet * METER_MAX_EDGE
-    draw_text(surface, "Bet × edge this round", (PANEL.left + PADDING, SEATS_TOP - 30), SMALL_SIZE, GOLD)
-    for row, player in enumerate(table.players):
-        y = SEATS_TOP + row * SEAT_ROW
-        draw_text(surface, player.name[:9], (PANEL.left + PADDING, y), SMALL_SIZE, GOLD if row == 0 else WHITE)
-        bar = pygame.Rect(PANEL.left + PADDING + NAME_WIDTH, y + 4, SEAT_BAR_WIDTH, BAR_HEIGHT)
-        ev = seat_ev(table, player, preview_bet if row == 0 else None)
-        draw_centered_bar(surface, bar, ev or 0, scale)
-        text, color = (ev_text(ev), edge_color(ev)) if ev is not None else ("?", GRAY)
-        draw_text(surface, text, (PANEL.right - PADDING - text_size(text, SMALL_SIZE)[0], y), SMALL_SIZE, color)
+    draw_text(surface, "house", (METER.left, METER.bottom + 6), CAPTION_SIZE, GRAY)
+    draw_text(surface, "you", (METER.right - text_size("you", CAPTION_SIZE)[0], METER.bottom + 6), CAPTION_SIZE,
+              GRAY)
