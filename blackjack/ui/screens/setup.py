@@ -1,3 +1,5 @@
+import random
+
 import pygame
 
 from blackjack.constants import MAX_DECKS, MAX_NAME_LENGTH, MIN_DECKS, QUIZ_EVERY
@@ -101,6 +103,8 @@ class SetupScreen(Screen):
         if not self.name_is_valid():
             self.name_box.show_error("Enter your name to start")
             return
+        if self.app.seed is not None:
+            random.seed(self.app.seed)          # --seed / --demo: the same shoes every game (BJ-60)
         try:
             self.app.table = create_table(self.chosen_bots(), num_decks=self.decks, player_name=self.name)
         except ValueError as error:

@@ -15,6 +15,8 @@ Needs **Python 3.10 or newer** (tested on 3.12) and pygame. From the project fol
 pip install pygame          # or: pip install -r requirements.txt  (pygame 2.6.1)
 python main.py              # the game (opens fullscreen; F11 for a window, Esc to quit)
 python main.py --terminal   # text-only version in the terminal
+python main.py --seed 7     # the same shoes every game (any number)
+python main.py --demo       # the live demo: seed 2155, 2 decks (script: docs/demo.md)
 ```
 
 Run everything from the project folder, not from inside `blackjack/`.
@@ -302,7 +304,7 @@ opening a window.
 main.py                 starts the game (--terminal for the text version)
 simulate.py             bots-only simulation: each bot's edge
 assets/cards/           card images (52 faces + 1 back)
-docs/                   test notes and simulation results for the report
+docs/                   test notes, simulation results and the demo script
 blackjack/
   constants.py          table rules and shared names (bet limits, payouts, count values, ...)
   cards/                Card, Hand (totals, soft aces, blackjack, split), Shoe (cut card, reshuffle)

@@ -219,7 +219,7 @@ class SimulationScreen(Screen):
         self.chart_every = chart_every(self.rounds)
         self.waiting = list(BOTS.values())
         self.current = None
-        self.seed = random.randrange(10 ** 9)
+        self.seed = self.app.seed if self.app.seed is not None else random.randrange(10 ** 9)   # --seed: same run
         self.update_buttons()
 
     def change_rounds(self, step):
