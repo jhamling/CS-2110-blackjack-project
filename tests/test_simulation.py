@@ -6,7 +6,7 @@ from blackjack.cards.shoe import Shoe, ShoeView
 from blackjack.constants import KO_BIG_BET_UNITS, LOSSES, MAX_BET, MIN_BET, PUSHES, RAMP_MAX_UNITS, WINS
 from blackjack.counting.counter import Counter
 from blackjack.game.table import Table
-from blackjack.players.strategy_chart import HI_LO_DEVIATIONS
+from blackjack.players.strategy_chart import HI_LO_DEVIATIONS, HI_LO_SURRENDER
 from blackjack.game.simulation import BOTS, Simulation, bet_unit, simulate
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
 from blackjack.players.hilo_bot import HiLoBot
@@ -36,9 +36,10 @@ class TestSimulation(unittest.TestCase):
 
     def test_hilo_without_deviations_sees_same_hands_as_basic(self):
         # Same chart + same seed = identical cards and results; only the bet sizes differ.
-        # Deviations (BJ-45) change some plays, so they're switched off for this check
+        # Deviations (BJ-45) and the Fab 4 surrenders (BJ-70) change some plays, so they're switched off for
+        # this check. Insurance (BJ-68) only moves money, never cards, so it can stay on
         basic = simulate(BasicStrategyBot, 2000, seed=9)
-        with patch.dict(HI_LO_DEVIATIONS, clear=True):
+        with patch.dict(HI_LO_DEVIATIONS, clear=True), patch.dict(HI_LO_SURRENDER, clear=True):
             hilo = simulate(HiLoBot, 2000, seed=9)
         for key in ("hands", WINS, LOSSES, PUSHES):
             self.assertEqual(basic[key], hilo[key], key)
