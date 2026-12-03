@@ -1,4 +1,4 @@
-from blackjack.constants import MIN_BET, MAX_BET, BET
+from blackjack.constants import MIN_BET, MAX_BET, BET, NO_INSURANCE
 from blackjack.players import strategy_chart
 from blackjack.players.player import Player
 
@@ -7,6 +7,7 @@ class Bot(Player):
     # Base class for computer seats. Table asks the bot for every decision instead of hard-coding them:
     #   choose_bet(...)    before the deal
     #   choose_action(...) once per hit / stand / split
+    #   choose_insurance(...) when the dealer shows an Ace (BJ-68)
     # Both return a decision record (dict, see make_record) that the decision log / UI draws.
     #
     # Bots only see what a real player sees: their own hand, the dealer's up card, the shared
@@ -27,6 +28,12 @@ class Bot(Player):
         return self.make_record(BET, f"Flat bet: always the table minimum (${amount})",
                                 true_count=counter.trueCount(shoe),
                                 amount=amount, bet_units=amount / min_bet)
+
+    def choose_insurance(self, counter, shoe):
+        # Returns an insurance record; record["action"] is INSURE or NO_INSURANCE. Default: never insures
+        # (Mimic, Basic, KO: K-O Rookie has no insurance play)
+        return self.make_record(NO_INSURANCE, "Never takes insurance", true_count=counter.trueCount(shoe),
+                                amount=self.insurance_cost())
 
     def choose_action(self, hand, dealer_up_card, counter, shoe):
         # Returns an action record; record["action"] is HIT, STAND or SPLIT. Every strategy defines this
@@ -59,7 +66,7 @@ class Bot(Player):
             "deviation": deviation,                             # True when the count overrode the chart
             "true_count": true_count,
             "running_count": running_count,                     # the bot's own running count (KO, BJ-47)
-            "amount": amount,                                   # bet size (BET records only)
+            "amount": amount,                                   # bet size (BET records), insurance stake (insurance)
             "bet_units": bet_units,                             # bet / table minimum
             "total": total,                                     # the hand's total when it decided (plays only)
         }

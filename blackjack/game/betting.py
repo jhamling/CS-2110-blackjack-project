@@ -1,5 +1,5 @@
 from blackjack.constants import (MIN_BET, MAX_BET, BLACKJACK_PAYOUT, BASE_EDGE, EDGE_PER_TRUE_COUNT, WINS, LOSSES,
-                                 PUSHES, BLACKJACK)
+                                 PUSHES, BLACKJACK, INSURANCE_PAYOUT)
 
 
 def estimated_edge(true_count):
@@ -61,6 +61,14 @@ def payout(bet, outcome):
     if outcome == PUSHES:
         return bet                            # bet back
     return 0                                  # loss
+
+
+def insurance_payout(stake, dealer_blackjack):
+    # What an insurance bet returns to the bankroll (the stake was already taken out): the stake plus 2:1
+    # when the dealer has blackjack, nothing otherwise. e.g. $5 -> $15 or $0
+    if dealer_blackjack:
+        return stake + stake * INSURANCE_PAYOUT
+    return 0
 
 
 def remove_broke_players(players):

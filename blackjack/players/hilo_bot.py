@@ -1,8 +1,8 @@
 import math
 
-from blackjack.constants import BET, DOUBLE, MIN_BET, MAX_BET, RAMP_START_TC, RAMP_MAX_UNITS, RAMP_UNITS_PER_TC
+from blackjack.constants import BET, DOUBLE, INSURE, NO_INSURANCE, MIN_BET, MAX_BET, RAMP_START_TC, RAMP_MAX_UNITS, RAMP_UNITS_PER_TC
 from blackjack.players.basic_strategy_bot import BasicStrategyBot
-from blackjack.players.strategy_chart import HI_LO_DEVIATIONS, describe
+from blackjack.players.strategy_chart import HI_LO_DEVIATIONS, HI_LO_INSURANCE, describe
 
 
 def ramp_units(true_count, max_units=RAMP_MAX_UNITS):
@@ -29,6 +29,7 @@ class HiLoBot(BasicStrategyBot):
     # strategy_chart.lookup), with two counting changes:
     #   - bet = ramp_units(TC) x table minimum, never over the bankroll (or the table max)
     #   - play deviations (HI_LO_DEVIATIONS): at certain true counts it overrides the chart
+    #   - insurance (HI_LO_INSURANCE, BJ-68): takes it at TC >= +3, when the bankroll covers it
 
     strategy = "Hi-Lo"
 
@@ -54,6 +55,21 @@ class HiLoBot(BasicStrategyBot):
         record["action"] = deviation.play
         record["deviation"] = True
         return record
+
+    def choose_insurance(self, counter, shoe):
+        # Insures at TC >= +3: enough 10s left that the dealer's Ace has blackjack over 1 time in 3
+        true_count = counter.trueCount(shoe)
+        rule = HI_LO_INSURANCE
+        if not rule.applies(true_count):
+            return self.make_record(NO_INSURANCE, f"TC {true_count:+.1f} < {rule.index:+d} -> no insurance",
+                                    true_count=true_count, amount=self.insurance_cost())
+        if not self.can_insure():
+            return self.make_record(NO_INSURANCE, f"TC {true_count:+.1f} >= {rule.index:+d}, but bankroll can't "
+                                    f"cover ${self.insurance_cost():,.2f}", true_count=true_count,
+                                    amount=self.insurance_cost())
+        return self.make_record(INSURE, f"TC {true_count:+.1f} >= {rule.index:+d} -> insure "
+                                f"(${self.insurance_cost():g})", true_count=true_count, amount=self.insurance_cost(),
+                                deviation=True)
 
     def choose_bet(self, counter, shoe, min_bet=MIN_BET, max_bet=MAX_BET):
         # Bets more when the true count is high: ramp_units(true count) units of the minimum bet,

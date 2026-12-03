@@ -1,6 +1,5 @@
-from blackjack.constants import (MIN_BET, MAX_BET, WINS, LOSSES, PUSHES,
-                                 DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN, DEALER_TURN,
-                                 SETTLE, ROUND_OVER)
+from blackjack.constants import (MIN_BET, MAX_BET, WINS, LOSSES, PUSHES, DEALING, INSURANCE, INSURE, NO_INSURANCE,
+                                 DEALER_CHECK, PLAYER_TURN, BOT_TURN, DEALER_TURN, SETTLE, ROUND_OVER)
 from blackjack.game.betting import bet_problem
 from blackjack.game.seating import create_table
 from blackjack.players.roster import BOTS
@@ -14,6 +13,14 @@ def play_round(table):
     # One round after bets are in: deal, turns, dealer, results
     while table.phase != ROUND_OVER:
         phase = table.phase
+        if phase == INSURANCE and table.waiting_for_input():
+            you = table.insurance_waiting[0]
+            answer = input(f"Dealer shows an Ace. Insurance for ${you.insurance_cost():g} (pays 2:1)? (y/n): ")
+            if answer.strip() == "y" and not you.can_insure():
+                print("Can't insure: your bankroll can't cover half your bet")
+                continue
+            table.insure(you, answer.strip() == "y")
+            continue
         if phase == PLAYER_TURN:
             hand = table.current_hand(table.active)
             print(f"\nYour hand: {hand}   Dealer shows: {table.dealer.get_up_card()}   "
@@ -42,6 +49,10 @@ def play_round(table):
             for player in table.seated():
                 print(f"{player.name}: {player.hands[0]}")
             print(f"Dealer: {table.dealer}")
+        elif phase == INSURANCE:
+            for record in table.decision_log:
+                if record["round"] == table.round_number and record["action"] in (INSURE, NO_INSURANCE):
+                    print(f"  {record['bot']}: {record['reason']}")
         elif phase == DEALER_CHECK:
             if table.phase == SETTLE and table.dealer.hand.is_blackjack():
                 print(f"Dealer has blackjack! {table.dealer}")
@@ -58,6 +69,9 @@ def play_round(table):
     print(f"\nDealer final: {table.dealer}")
     for player, hand, result, net in table.round_results():
         print(f"  {player.name}: {hand} -> {result} {net:+}")
+    for player in table.seated():
+        if player.insurance:
+            print(f"  {player.name}: insurance {player.insurance_net:+}")
 
 
 def print_summary(table):

@@ -6,6 +6,7 @@ from blackjack import constants as table    # table phases: table.BETTING == "be
 SETUP = "SETUP"                 # pick bots and decks (input)
 BETTING = "BETTING"             # pick a bet (input)
 DEALING = "DEALING"             # cards go out one at a time (automatic)
+INSURANCE = "INSURANCE"         # dealer shows an Ace: take insurance or not (input), bots decide (BJ-68)
 PLAYER_TURN = "PLAYER_TURN"     # hit / stand / double / split (input)
 BOT_TURNS = "BOT_TURNS"         # bots decide one move at a time (automatic)
 DEALER_TURN = "DEALER_TURN"     # dealer reveals and draws, then hands are paid (automatic)
@@ -15,13 +16,14 @@ BOT_INFO = "BOT_INFO"           # how each bot plays, counts and what its edge i
 SETTINGS = "SETTINGS"           # window size and windowed / fullscreen (from setup, BJ-81)
 SIMULATION = "SIMULATION"       # bots-only rounds, no drawing: each bot's result per 100 hands (from setup, BJ-48)
 
-STATES = (SETUP, BETTING, DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS, SUMMARY, BOT_INFO, SETTINGS,
+STATES = (SETUP, BETTING, DEALING, INSURANCE, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS, SUMMARY, BOT_INFO, SETTINGS,
           SIMULATION)
 
 # During a round the table's phase decides the state (round flow, BJ-13)
 STATE_FOR_PHASE = {
     table.BETTING: BETTING,
     table.DEALING: DEALING,
+    table.INSURANCE: INSURANCE,
     table.DEALER_CHECK: DEALING,
     table.PLAYER_TURN: PLAYER_TURN,
     table.BOT_TURN: BOT_TURNS,
@@ -37,7 +39,8 @@ TRANSITIONS = {
     SETTINGS: {SETUP},                                          # back
     SIMULATION: {SETUP},                                        # back
     BETTING: {DEALING, SUMMARY},                                # deal, or cash out
-    DEALING: {PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS},    # blackjacks can skip turns
+    DEALING: {INSURANCE, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS},    # blackjacks can skip turns
+    INSURANCE: {DEALING, PLAYER_TURN, BOT_TURNS, DEALER_TURN, RESULTS},  # then the blackjack check (DEALING)
     PLAYER_TURN: {BOT_TURNS, DEALER_TURN, RESULTS},
     BOT_TURNS: {DEALER_TURN, RESULTS},
     DEALER_TURN: {RESULTS},

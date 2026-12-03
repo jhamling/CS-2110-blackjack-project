@@ -1,5 +1,5 @@
-from blackjack.game.betting import is_valid_bet, get_outcome, payout, result_label
-from blackjack.constants import WINS, LOSSES, PUSHES, MIN_BET, MAX_BET
+from blackjack.game.betting import is_valid_bet, get_outcome, insurance_payout, payout, result_label
+from blackjack.constants import WINS, LOSSES, PUSHES, MIN_BET, MAX_BET, INSURANCE_COST
 from blackjack.cards.hand import Hand
 
 
@@ -25,6 +25,8 @@ class Player:
         self.bankroll_history = [bankroll]                    # starting bankroll, then one entry per round
         self.ev_history = [0]                                 # running total of bet x edge, one entry per round
         self.round_ev = 0                                     # bet x edge for the current round
+        self.insurance = 0                                    # this round's insurance stake ($0 = none, BJ-68)
+        self.insurance_net = 0                                # what insurance won (+) or lost (-) this round
 
     def place_bet(self, amount, edge=0, max_bet=MAX_BET, min_bet=MIN_BET):
         # Takes the bet out of the bankroll and starts a hand for it; False if the bet isn't valid.
@@ -43,6 +45,31 @@ class Player:
     def can_double(self, hand):
         # Double is only legal on the first 2 cards, with bankroll to match the bet
         return hand.can_double() and hand.bet <= self.bankroll
+
+    def insurance_cost(self):
+        # Insurance costs half the bet on the hand the round started with
+        return self.hands[0].bet * INSURANCE_COST if self.hands else 0
+
+    def can_insure(self):
+        # Insurance is only legal once per round, with bankroll to cover half the bet
+        return bool(self.hands) and self.insurance == 0 and self.insurance_cost() <= self.bankroll
+
+    def take_insurance(self):
+        # Puts up the insurance stake; False if it isn't allowed
+        if not self.can_insure():
+            return False
+        self.insurance = self.insurance_cost()
+        self.bankroll -= self.insurance
+        return True
+
+    def settle_insurance(self, dealer_blackjack):
+        # Pays (2:1) or loses the insurance stake once the dealer checks for blackjack; returns the net
+        if not self.insurance:
+            return 0
+        self.bankroll += insurance_payout(self.insurance, dealer_blackjack)
+        self.insurance_net = self.insurance * 2 if dealer_blackjack else -self.insurance
+        self.net += self.insurance_net
+        return self.insurance_net
 
     def split_hand(self, hand):
         # Split needs a second bet equal to the first; False if the hand can't split or bankroll can't cover it
@@ -87,6 +114,8 @@ class Player:
         self.ev_history.append(self.ev_history[-1] + self.round_ev)
         self.round_ev = 0
         self.hands = []
+        self.insurance = 0
+        self.insurance_net = 0
 
     def stats(self):
         # Session summary for the results / summary screen

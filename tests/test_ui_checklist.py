@@ -18,7 +18,7 @@ from blackjack.game import scores                       # noqa: E402
 from blackjack.ui.app import App                        # noqa: E402
 from blackjack.ui.count_panel import count_stats        # noqa: E402
 from blackjack.ui.settings import BOT_DELAY, DEAL_DELAY, DEALER_DELAY, REVEAL_DELAY, WINDOW_SIZE  # noqa: E402
-from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, PLAYER_TURN, RESULTS,  # noqa: E402
+from blackjack.ui.states import (BETTING, BOT_TURNS, DEALER_TURN, DEALING, INSURANCE, PLAYER_TURN, RESULTS,  # noqa: E402
                                  SETUP, SUMMARY, TRANSITIONS)
 
 # BJ-37: the pygame UI, driven like a player would (keys and clicks through App.handle_event, time through
@@ -86,6 +86,8 @@ def play_round(app, rng, on_step=None):
             return
         if app.state == PLAYER_TURN:
             key(app, rng.choice((pygame.K_h, pygame.K_s, pygame.K_s, pygame.K_d, pygame.K_p)))
+        elif app.state == INSURANCE and app.table.insurance_waiting:
+            key(app, rng.choice((pygame.K_i, pygame.K_n)))      # dealer Ace: insure or not (BJ-68)
         else:
             app.update(STEP)
         if on_step:

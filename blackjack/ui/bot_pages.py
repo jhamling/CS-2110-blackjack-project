@@ -4,7 +4,7 @@ from blackjack.constants import (BOT_STANDS_ON, DOUBLE, HI_LO_VALUES, HIT, KO_BI
                                  MIN_BET, RAMP_MAX_UNITS, RAMP_START_TC, SPLIT, STAND)
 from blackjack.counting.ko import initial_running_count, key_count
 from blackjack.players.hilo_bot import ramp_start
-from blackjack.players.strategy_chart import CHARTS, HI_LO_DEVIATIONS
+from blackjack.players.strategy_chart import CHARTS, HI_LO_DEVIATIONS, HI_LO_INSURANCE
 from blackjack.ui.decision_view import ACTION_COLORS, ACTION_LETTERS, cell, row_label, up_label
 from blackjack.ui.draw import draw_paragraph, draw_text, rect as draw_rect, text_size
 from blackjack.ui.panel import draw_panel
@@ -108,7 +108,8 @@ def play_note_lines(key):
         return ["Ignores the dealer's card", "Every column is the same: hits below "
                 f"{BOT_STANDS_ON}, stands on {BOT_STANDS_ON}+. Never doubles or splits."]
     if key == "hilo":
-        return ["Count deviations (else plays like Basic)"] + deviation_lines()
+        return ["Count deviations (else plays like Basic)"] + deviation_lines() + [
+            f"Insurance at TC ≥ {HI_LO_INSURANCE.index:+d} (dealer Ace)"]
     if key == "ko":
         return ["Plays exactly like Basic", "No count deviations: only its bets follow the count."]
     return ["How it reads the chart", "Checks pairs first, then soft, then hard. A double it can't make is "

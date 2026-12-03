@@ -102,7 +102,8 @@ the game.
 | Double down | on your first 2 cards, split hands included; one more card, then you stand |
 | Split | any pair, with a second bet equal to the first; split hands can't make blackjack |
 | Busts | a bust loses, even if the dealer busts too |
-| Not offered | insurance, surrender |
+| Insurance | when the dealer shows an Ace, before the blackjack check: costs half your bet, pays 2:1 if the dealer has blackjack (Insurance `I` / No insurance `N`; grayed out if your bankroll can't cover it) |
+| Not offered | surrender |
 
 ## The bots
 
@@ -110,12 +111,12 @@ the game.
 | --- | --- | --- | --- |
 | **Mimic** | like the dealer: hits below 17, stands on 17+, never splits or doubles | always $10 | −5.7% |
 | **Basic** | the basic strategy chart (below) | always $10 | +0.04% |
-| **Hi-Lo** | the same chart, plus 17 count-based changes (the Illustrious 18 minus insurance, listed below the chart): e.g. stands on 16 vs 10 at true count ≥ 0, doubles 10 vs 10 at ≥ +4, hits 12 vs 4 below 0 | 1 unit ($10) at true count +1 or less, then 2 units per point of true count over +1 (2 at TC +2, 4 at +3, 6 at +4), up to 12 units or the table max (5 units, $50, from TC +3.5) | +0.66% |
+| **Hi-Lo** | the same chart, plus the Illustrious 18 (listed below the chart): 17 count-based plays, e.g. stands on 16 vs 10 at true count ≥ 0, doubles 10 vs 10 at ≥ +4, hits 12 vs 4 below 0, and takes insurance at ≥ +3 | 1 unit ($10) at true count +1 or less, then 2 units per point of true count over +1 (2 at TC +2, 4 at +3, 6 at +4), up to 12 units or the table max (5 units, $50, from TC +3.5) | +0.68% |
 | **KO** | the same chart, no count-based changes (K-O Rookie) | 1 unit ($10) below the key count, 5 units ($50) at or above it | +0.67% |
 
 \*Edge = money won or lost ÷ money bet, from 1,000,000 simulated rounds per bot on 6 decks
 (`python simulate.py --rounds 1000000`). Positive means the bot beats the house. Short games are
-mostly luck: +0.66% is about 11 cents a round at Hi-Lo's $15.94 average bet.
+mostly luck: +0.68% is about 11 cents a round at Hi-Lo's $16.08 average bet.
 
 **Basic strategy chart** (dealer's up card in brackets):
 
@@ -131,7 +132,7 @@ mostly luck: +0.66% is about 11 cents a round at Hi-Lo's $15.94 average bet.
 
 **Hi-Lo deviations** (BJ-45, BJ-66): the "Illustrious 18" index plays from Don Schlesinger, *Blackjack
 Attack: Playing the Pros' Way*, 3rd ed. (RGE Publishing, 2005), ch. 5, for multiple decks with the dealer
-standing on soft 17. The 18th, insurance, is BJ-68. "TC" is the true count:
+standing on soft 17. "TC" is the true count:
 
 | Play | Hands (index) |
 | --- | --- |
@@ -139,6 +140,7 @@ standing on soft 17. The 18th, insurance, is BJ-68. "TC" is the true count:
 | Split 10,10 at TC ≥ index (chart: stand) | vs 6 (+4), vs 5 (+5) |
 | Double at TC ≥ index (chart: hit) | 11 vs A (+1), 9 vs 2 (+1), 9 vs 7 (+3), 10 vs 10 (+4), 10 vs A (+4) |
 | Hit at TC < index (chart: stand) | 12 vs 4 (0), 12 vs 6 (−1), 13 vs 2 (−1), 12 vs 5 (−2), 13 vs 3 (−2) |
+| Insurance at TC ≥ index (BJ-68; basic strategy: never) | dealer Ace (+3) |
 
 A double it can't make (3+ cards, or no bankroll for it) stays a hit, and a split it can't afford stays
 a stand. The table is `HI_LO_DEVIATIONS` in `blackjack/players/strategy_chart.py`.
@@ -216,6 +218,19 @@ Every bot that plays the chart gains (1,000,000 rounds, seed 1, unlimited bankro
 That is +0.13% to +0.19%, the size the issue expected. Each change is under the ± range by itself, but every
 row moves the same way. The average bet rises a little (Basic $11.34 on 6 decks) because the bots double
 more often. Mimic never doubles, so it doesn't change.
+
+**Insurance (BJ-68).** Hi-Lo insures at true count +3 or more; Mimic, Basic and KO never do, so their
+results don't change. Hi-Lo only, 1,000,000 rounds, seed 1, unlimited bankroll. The edge now counts the
+insurance stake as money bet, so $ per 100 rounds is the fairer comparison:
+
+| Decks · table max | No insurance: edge | $ per 100 rounds | Insurance: edge | $ per 100 rounds |
+| --- | --- | --- | --- | --- |
+| 6 · $50 (the game's) | +0.66% ± 0.25% | +$10.54 ± $4.02 | **+0.68% ± 0.25%** | **+$10.90 ± $4.01** |
+| 1 · $50 | +1.63% ± 0.26% | +$32.29 ± $5.16 | **+1.77% ± 0.26%** | **+$35.47 ± $5.15** |
+| 6 · $120 (12 units) | +0.89% ± 0.30% | +$15.79 ± $5.31 | **+0.93% ± 0.29%** | **+$16.62 ± $5.29** |
+
+On 6 decks the true count rarely reaches +3 when the dealer shows an Ace, so the gain is small (+$0.36 to
++$0.83 per 100 rounds); on 1 deck it is +$3.18. Both are inside the ± range.
 
 ## Simulate the bots
 

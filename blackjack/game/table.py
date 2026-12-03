@@ -1,6 +1,6 @@
 from blackjack.game.betting import remove_broke_players, estimated_edge, result_label
-from blackjack.constants import (BET, MAX_BET, MIN_BET, PLAYING, SETTLED, HIT, STAND, SPLIT, DOUBLE,
-                       BETTING, DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN,
+from blackjack.constants import (BET, MAX_BET, MIN_BET, PLAYING, SETTLED, HIT, STAND, SPLIT, DOUBLE, INSURE,
+                       NO_INSURANCE, BETTING, DEALING, INSURANCE, DEALER_CHECK, PLAYER_TURN, BOT_TURN,
                        DEALER_TURN, SETTLE, ROUND_OVER)
 from blackjack.counting.counter import Counter
 from blackjack.game.dealer import Dealer
@@ -9,11 +9,13 @@ from blackjack.cards.shoe import Shoe, ShoeView
 
 class Table:
     # Runs rounds for a set of seats. Each method is one step the UI can call on its own:
-    # take_bets -> deal_step (x each card) -> check_dealer_blackjack -> player turn (hit/stand/split)
+    # take_bets -> deal_step (x each card) -> [insurance, dealer Ace only] -> check_dealer_blackjack
+    # -> player turn (hit/stand/split)
     # -> bot_step -> dealer_step -> settle -> end_round (reshuffle check)
     #
     # self.phase says which step is next. The UI only has to:
     #   - BETTING:     call take_bets(...)
+    #   - INSURANCE:   while waiting_for_input(), call insure(...) for each seat in insurance_waiting
     #   - PLAYER_TURN: call hit/stand/split for self.active
     #   - ROUND_OVER:  show results, then call end_round()
     #   - anything else: call step() (one card / one decision per call, so each one can be drawn)
@@ -36,6 +38,7 @@ class Table:
         self.active = None          # player whose turn it is (PLAYER_TURN / BOT_TURN)
         self._deal_order = []       # hands still waiting on a card during DEALING
         self._turn_order = []       # players still waiting on their turn
+        self.insurance_waiting = [] # human seats yet to answer the insurance offer (INSURANCE)
 
     def shoe_edge(self):
         # A basic-strategy player's estimated edge on the next round from the current true count (BJ-62)
@@ -52,11 +55,12 @@ class Table:
         return self.preview_bet_record(bot)["amount"]
 
     def last_play(self):
-        # The newest hit / stand / double / split decision a bot made this round, or None (BJ-56)
+        # The newest hit / stand / double / split decision a bot made this round, or None (BJ-56). Bets and
+        # insurance answers are skipped
         for record in reversed(self.decision_log):
             if record["round"] != self.round_number:
                 return None
-            if record["action"] != BET:
+            if record["action"] not in (BET, INSURE, NO_INSURANCE):
                 return record
         return None
 
@@ -91,7 +95,8 @@ class Table:
 
     def waiting_for_input(self):
         # True when step() can't move on by itself
-        return self.phase in (BETTING, PLAYER_TURN, ROUND_OVER)
+        return self.phase in (BETTING, PLAYER_TURN, ROUND_OVER) or (self.phase == INSURANCE and
+                                                                    bool(self.insurance_waiting))
 
     def step(self):
         # Runs the next automatic step; returns False (and does nothing) when waiting on input
@@ -99,6 +104,8 @@ class Table:
             return False
         if self.phase == DEALING:
             self.deal_step()
+        elif self.phase == INSURANCE:
+            self.bot_insurance()
         elif self.phase == DEALER_CHECK:
             self.check_dealer_blackjack()
         elif self.phase == BOT_TURN:
@@ -143,6 +150,9 @@ class Table:
         card = self.deal_to(hand, face_up=not is_hole_card)
         if not self._deal_order:
             self.phase = DEALER_CHECK
+            if self.dealer.get_up_card().rank == "A":           # insurance first (BJ-68)
+                self.phase = INSURANCE
+                self.insurance_waiting = [p for p in self.seated() if not p.is_bot]
         return card
 
     def deal(self):
@@ -150,11 +160,32 @@ class Table:
         while self.phase == DEALING:
             self.deal_step()
 
-    # 3. Dealer blackjack check
+    # 3. Insurance (dealer shows an Ace, BJ-68): human seats answer first, then the bots in one step
+    def insure(self, player, take):
+        # A human seat's answer to the insurance offer; False (and still waiting) if it can't afford it
+        if player not in self.insurance_waiting:
+            return False
+        if take and not player.take_insurance():
+            return False
+        self.insurance_waiting.remove(player)
+        return True
+
+    def bot_insurance(self):
+        # Every seated bot takes insurance or not (each decision is logged), then on to the blackjack check
+        for bot in self.seated():
+            if bot.is_bot:
+                record = self._log(bot.choose_insurance(self.counter, self.shoe_view))
+                if record["action"] == INSURE:
+                    bot.take_insurance()
+        self.phase = DEALER_CHECK
+
+    # 4. Dealer blackjack check
     def check_dealer_blackjack(self):
-        # Dealer blackjack settles every hand now (player blackjacks push) and returns True.
-        # Otherwise player blackjacks are paid 3:2 right away so they aren't compared again.
+        # Pays or takes every insurance bet. Dealer blackjack then settles every hand (player blackjacks push)
+        # and returns True. Otherwise player blackjacks are paid 3:2 right away so they aren't compared again
         dealer_blackjack = self.dealer.hand.is_blackjack()
+        for player in self.seated():
+            player.settle_insurance(dealer_blackjack)
         if dealer_blackjack:
             self.dealer.reveal_hole_card()
         for player in self.seated():
@@ -187,7 +218,7 @@ class Table:
         if self.active is not None and self.current_hand(self.active) is None:
             self._next_turn()
 
-    # 4. Player turn (also used by bots)
+    # 5. Player turn (also used by bots)
     def current_hand(self, player):
         # The hand waiting on a decision, or None when the player is done
         for hand in player.hands:
@@ -231,7 +262,7 @@ class Table:
         self._end_turn_if_done()
         return card
 
-    # 5. Bot turns
+    # 6. Bot turns
     def bot_step(self, bot):
         # Asks the bot for one decision and plays it; returns the decision record,
         # or None once the bot has no hands left to play.
@@ -259,7 +290,7 @@ class Table:
         self.decision_log.append(record)
         return record
 
-    # 6. Dealer turn
+    # 7. Dealer turn
     def dealer_should_play(self):
         # Skip the dealer if every hand is already settled (all busts / blackjacks)
         return any(hand.status != SETTLED for player in self.seated() for hand in player.hands)
@@ -275,7 +306,7 @@ class Table:
         self.phase = SETTLE
         return False
 
-    # 7. Settle
+    # 8. Settle
     def settle(self):
         # Compares every hand that isn't settled yet against the dealer
         self.dealer.reveal_hole_card()
@@ -294,7 +325,7 @@ class Table:
         # Per-seat summary (Player.stats) for every seat, including ones that went broke and left
         return [player.stats() for player in self.seats]
 
-    # 8. End of round + reshuffle check
+    # 9. End of round + reshuffle check
     def end_round(self):
         # Clears hands, drops broke seats; returns True if the shoe was reshuffled
         for player in self.players:
@@ -304,6 +335,7 @@ class Table:
         self.active = None
         self._deal_order = []
         self._turn_order = []
+        self.insurance_waiting = []
         self.phase = BETTING
         if self.shoe.needs_shuffle():
             self.shoe.shuffle()

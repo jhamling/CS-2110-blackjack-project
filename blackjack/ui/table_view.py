@@ -108,6 +108,16 @@ def draw_result(surface, hand, slot):
     draw_text(surface, text, pill.center, size, color, center=True)
 
 
+def insurance_text(player):
+    # After the seat's money line (BJ-68): ' · insured $5', then the result once the dealer checks:
+    # ' · insurance +$10' / ' · insurance -$5'; '' without insurance
+    if not player.insurance:
+        return ""
+    if not player.insurance_net:
+        return f" · insured ${player.insurance:g}"
+    return f" · insurance {'+' if player.insurance_net > 0 else '-'}${abs(player.insurance_net):g}"
+
+
 def draw_seat(surface, table, player, seat):
     # Name, bankroll · bet, then the hand(s) with totals, and each hand's result once it's settled
     is_active = player is table.active
@@ -120,6 +130,7 @@ def draw_seat(surface, table, player, seat):
     money = f"${player.bankroll:,.0f}"
     if player.hands:
         money += f" · bet ${total_bet(player):,.0f}"
+    money += insurance_text(player)
     draw_text(surface, money, (seat.centerx, SEAT_MONEY_Y), SMALL_SIZE, GRAY, center=True)
 
     if not player.hands:
