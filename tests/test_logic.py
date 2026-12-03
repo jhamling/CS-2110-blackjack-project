@@ -6,7 +6,7 @@ from pathlib import Path
 from blackjack.cards.card import Card
 from blackjack.cards.hand import Hand
 from blackjack.cards.shoe import Shoe, ShoeView
-from blackjack.constants import (BLACKJACK, CARDS_PER_DECK, DEALER_TURN, HIT, LOSSES, PLAYER_TURN, PUSHES,
+from blackjack.constants import (BLACKJACK, CARDS_PER_DECK, DEALER_TURN, DOUBLE, HIT, LOSSES, PLAYER_TURN, PUSHES,
                                  ROUND_OVER, SPLIT, STAND, WINS)
 from blackjack.counting.counter import Counter
 from blackjack.game.betting import get_outcome, payout
@@ -208,6 +208,8 @@ class TestChart(unittest.TestCase):
             (("10", "6"), "10", HIT),           # 16 vs 10
             (("10", "2"), "4", STAND),          # 12 vs 4
             (("A", "7"), "9", HIT),             # soft 18 vs 9
+            (("A", "7"), "5", DOUBLE),          # soft 18 vs 5 (BJ-67 soft doubles)
+            (("A", "4"), "4", DOUBLE),          # soft 15 vs 4
             (("A", "A"), "6", SPLIT),           # A,A
             (("10", "10"), "6", STAND),         # 10,10: never split
             (("9", "9"), "7", STAND),           # 9,9 vs 7

@@ -139,7 +139,8 @@ class TestBasicStrategyBot(unittest.TestCase):
 
     def test_charts_are_dicts_keyed_by_total_and_up(self):
         self.assertEqual(HARD[(16, 10)], HIT)
-        self.assertEqual(SOFT[(18, 6)], STAND)
+        self.assertEqual(SOFT[(18, 6)], DOUBLE)
+        self.assertEqual(SOFT[(18, 7)], STAND)
         self.assertTrue(PAIRS[(8, 11)])
         for chart in (HARD, SOFT, PAIRS):
             self.assertEqual({up for _, up in chart}, set(range(2, 12)))    # every up card, Ace = 11
@@ -149,6 +150,7 @@ class TestBasicStrategyBot(unittest.TestCase):
         cases = [(("10", "6"), "10", HIT), (("10", "2"), "4", STAND), (("A", "7"), "9", HIT),
                  (("A", "A"), "10", SPLIT), (("10", "10"), "6", STAND), (("9", "9"), "7", STAND),
                  (("10", "3"), "6", STAND), (("10", "3"), "7", HIT), (("A", "7"), "8", STAND),
+                 (("A", "7"), "6", DOUBLE), (("A", "6"), "3", DOUBLE), (("A", "2"), "4", HIT),
                  (("8", "8"), "A", SPLIT), (("9", "9"), "8", SPLIT), (("4", "4"), "5", SPLIT),
                  (("4", "4"), "4", HIT), (("6", "6"), "7", HIT), (("2", "2"), "7", SPLIT)]
         for ranks, up, expected in cases:
@@ -174,8 +176,33 @@ class TestBasicStrategyBot(unittest.TestCase):
             for up in ups:
                 expected = DOUBLE if up in doubles_vs else HIT
                 self.assertEqual(self.action(*ranks, up=up)["action"], expected, (ranks, up))
-        self.assertEqual(self.action("A", "9", up="6")["action"], STAND)      # soft 20: no soft doubles
+        self.assertEqual(self.action("A", "9", up="6")["action"], STAND)      # soft 20 never doubles
+        self.assertEqual(self.action("A", "8", up="6")["action"], STAND)      # soft 19: only if dealer hits soft 17
         self.assertEqual(self.action("4", "4", up="6")["action"], SPLIT)      # pair first
+
+    def test_soft_doubles_per_chart(self):
+        # BJ-67: A,2-A,3 vs 5-6, A,4-A,5 vs 4-6, A,6-A,7 vs 3-6; otherwise hit, except A,7 stands vs 2, 7, 8
+        ups = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "A"]
+        for second, doubles_vs in (("2", ups[3:5]), ("3", ups[3:5]), ("4", ups[2:5]), ("5", ups[2:5]),
+                                   ("6", ups[1:5]), ("7", ups[1:5])):
+            for up in ups:
+                if up in doubles_vs:
+                    expected = DOUBLE
+                elif second == "7" and up in ("2", "7", "8"):
+                    expected = STAND
+                else:
+                    expected = HIT
+                self.assertEqual(self.action("A", second, up=up)["action"], expected, (second, up))
+
+    def test_soft_double_fallbacks(self):
+        # Can't double: soft 18 stands, smaller soft totals hit
+        record = self.action("A", "3", "4", up="5")             # soft 18 in 3 cards
+        self.assertEqual(record["action"], STAND)
+        self.assertEqual(record["reason"], "soft 18 vs 5 -> stand (chart says double, but can't double this hand)")
+        self.assertEqual(self.action("A", "2", "3", up="5")["action"], HIT)        # soft 16 in 3 cards
+        poor = BasicStrategyBot("Poor", 5)                      # can't cover a second $10 bet
+        self.assertEqual(self.action("A", "7", up="4", bot=poor)["action"], STAND)
+        self.assertEqual(self.action("A", "6", up="4", bot=poor)["action"], HIT)
 
     def test_double_falls_back_to_hit(self):
         record = self.action("2", "3", "6", up="6")             # 11 with 3 cards: can't double
@@ -347,6 +374,7 @@ class TestHiLoDeviations(unittest.TestCase):
 
     def test_soft_hands_untouched(self):
         self.assertEqual(self.action("A", "5", up="10", true_count=10)["action"], HIT)          # soft 16
+        self.assertEqual(self.action("A", "7", up="5", true_count=-10)["action"], DOUBLE)      # soft 18: the chart's
 
     def test_basic_never_deviates(self):
         record = self.action("10", "6", up="10", true_count=10, bot_class=BasicStrategyBot)

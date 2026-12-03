@@ -1,4 +1,4 @@
-from blackjack.constants import MIN_BET, DOUBLE, HIT
+from blackjack.constants import MIN_BET, DOUBLE
 from blackjack.players.bot import Bot
 from blackjack.players.strategy_chart import CHARTS, describe, lookup
 
@@ -21,7 +21,7 @@ class BasicStrategyBot(Bot):
             reason = f"{describe(key)} -> {action}"
         if hand.can_split() and not self.can_split(hand):
             reason += " (can't afford to split)"
-        if CHARTS[key[0]].get(key[1:]) == DOUBLE and action == HIT:
+        if CHARTS[key[0]].get(key[1:]) == DOUBLE and action != DOUBLE:
             reason += " (chart says double, but can't double this hand)"
         return self.make_record(action, reason, chart_key=key, tables_checked=checked,
                                 true_count=counter.trueCount(shoe), bet_units=hand.bet / MIN_BET,

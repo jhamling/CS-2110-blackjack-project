@@ -109,23 +109,25 @@ the game.
 | Bot | Plays | Bets | Edge* |
 | --- | --- | --- | --- |
 | **Mimic** | like the dealer: hits below 17, stands on 17+, never splits or doubles | always $10 | −5.7% |
-| **Basic** | the basic strategy chart (below) | always $10 | −0.1% |
-| **Hi-Lo** | the same chart, plus 17 count-based changes (the Illustrious 18 minus insurance, listed below the chart): e.g. stands on 16 vs 10 at true count ≥ 0, doubles 10 vs 10 at ≥ +4, hits 12 vs 4 below 0 | 1 unit ($10) at true count +1 or less, then 2 units per point of true count over +1 (2 at TC +2, 4 at +3, 6 at +4), up to 12 units or the table max (5 units, $50, from TC +3.5) | +0.50% |
-| **KO** | the same chart, no count-based changes (K-O Rookie) | 1 unit ($10) below the key count, 5 units ($50) at or above it | +0.48% |
+| **Basic** | the basic strategy chart (below) | always $10 | +0.04% |
+| **Hi-Lo** | the same chart, plus 17 count-based changes (the Illustrious 18 minus insurance, listed below the chart): e.g. stands on 16 vs 10 at true count ≥ 0, doubles 10 vs 10 at ≥ +4, hits 12 vs 4 below 0 | 1 unit ($10) at true count +1 or less, then 2 units per point of true count over +1 (2 at TC +2, 4 at +3, 6 at +4), up to 12 units or the table max (5 units, $50, from TC +3.5) | +0.66% |
+| **KO** | the same chart, no count-based changes (K-O Rookie) | 1 unit ($10) below the key count, 5 units ($50) at or above it | +0.67% |
 
 \*Edge = money won or lost ÷ money bet, from 1,000,000 simulated rounds per bot on 6 decks
 (`python simulate.py --rounds 1000000`). Positive means the bot beats the house. Short games are
-mostly luck: +0.50% is about 8 cents a round at Hi-Lo's $15.68 average bet.
+mostly luck: +0.66% is about 11 cents a round at Hi-Lo's $15.94 average bet.
 
 **Basic strategy chart** (dealer's up card in brackets):
 
 - **Hard totals:** 17+ stand · 13–16 stand [2–6], hit [7–A] · 12 stand [4–6], otherwise hit ·
   11 double [2–10] · 10 double [2–9] · 9 double [3–6] · 8 or less hit
-- **Soft totals:** 19+ stand · soft 18 stand [2–8], hit [9, 10, A] · soft 17 or less hit
+- **Soft totals:** 19+ stand · soft 18 (A,7) double [3–6], stand [2, 7, 8], hit [9, 10, A] ·
+  soft 17 (A,6) double [3–6] · soft 15–16 (A,4–A,5) double [4–6] · soft 13–14 (A,2–A,3) double [5–6] ·
+  otherwise hit
 - **Pairs:** always split A,A and 8,8 · never split 10,10 or 5,5 · 2,2 / 3,3 / 7,7 split [2–7] ·
   6,6 split [2–6] · 9,9 split [2–6, 8, 9] · 4,4 split [5, 6]
-- If a double or split isn't allowed (more than 2 cards, or not enough bankroll), the bot hits or plays
-  the hand's total instead.
+- If a double or split isn't allowed (more than 2 cards, or not enough bankroll), the bot hits (soft 18
+  stands) or plays the hand's total instead.
 
 **Hi-Lo deviations** (BJ-45, BJ-66): the "Illustrious 18" index plays from Don Schlesinger, *Blackjack
 Attack: Playing the Pros' Way*, 3rd ed. (RGE Publishing, 2005), ch. 5, for multiple decks with the dealer
@@ -184,7 +186,7 @@ plus `--decks 1` and `--max-bet 120`):
 At the game's $50 max the ramp can only reach 5 units, just sooner, so the gain is small (+0.08% on 6
 decks, inside the ± range). With room for the full 12 units it is +0.24% on 6 decks and +0.30% on 1 deck,
 and the $ won per 100 rounds goes up 75% and 49%. The ± on $ per 100 rounds widens by 39% on both: the
-bigger bets at high counts make the results swing more. Mimic (−5.67%) and Basic (−0.11%) don't change.
+bigger bets at high counts make the results swing more. Mimic (−5.67%) and Basic (−0.11% at the time) don't change.
 
 **More deviations (BJ-66).** Going from the 4 BJ-45 deviations to the 17 above, with the BJ-65 ramp
 (Hi-Lo only, 1,000,000 rounds, seed 1, unlimited bankroll):
@@ -199,6 +201,21 @@ bigger bets at high counts make the results swing more. Mimic (−5.67%) and Bas
 The gain is +0.13% to +0.17% on 1 deck but only +0.01% on 6 decks, far inside the ± range. On 6 decks
 the true count rarely gets far enough from 0 to reach most of the new indexes. The four BJ-45 plays
 were already the ones that come up most (16 vs 10 at 0 above all).
+
+**Soft doubles (BJ-67).** The chart used to hit or stand every soft hand; now it doubles A,2–A,7 as above.
+Every bot that plays the chart gains (1,000,000 rounds, seed 1, unlimited bankroll, $50 max):
+
+| Bot · decks | No soft doubles: edge | $ per 100 rounds | Soft doubles: edge | $ per 100 rounds |
+| --- | --- | --- | --- | --- |
+| Basic · 6 | −0.11% ± 0.20% | −$1.18 | **+0.04% ± 0.20%** | **+$0.44 ± $2.27** |
+| Basic · 1 | +0.12% ± 0.20% | +$1.34 ± $2.20 | **+0.25% ± 0.20%** | **+$2.80 ± $2.25** |
+| Hi-Lo · 6 | +0.50% ± 0.25% | +$7.78 ± $3.94 | **+0.66% ± 0.25%** | **+$10.54 ± $4.02** |
+| Hi-Lo · 1 | +1.48% ± 0.26% | +$28.87 ± $5.06 | **+1.63% ± 0.26%** | **+$32.29 ± $5.16** |
+| KO · 6 | +0.48% ± 0.26% | +$10.14 | **+0.67% ± 0.26%** | **+$14.52 ± $5.69** |
+
+That is +0.13% to +0.19%, the size the issue expected. Each change is under the ± range by itself, but every
+row moves the same way. The average bet rises a little (Basic $11.34 on 6 decks) because the bots double
+more often. Mimic never doubles, so it doesn't change.
 
 ## Simulate the bots
 

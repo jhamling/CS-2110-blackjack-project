@@ -112,7 +112,7 @@ def play_note_lines(key):
     if key == "ko":
         return ["Plays exactly like Basic", "No count deviations: only its bets follow the count."]
     return ["How it reads the chart", "Checks pairs first, then soft, then hard. A double it can't make is "
-            "played as a hit."]
+            "played as a hit (soft 18: a stand)."]
 
 
 def outlined_cells(key):
