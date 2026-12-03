@@ -1,13 +1,13 @@
 import pygame
 
-from blackjack.ui.draw import draw_text, rect as draw_rect, text_size, wrap_text
-from blackjack.ui.settings import DECISION_LOG_SIZE, FELT_DARK, GOLD, GRAY, TEXT_SIZE, WHITE, WINDOW_WIDTH
+from blackjack.ui.draw import draw_text, text_size, wrap_text
+from blackjack.ui.panel import draw_panel
+from blackjack.ui.settings import DECISION_LOG_SIZE, GRAY, WHITE, WINDOW_WIDTH
 
 # Decision log panel (BJ-31): the last few bot decisions with their reasons, e.g.
 # "Basic: hard 16 vs 10 -> hit", newest at the bottom. Drawn top right on the table screens.
 
 PANEL = pygame.Rect(WINDOW_WIDTH - 16 - 370, 8, 370, 248)   # right of the dealer panel, down to just above the seats
-PANEL_RADIUS = 12
 PADDING = 16
 TITLE_HEIGHT = 44
 LINE_SIZE = 20
@@ -67,8 +67,7 @@ def entry_lines(record, width, size=LINE_SIZE, max_lines=MAX_LINES_PER_ENTRY):
 
 def draw_decision_log(surface, log):
     # The 'Bot decisions' panel, newest decision at the bottom
-    draw_rect(surface, FELT_DARK, PANEL, border_radius=PANEL_RADIUS)
-    draw_text(surface, "Bot decisions", (PANEL.left + PADDING, PANEL.top + 12), TEXT_SIZE, GOLD)
+    draw_panel(surface, PANEL, "Bot log", "L")
     width = PANEL.width - 2 * PADDING
     top = PANEL.top + TITLE_HEIGHT
     if not log.entries:

@@ -241,7 +241,7 @@ class TestTimedActions(unittest.TestCase):
         self.start_dealing()
         key(self.app, pygame.K_F2)
         self.assertTrue(self.app.fast)
-        self.assertEqual(self.app.speed_button.label, "Speed: Fast (F2)")
+        self.assertTrue(next(c for c in self.app.toolbar_chips() if c["name"] == "speed")["on"])
         self.app.update(DEAL_DELAY * FAST_SPEED)
         self.assertEqual(self.cards(), 1)
         key(self.app, pygame.K_F2)              # back to normal
@@ -249,14 +249,18 @@ class TestTimedActions(unittest.TestCase):
         self.app.update(DEAL_DELAY * FAST_SPEED)
         self.assertEqual(self.cards(), 1)       # normal speed: not yet
 
-    def test_speed_button_only_on_the_table(self):
-        center = self.app.speed_button.rect.center
-        click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=center)
-        self.app.handle_event(click)            # setup screen: no speed button there
-        self.assertFalse(self.app.fast)
+    def test_speed_chip_only_on_the_betting_and_table_screens(self):
+        from blackjack.ui import toolbar
         self.start_dealing()
-        self.app.handle_event(click)
+        center = toolbar.layout(self.app.toolbar_chips())["speed"].center
+        click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=center)
+        self.app.handle_event(click)            # the toolbar's Fast chip
         self.assertTrue(self.app.fast)
+        self.app.handle_event(click)
+        self.assertFalse(self.app.fast)
+        self.app.state = SETUP                  # setup: no toolbar there
+        self.app.handle_event(click)
+        self.assertFalse(self.app.fast)
 
     def test_input_is_handled_while_waiting(self):
         # Mid-delay, events are still handled every frame: the speed toggles before the next card

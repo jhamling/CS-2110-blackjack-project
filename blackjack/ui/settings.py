@@ -41,6 +41,10 @@ FALLBACK_FONTS = "dejavusans,arial,helvetica"   # system fonts to try if FONT_NA
 TITLE_SIZE = 64
 TEXT_SIZE = 28
 SMALL_SIZE = 22
+# Info panels (count, edge, bot view, log) all use one style (blackjack/ui/panel.py) and three sizes:
+HEADING_SIZE = 24               # panel titles
+BODY_SIZE = 20                  # panel text
+CAPTION_SIZE = 16               # labels, notes, keycaps
 
 # Cards: images from assets/cards/ (BJ-79), or drawn shapes if the images can't be loaded
 CARD_IMAGE_DIR = Path(__file__).resolve().parents[2] / "assets" / "cards"     # <repo>/assets/cards
@@ -63,9 +67,33 @@ SERIES_COLORS = ((240, 200, 90), (110, 180, 240), (235, 130, 190), (130, 225, 14
 # Decision log panel (blackjack/ui/decision_log.py)
 DECISION_LOG_SIZE = 6           # bot decisions kept; the oldest drops off when a new one comes in
 
+# Bot decision view (blackjack/ui/decision_view.py, BJ-56): strategy chart cells by play
+CHART_HIT = (205, 95, 85)
+CHART_STAND = (215, 185, 90)
+CHART_DOUBLE = (95, 160, 215)
+CHART_SPLIT = (175, 130, 215)
+CHART_NO_SPLIT = (60, 85, 66)   # a pair the chart doesn't split: plays as its total
+CHART_TEXT = (20, 30, 22)       # the letter inside a cell
+CHART_OFF = (90, 110, 95)       # a strategy table that wasn't checked
+RAMP_ON = (215, 185, 90)        # Hi-Lo bet ramp: units being bet
+RAMP_OFF = (30, 50, 36)         # units not bet
+
+# Bot info pages (blackjack/ui/bot_pages.py): a card's value to the count
+COUNT_PLUS = (130, 225, 140)
+COUNT_ZERO = (170, 180, 170)
+COUNT_MINUS = (230, 90, 80)
+CARD_HOVER = (20, 88, 46)       # bot info overview: a bot card under the mouse
+
 # Count panel shoe bar (blackjack/ui/count_panel.py)
 SHOE_DEALT = (120, 135, 120)    # cards already dealt
 SHOE_LEFT = (30, 50, 36)        # cards still in the shoe
+
+# Panels and the toolbar (blackjack/ui/panel.py, blackjack/ui/toolbar.py)
+PANEL_RADIUS = 12
+PANEL_PADDING = 14
+PANEL_TITLE_HEIGHT = 38         # title row; the panel's content starts under it
+KEYCAP = (55, 85, 62)           # the key a panel / chip toggles with, drawn like a key on a keyboard
+CHIP_OFF = (90, 110, 95)        # toolbar chip outline when its panel is off
 
 # Buttons (blackjack/ui/widgets.py)
 BUTTON_COLOR = (14, 70, 36)

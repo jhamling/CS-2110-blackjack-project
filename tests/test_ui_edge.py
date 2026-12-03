@@ -88,7 +88,7 @@ class TestEdgePanelOnBetting(unittest.TestCase):
         # The full panel's background shows below where the small 'hidden' panel ends
         surface = self.app.screen
         self.app.draw(surface)
-        point = (edge_panel.PANEL.centerx, edge_panel.PANEL.bottom - 4)
+        point = (edge_panel.PANEL.right - 30, edge_panel.PANEL.bottom - 4)    # a bare corner of the panel
         canvas = pygame.transform.smoothscale(surface, (1280, 720)) if surface.get_width() != 1280 else surface
         return tuple(canvas.get_at(point))[:3] == FELT_DARK
 
@@ -118,13 +118,18 @@ class TestEdgePanelOnBetting(unittest.TestCase):
         for bot, amount in previews.items():
             self.assertEqual(bot.hands[0].bet, amount)
 
-    def test_hidden_with_the_count(self):
+    def test_off_to_start_e_shows_it_and_it_hides_with_the_count(self):
+        self.assertFalse(self.app.show_edge)                                    # off to start: less to take in
+        self.assertFalse(self.panel_is_drawn())
+        key(self.app, pygame.K_e)
         self.assertTrue(self.panel_is_drawn())
         key(self.app, pygame.K_c)                                               # hide the count
         self.assertFalse(self.app.show_count)
         self.assertFalse(self.panel_is_drawn())
+        key(self.app, pygame.K_e)                                               # can't turn it off / on now
+        self.assertTrue(self.app.show_edge)
         key(self.app, pygame.K_c)
-        self.assertTrue(self.panel_is_drawn())
+        self.assertTrue(self.panel_is_drawn())                                  # back with the count
 
     def test_draws_through_a_round(self):
         key(self.app, pygame.K_RETURN)

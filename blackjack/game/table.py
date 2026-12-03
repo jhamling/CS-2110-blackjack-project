@@ -1,5 +1,5 @@
 from blackjack.game.betting import remove_broke_players, estimated_edge, result_label
-from blackjack.constants import (MAX_BET, MIN_BET, PLAYING, SETTLED, HIT, STAND, SPLIT, DOUBLE,
+from blackjack.constants import (BET, MAX_BET, MIN_BET, PLAYING, SETTLED, HIT, STAND, SPLIT, DOUBLE,
                        BETTING, DEALING, DEALER_CHECK, PLAYER_TURN, BOT_TURN,
                        DEALER_TURN, SETTLE, ROUND_OVER)
 from blackjack.counting.counter import Counter
@@ -41,10 +41,24 @@ class Table:
         # A basic-strategy player's estimated edge on the next round from the current true count (BJ-62)
         return estimated_edge(self.counter.trueCount(self.shoe))
 
+    def preview_bet_record(self, bot):
+        # The bet record a bot would make if bets were taken now (BJ-62, BJ-56): asks it the same way
+        # take_bets does, but places nothing and logs nothing. Bots' bet choices only read the count, so
+        # asking early is safe
+        return bot.choose_bet(self.counter, self.shoe_view, self.min_bet, self.max_bet)
+
     def preview_bet(self, bot):
-        # What a bot would bet if bets were taken now (BJ-62): asks it the same way take_bets does, but
-        # places nothing and logs nothing. Bots' bet choices only read the count, so asking early is safe
-        return bot.choose_bet(self.counter, self.shoe_view, self.min_bet, self.max_bet)["amount"]
+        # What a bot would bet if bets were taken now (see preview_bet_record)
+        return self.preview_bet_record(bot)["amount"]
+
+    def last_play(self):
+        # The newest hit / stand / double / split decision a bot made this round, or None (BJ-56)
+        for record in reversed(self.decision_log):
+            if record["round"] != self.round_number:
+                return None
+            if record["action"] != BET:
+                return record
+        return None
 
     def seated(self):
         # Players in the current round (they placed a bet)

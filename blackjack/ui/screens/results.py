@@ -2,11 +2,12 @@ import pygame
 
 from blackjack.constants import MIN_BET
 from blackjack.game.count_quiz import count_text, parse_count
-from blackjack.ui.count_panel import PANEL, PANEL_RADIUS, PADDING, VALUE_SIZE
+from blackjack.ui.count_panel import PANEL, PADDING, VALUE_SIZE
+from blackjack.ui.panel import draw_panel
 from blackjack.ui.draw import draw_text, rect as draw_rect, text_size
 from blackjack.ui.screens.base import Screen
 from blackjack.ui.screens.round import draw_table
-from blackjack.ui.settings import FELT_DARK, GOLD, GRAY, RED, RESULT_COLORS, SMALL_SIZE, TEXT_SIZE, WINDOW_WIDTH
+from blackjack.ui.settings import FELT_DARK, GRAY, RED, RESULT_COLORS, SMALL_SIZE, TEXT_SIZE, WINDOW_WIDTH
 from blackjack.ui.states import BETTING, SUMMARY
 from blackjack.ui.widgets import Button, TextBox
 
@@ -163,8 +164,7 @@ class ResultsScreen(Screen):
         # Over the count panel's spot: the question and answer box, or how your answer went
         quiz = self.app.count_quiz
         left = QUIZ_PANEL.left + PADDING
-        draw_rect(surface, FELT_DARK, QUIZ_PANEL, border_radius=PANEL_RADIUS)
-        draw_text(surface, "Count quiz", (left, QUIZ_PANEL.top + 12), TEXT_SIZE, GOLD)
+        draw_panel(surface, QUIZ_PANEL, "Count quiz")
         result = quiz.result(self.app.table.round_number)
         if result is None:
             draw_text(surface, "What's the running count?", (left, QUIZ_PANEL.top + 46), SMALL_SIZE, GRAY)

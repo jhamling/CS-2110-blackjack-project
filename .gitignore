@@ -25,7 +25,7 @@ htmlcov/
 Thumbs.db
 
 # Local Claude Code settings (personal, not shared)
-.claude/settings.local.json
+.claude
 
 Blackjack Project Board.md
 

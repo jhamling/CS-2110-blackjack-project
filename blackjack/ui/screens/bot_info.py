@@ -1,93 +1,171 @@
 import pygame
 
 from blackjack.players.roster import BOTS
-from blackjack.ui.draw import draw_paragraph, draw_text
+from blackjack.ui.bot_pages import draw_bot_page
+from blackjack.ui.draw import draw_paragraph, draw_text, rect as draw_rect, text_size
+from blackjack.ui.panel import draw_keycap
 from blackjack.ui.screens.base import Screen
-from blackjack.ui.settings import GOLD, GRAY, RED, TEXT_SIZE, WHITE, WINDOW_WIDTH
+from blackjack.ui.settings import (BODY_SIZE, CAPTION_SIZE, CARD_HOVER, FELT_DARK, FELT_GREEN, GOLD, GRAY,
+                                   PANEL_RADIUS, RED, TEXT_SIZE, WHITE, WINDOW_WIDTH)
 from blackjack.ui.states import SETUP
 from blackjack.ui.widgets import Button
 
-# What each bot does, one entry per roster key. Edges are from simulate.py (README, "The bots"):
-# 1,000,000 rounds per bot, 6 decks, seed 1, with double down and Hi-Lo deviations.
+# What each bot does, one entry per roster key: the overview card's words (tagline and three one-liners) and
+# the edge from simulate.py (README, "The bots"): 1,000,000 rounds per bot, 6 decks, seed 1, with double down
+# and Hi-Lo deviations. The "More info" pages draw the rest from the bots' own tables (ui/bot_pages.py).
 BOT_PAGES = {
     "mimic": {
-        "plays": "Copies the dealer: hits below 17 and stands on 17 or more. Never doubles or splits.",
-        "bets": "Always the table minimum ($10).",
-        "counting": "None. It ignores every card that's already been played.",
+        "tagline": "Plays like the dealer",
+        "plays": "Hits below 17, stands on 17+. Never doubles or splits.",
+        "bets": "Always the minimum ($10).",
+        "counting": "None.",
         "edge": -5.67, "edge_range": 0.19, "per_100": -56.73,
     },
     "basic": {
-        "plays": "Follows the basic strategy chart: looks up its hand (pairs, then soft, then hard totals) "
-                 "against the dealer's up card. Doubles 9-11 and splits pairs like A,A and 8,8.",
-        "bets": "Always the table minimum ($10).",
-        "counting": "None. It plays every shoe exactly the same way.",
+        "tagline": "Plays the perfect chart",
+        "plays": "Looks up its hand vs the dealer's card in the basic strategy chart.",
+        "bets": "Always the minimum ($10).",
+        "counting": "None.",
         "edge": -0.11, "edge_range": 0.20, "per_100": -1.18,
     },
     "hilo": {
-        "plays": "The same chart as Basic, but changes 4 plays when the count says to, e.g. stands on "
-                 "16 vs 10 at a true count of 0 or more.",
-        "bets": "1 unit ($10) at a true count of +1 or less, then one unit per point of true count, "
-                "up to 5 units ($50, the table max).",
-        "counting": "Hi-Lo: every card it sees adds +1 (2-6), 0 (7-9) or -1 (10, face cards, Ace) to the "
-                    "running count. Running count / decks left = true count. High counts mean lots of "
-                    "10s and Aces are left, which favors the player.",
+        "tagline": "Counts cards, bets the count",
+        "plays": "The chart, plus 4 plays it changes when the count is high.",
+        "bets": "$10 to $50: one unit per point of true count.",
+        "counting": "Hi-Lo: 2-6 are +1, 10s and Aces -1, ÷ decks left.",
         "edge": 0.41, "edge_range": 0.24, "per_100": 5.99,
     },
     "ko": {
-        "plays": "The same chart as Basic, with no count-based changes (K-O Rookie, from the book "
-                 "Knock-Out Blackjack).",
-        "bets": "1 unit ($10) below the key count, 5 units ($50) at or above it. The key count depends on "
-                "the decks, e.g. -4 for 6 decks, +1 for 2.",
-        "counting": "Knock-Out: like Hi-Lo, but 7s count +1. It starts at 4 - 4 x decks (-20 for 6) and uses "
-                    "the running count as is, with no true count.",
+        "tagline": "The easy count",
+        "plays": "The chart, exactly like Basic.",
+        "bets": "$10, or $50 once the count reaches its key.",
+        "counting": "Knock-Out: like Hi-Lo with 7s +1, and no dividing.",
         "edge": 0.48, "edge_range": 0.26, "per_100": 10.14,
     },
 }
+KEYS = tuple(BOT_PAGES)                 # page order: the roster's seating order
 
-COLUMN_WIDTH = 296              # 4 columns of 320 on the 1280 canvas, with a gap between
-TEXT = 21                       # paragraph text size on this page
-# Layout (y positions on the 1280x720 canvas)
-NAME_Y = 125                    # each bot's name
-SECTIONS_Y = 155                # Plays / Bets / Counting paragraphs start here
-EDGE_Y = 590                    # simulated edge
-PER_100_Y = 622                 # $ per 100 rounds
-FOOTNOTE_Y = 675
-BACK_BUTTON = (40, 650, 160, 50)
+# Overview: one card per bot
+CARD_TOP, CARD_HEIGHT = 112, 500
+CARD_MARGIN, CARD_GAP = 24, 16
+CARD_WIDTH = (WINDOW_WIDTH - 2 * CARD_MARGIN - (len(KEYS) - 1) * CARD_GAP) // len(KEYS)
+CARD_PADDING = 18
+MORE_HEIGHT = 46
+EDGE_FROM_BOTTOM = 120          # the edge line, up from the card's bottom
+FOOTNOTE_Y = 632
+# Both levels
+BOTTOM_Y = 660                  # Back / previous / next buttons
+BACK_BUTTON = (24, BOTTOM_Y, 150, 46)
+PREV_BUTTON = (WINDOW_WIDTH // 2 - 230, BOTTOM_Y, 220, 46)
+NEXT_BUTTON = (WINDOW_WIDTH // 2 + 10, BOTTOM_Y, 220, 46)
+NAME_Y, TAGLINE_Y = 36, 72      # a page's title and tagline
+PAGE_HINT = "Left / Right: other bots"
+NUMBER_KEYS = {pygame.K_1: 0, pygame.K_2: 1, pygame.K_3: 2, pygame.K_4: 3}
+
+
+def card_rect(index):
+    # The overview card for the bot at this index
+    return pygame.Rect(CARD_MARGIN + index * (CARD_WIDTH + CARD_GAP), CARD_TOP, CARD_WIDTH, CARD_HEIGHT)
 
 
 class BotInfoScreen(Screen):
-    # BOT_INFO: how each bot plays, bets and counts, and its edge from the simulation.
-    #   Back button / Backspace   back to setup
-    title = "How the bots play"
+    # BOT_INFO: how each bot plays, bets and counts, in two levels.
+    #   Overview      a card per bot: tagline, three one-liners, its edge, and "More info"
+    #                 click a card / its button, or 1-4         that bot's page
+    #                 Back / Backspace / Esc                     back to setup
+    #   A bot's page  its full strategy chart, how it counts and bets, and its results (ui/bot_pages.py)
+    #                 < / > buttons or Left / Right              the bot before / after
+    #                 1-4                                        jump to a bot
+    #                 Back / Backspace / Esc                     back to the overview
+    title = "How the bots work"
 
     def __init__(self, app):
-        # Just the Back button; the pages come from BOT_PAGES
+        # The overview's More info buttons, and the page buttons; `selected` = the open page's index or None
         super().__init__(app)
+        self.selected = None
         self.back = Button(BACK_BUTTON, "Back")
+        self.prev = Button(PREV_BUTTON, "")
+        self.next = Button(NEXT_BUTTON, "")
+        self.more = [Button((r.left + CARD_PADDING, r.bottom - CARD_PADDING - MORE_HEIGHT,
+                             r.width - 2 * CARD_PADDING, MORE_HEIGHT), "More info")
+                     for r in map(card_rect, range(len(KEYS)))]
+
+    def enter(self):
+        # Always opens on the overview
+        super().enter()
+        self.selected = None
+
+    def open(self, index):
+        # Shows a bot's page (wrapping around the ends) and names the page buttons after its neighbors
+        self.selected = index % len(KEYS)
+        self.prev.label = f"< {BOTS[KEYS[(self.selected - 1) % len(KEYS)]].strategy}"
+        self.next.label = f"{BOTS[KEYS[(self.selected + 1) % len(KEYS)]].strategy} >"
+
+    def go_back(self):
+        # A page goes back to the overview, the overview to setup
+        if self.selected is None:
+            self.app.change_state(SETUP)
+        else:
+            self.selected = None
 
     def handle_event(self, event):
-        # Back button or Backspace returns to setup
-        if self.back.is_clicked(event) or (event.type == pygame.KEYDOWN and event.key == pygame.K_BACKSPACE):
-            self.app.change_state(SETUP)
+        # Back on either level; 1-4 open a page; the overview's cards open pages, a page steps to its neighbors
+        keydown = event.type == pygame.KEYDOWN
+        if self.back.is_clicked(event) or (keydown and event.key == pygame.K_BACKSPACE):
+            self.go_back()
+        elif keydown and event.key in NUMBER_KEYS and NUMBER_KEYS[event.key] < len(KEYS):
+            self.open(NUMBER_KEYS[event.key])
+        elif self.selected is None:
+            left_click = event.type == pygame.MOUSEBUTTONDOWN and getattr(event, "button", 1) == 1
+            for index in range(len(KEYS)):
+                if (left_click and card_rect(index).collidepoint(event.pos)) or self.more[index].is_clicked(event):
+                    self.open(index)
+                    break
+        elif self.prev.is_clicked(event) or (keydown and event.key == pygame.K_LEFT):
+            self.open(self.selected - 1)
+        elif self.next.is_clicked(event) or (keydown and event.key == pygame.K_RIGHT):
+            self.open(self.selected + 1)
 
     def draw(self, surface):
-        # One column per bot: how it plays, bets and counts, and its simulated edge
-        super().draw(surface)
-        width = WINDOW_WIDTH // len(BOT_PAGES)
-        for column, (key, page) in enumerate(BOT_PAGES.items()):
-            center = column * width + width // 2
-            left = center - COLUMN_WIDTH // 2
-            draw_text(surface, BOTS[key].strategy, (center, NAME_Y), TEXT_SIZE + 6, GOLD, center=True)
-            y = SECTIONS_Y
-            for heading in ("plays", "bets", "counting"):
-                draw_text(surface, f"{heading.capitalize()}:", (left, y), TEXT, GOLD)
-                y = draw_paragraph(surface, page[heading], (left, y + 24), TEXT, WHITE, COLUMN_WIDTH) + 10
-            edge_color = GOLD if page["edge"] > 0 else RED
-            draw_text(surface, f"Edge {page['edge']:+.2f}%  (± {page['edge_range']:.2f}%)",
-                      (center, EDGE_Y), TEXT_SIZE + 4, edge_color, center=True)
-            draw_text(surface, f"of each bet · about {'+' if page['per_100'] > 0 else '-'}"
-                      f"${abs(page['per_100']):.0f} per 100 rounds at $10", (center, PER_100_Y), TEXT - 3, GRAY,
+        # The overview, or the open bot's page
+        mouse = self.app.mouse_pos()
+        if self.selected is None:
+            super().draw(surface)
+            self.draw_overview(surface, mouse)
+        else:
+            surface.fill(FELT_GREEN)
+            key = KEYS[self.selected]
+            draw_text(surface, BOTS[key].strategy, (WINDOW_WIDTH // 2, NAME_Y), TEXT_SIZE + 16, GOLD, center=True)
+            draw_text(surface, BOT_PAGES[key]["tagline"], (WINDOW_WIDTH // 2, TAGLINE_Y), BODY_SIZE, GRAY,
                       center=True)
-        draw_text(surface, "Edges from simulate.py: 1,000,000 rounds per bot, 6 decks. Short games are mostly luck.",
-                  (WINDOW_WIDTH // 2 + 90, FOOTNOTE_Y), TEXT, GRAY, center=True)
-        self.back.draw(surface, self.app.mouse_pos())
+            draw_bot_page(surface, key, BOT_PAGES[key])
+            self.prev.draw(surface, mouse)
+            self.next.draw(surface, mouse)
+            hint_width = text_size(PAGE_HINT, CAPTION_SIZE)[0]
+            draw_text(surface, PAGE_HINT, (WINDOW_WIDTH - 24 - hint_width, BOTTOM_Y + 15), CAPTION_SIZE, GRAY)
+        self.back.draw(surface, mouse)
+
+    def draw_overview(self, surface, mouse):
+        # A card per bot: number key, name, tagline, Plays / Bets / Counts, edge, More info
+        for index, key in enumerate(KEYS):
+            page = BOT_PAGES[key]
+            card = card_rect(index)
+            draw_rect(surface, CARD_HOVER if card.collidepoint(mouse) else FELT_DARK, card, border_radius=PANEL_RADIUS)
+            draw_keycap(surface, str(index + 1), card.right - CARD_PADDING - 22, card.top + 14)
+            left, width = card.left + CARD_PADDING, card.width - 2 * CARD_PADDING
+            draw_text(surface, BOTS[key].strategy, (card.centerx, card.top + 32), TEXT_SIZE + 4, GOLD, center=True)
+            draw_text(surface, page["tagline"], (card.centerx, card.top + 66), BODY_SIZE, WHITE, center=True)
+            y = card.top + 100
+            for heading, field in (("Plays", "plays"), ("Bets", "bets"), ("Counts", "counting")):
+                draw_text(surface, heading, (left, y), CAPTION_SIZE, GOLD)
+                y = draw_paragraph(surface, page[field], (left, y + 20), BODY_SIZE, WHITE, width) + 14
+            edge_y = card.bottom - EDGE_FROM_BOTTOM
+            draw_text(surface, f"{page['edge']:+.2f}% edge", (card.centerx, edge_y), TEXT_SIZE,
+                      GOLD if page["edge"] > 0 else RED, center=True)
+            sign = "+" if page["per_100"] > 0 else "-"
+            draw_text(surface, f"about {sign}${abs(page['per_100']):.0f} per 100 rounds", (card.centerx, edge_y + 28),
+                      CAPTION_SIZE, GRAY, center=True)
+            self.more[index].draw(surface, mouse)
+        draw_text(surface, "Click a bot (or press 1-4) for its full chart, count and bets. "
+                  "Edges: 1,000,000 simulated rounds each.", (WINDOW_WIDTH // 2, FOOTNOTE_Y), CAPTION_SIZE, GRAY,
+                  center=True)

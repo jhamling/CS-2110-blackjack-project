@@ -1,18 +1,19 @@
 import pygame
 
 from blackjack.ui.draw import draw_text, line as draw_line, rect as draw_rect
-from blackjack.ui.settings import (FELT_DARK, GOLD, GRAY, RED, SHOE_DEALT, SHOE_LEFT, SMALL_SIZE, TEXT_SIZE,
-                                   WHITE)
+from blackjack.ui.panel import draw_panel
+from blackjack.ui.settings import GRAY, RED, SHOE_DEALT, SHOE_LEFT, SMALL_SIZE, WHITE
 
 # Count panel (BJ-30): the Hi-Lo running count, true count and decks left, plus a shoe bar showing how
 # close the cut card is. Drawn top left on the betting and table screens. It reads the table's shared
 # Counter every frame, and the table counts each card as it turns face up, so the numbers change card by
-# card (the dealer's hole card only when it flips). C shows / hides it (App.show_count): hidden, you
+# card (the dealer's hole card only when it flips). C (or its toolbar chip) shows / hides it: hidden, you
 # practice keeping the count yourself.
 
-PANEL = pygame.Rect(16, 8, 370, 196)            # left of the dealer panel (table_view.DEALER_PANEL)
+# Left of the dealer panel (table_view.DEALER_PANEL); the same size as the bot view on the right
+# (decision_log.PANEL), so the two top corners match
+PANEL = pygame.Rect(16, 8, 370, 248)
 HIDDEN_PANEL = pygame.Rect(PANEL.left, PANEL.top, PANEL.width, 64)
-PANEL_RADIUS = 12
 PADDING = 16
 BAR_HEIGHT = 16
 CUT_MARK_OVERHANG = 5           # the cut card line sticks out this far above and below the bar
@@ -46,7 +47,7 @@ def cut_text(stats):
 
 def bar_rect(panel=PANEL):
     # Where the shoe bar goes inside the panel
-    return pygame.Rect(panel.left + PADDING, panel.top + 132, panel.width - 2 * PADDING, BAR_HEIGHT)
+    return pygame.Rect(panel.left + PADDING, panel.top + 162, panel.width - 2 * PADDING, BAR_HEIGHT)
 
 
 def draw_shoe_bar(surface, rect, stats):
@@ -63,34 +64,27 @@ def draw_shoe_bar(surface, rect, stats):
 
 
 def draw_count_panel(surface, table, visible=True, quiz=False):
-    # The full panel, or the small 'Count hidden' panel when visible is False. quiz=True is a count quiz
-    # round (BJ-46): the count is hidden whatever `visible` says, and C can't bring it back
+    # The panel, or nothing when visible is False (the toolbar shows it's off). quiz=True is a count quiz
+    # round (BJ-46): the count is hidden whatever `visible` says, and a small panel says why
     if quiz:
-        draw_rect(surface, FELT_DARK, HIDDEN_PANEL, border_radius=PANEL_RADIUS)
-        draw_text(surface, "Count quiz round", (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 10), TEXT_SIZE, GOLD)
+        draw_panel(surface, HIDDEN_PANEL, "Count quiz round")
         draw_text(surface, "Keep the count: you'll be asked for it",
                   (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 38), SMALL_SIZE, GRAY)
         return
     if not visible:
-        draw_rect(surface, FELT_DARK, HIDDEN_PANEL, border_radius=PANEL_RADIUS)
-        draw_text(surface, "Count hidden", (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 10), TEXT_SIZE, GOLD)
-        draw_text(surface, "C: show · practice counting yourself",
-                  (HIDDEN_PANEL.left + PADDING, HIDDEN_PANEL.top + 38), SMALL_SIZE, GRAY)
         return
 
     stats = count_stats(table)
-    draw_rect(surface, FELT_DARK, PANEL, border_radius=PANEL_RADIUS)
-    draw_text(surface, "Hi-Lo count", (PANEL.left + PADDING, PANEL.top + 12), TEXT_SIZE, GOLD)
-    draw_text(surface, "C: hide", (PANEL.right - PADDING - 60, PANEL.top + 16), SMALL_SIZE, GRAY)
+    draw_panel(surface, PANEL, "Hi-Lo count", "C")
 
     columns = (("Running", f"{stats['running']:+}"), ("True", f"{stats['true_count']:+.1f}"),
                ("Decks left", f"{stats['decks_left']:.1f}"))
     column_width = (PANEL.width - 2 * PADDING) // len(columns)
     for i, (label, value) in enumerate(columns):
         x = PANEL.left + PADDING + i * column_width + column_width // 2
-        draw_text(surface, label, (x, PANEL.top + 62), SMALL_SIZE, GRAY, center=True)
-        draw_text(surface, value, (x, PANEL.top + 94), VALUE_SIZE, WHITE, center=True)
+        draw_text(surface, label, (x, PANEL.top + 72), SMALL_SIZE, GRAY, center=True)
+        draw_text(surface, value, (x, PANEL.top + 108), VALUE_SIZE, WHITE, center=True)
 
     draw_shoe_bar(surface, bar_rect(), stats)
-    draw_text(surface, cut_text(stats), (PANEL.centerx, PANEL.top + 174), SMALL_SIZE,
+    draw_text(surface, cut_text(stats), (PANEL.centerx, PANEL.top + 208), SMALL_SIZE,
               RED if stats["to_cut"] == 0 else GRAY, center=True)

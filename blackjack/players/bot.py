@@ -44,7 +44,8 @@ class Bot(Player):
         return max(min_bet, min(amount, max_bet, self.bankroll))
 
     def make_record(self, action, reason, chart_key=None, tables_checked=None, true_count=None,
-                    amount=None, bet_units=None, chart_action=None, deviation=False, running_count=None):
+                    amount=None, bet_units=None, chart_action=None, deviation=False, running_count=None,
+                    total=None):
         # One decision for the log. The UI only draws these (BJ-31, BJ-56)
         return {
             "bot": self.name,
@@ -60,6 +61,7 @@ class Bot(Player):
             "running_count": running_count,                     # the bot's own running count (KO, BJ-47)
             "amount": amount,                                   # bet size (BET records only)
             "bet_units": bet_units,                             # bet / table minimum
+            "total": total,                                     # the hand's total when it decided (plays only)
         }
 
     def __repr__(self):

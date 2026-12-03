@@ -100,6 +100,11 @@ def lines(surface, color, closed, points, width=1):
     pygame.draw.lines(surface, color, closed, [px_point(p) for p in points], thickness(width))
 
 
+def polygon(surface, color, points, width=0):
+    # pygame.draw.polygon in canvas units (width 0 = filled)
+    pygame.draw.polygon(surface, color, [px_point(p) for p in points], thickness(width))
+
+
 def blit(surface, image, topleft):
     # Draws an image (already at pixel size) with its top-left corner at topleft, in canvas units
     surface.blit(image, px_point(topleft))

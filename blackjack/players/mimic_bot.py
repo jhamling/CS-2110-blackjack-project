@@ -22,5 +22,5 @@ class MimicBot(Bot):
             action, reason = STAND, f"{total} is {BOT_STANDS_ON}+, stand like the dealer"
         if hand.can_split():
             reason += " (never splits)"
-        return self.make_record(action, reason, true_count=counter.trueCount(shoe),
+        return self.make_record(action, reason, true_count=counter.trueCount(shoe), total=total,
                                 bet_units=hand.bet / MIN_BET)
