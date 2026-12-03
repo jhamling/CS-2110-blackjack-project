@@ -332,10 +332,9 @@ simulated on its own.
 
 ## Authors
 
-**TODO: both group members' names** (BJ-39)
+Jacob Hamling
+Caden Bouwkamp
 
 ## Credits
 
-- Card art (`assets/cards/`): the "Card_Game_GFX" pack (52 faces + `blue_back_intricate`).
-  **TODO: add the author, source link and license** before submitting. If any image is missing,
-  the game draws that card itself instead.
+https://store.godotengine.org/asset/chequered-ink/card-games-graphics-pack/
