@@ -115,7 +115,7 @@ class TestResizableWindow(unittest.TestCase):
         small_text = draw.get_font(28).size("Blackjack")
         self.app.resize((1920, 1080))
         self.assertEqual(self.app.screen.get_size(), (1920, 1080))
-        self.assertEqual(draw.get_scale(), 1.5)
+        self.assertEqual(draw.px(100), 150)                              # 1.5 pixels per canvas unit
         big_text = draw.get_font(28).size("Blackjack")
         self.assertGreater(big_text[0], small_text[0] * 1.4)           # the font itself is 1.5x bigger
         self.assertAlmostEqual(draw.text_size("Blackjack", 28)[0], big_text[0] / 1.5)   # measured in canvas units

@@ -52,11 +52,6 @@ def set_scale(scale):
         _resize_card_images()
 
 
-def get_scale():
-    # Pixels per canvas unit right now
-    return _scale
-
-
 def px(value):
     # Canvas units -> pixels (rounded)
     return round(value * _scale)
