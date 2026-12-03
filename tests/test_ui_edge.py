@@ -78,7 +78,9 @@ class TestEdgePanelOnBetting(unittest.TestCase):
         self.app.screens[SETUP].name_box.text = "You"
         key(self.app, pygame.K_RETURN)                          # setup -> betting, every bot seated
         self.assertEqual(self.app.state, BETTING)
-        self.table = self.app.table
+        table = self.app.table
+        assert table is not None                                # setup made it (narrows App.table's type)
+        self.table = table
         self.betting = self.app.screens[BETTING]
 
     def tearDown(self):
@@ -95,7 +97,9 @@ class TestEdgePanelOnBetting(unittest.TestCase):
     def test_every_bar_previews_before_lock_in(self):
         you = self.table.players[0]
         self.betting.bet = 40
-        self.assertAlmostEqual(edge_panel.seat_ev(self.table, you, 40), 40 * self.table.shoe_edge())
+        ev = edge_panel.seat_ev(self.table, you, 40)
+        assert ev is not None
+        self.assertAlmostEqual(ev, 40 * self.table.shoe_edge())
         self.assertIsNone(edge_panel.seat_ev(self.table, you))                  # empty / invalid bet box
         previews = {bot: edge_panel.seat_ev(self.table, bot) for bot in self.table.players[1:]}
         self.assertTrue(all(ev is not None for ev in previews.values()))

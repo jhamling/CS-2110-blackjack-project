@@ -150,7 +150,8 @@ class Table:
         card = self.deal_to(hand, face_up=not is_hole_card)
         if not self._deal_order:
             self.phase = DEALER_CHECK
-            if self.dealer.get_up_card().rank == "A":           # insurance first (BJ-68)
+            up_card = self.dealer.get_up_card()
+            if up_card is not None and up_card.rank == "A":     # insurance first (BJ-68)
                 self.phase = INSURANCE
                 self.insurance_waiting = [p for p in self.seated() if not p.is_bot]
         return card

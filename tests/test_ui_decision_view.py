@@ -188,6 +188,7 @@ class TestStepMode(AppTestCase):
         self.assertTrue(self.app.step_mode)
         self.to_bot_turns()
         table = self.app.table
+        assert table is not None
         moves = len(table.decision_log)
         self.app.update(30.0)                                   # the timer alone does nothing now
         self.assertEqual(len(table.decision_log), moves)
@@ -214,10 +215,12 @@ class TestStepMode(AppTestCase):
 
     def test_space_outside_step_mode_is_ignored(self):
         self.to_bot_turns()
-        moves = len(self.app.table.decision_log)
+        table = self.app.table
+        assert table is not None
+        moves = len(table.decision_log)
         key(self.app, pygame.K_SPACE)
         self.app.update(1 / 60)
-        self.assertEqual(len(self.app.table.decision_log), moves)
+        self.assertEqual(len(table.decision_log), moves)
 
 
 if __name__ == "__main__":

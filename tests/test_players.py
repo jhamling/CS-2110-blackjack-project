@@ -389,7 +389,7 @@ class TestHiLoDeviations(unittest.TestCase):
 class TestSurrender(unittest.TestCase):
     # BJ-70: late surrender in the chart (16 vs 9-A, 15 vs 10) and Hi-Lo's Fab 4 surrender deviations
 
-    def action(self, *ranks, up, true_count=0, bot_class: type[BasicStrategyBot] = BasicStrategyBot):
+    def action(self, *ranks, up, true_count, bot_class: type[Bot] = BasicStrategyBot):
         counter = Counter()
         counter.running_count = true_count              # 1 deck left, so running count = true count
         return bot_class("Bot", 1000).choose_action(make_hand(*ranks, bet=10), Card(up, "Clubs"),
@@ -400,15 +400,15 @@ class TestSurrender(unittest.TestCase):
         for ranks, surrenders_vs in ((("10", "6"), ("9", "10", "A")), (("10", "5"), ("10",)),
                                      (("10", "4"), ()), (("10", "7"), ())):
             for up in ups:
-                action = self.action(*ranks, up=up)["action"]
+                action = self.action(*ranks, up=up, true_count=0)["action"]
                 self.assertEqual(action == SURRENDER, up in surrenders_vs, (ranks, up))
 
     def test_pairs_and_soft_never_surrender(self):
-        self.assertEqual(self.action("8", "8", up="A")["action"], SPLIT)            # 8,8 splits (dealer stands soft 17)
-        self.assertEqual(self.action("A", "5", up="10")["action"], HIT)             # soft 16
+        self.assertEqual(self.action("8", "8", up="A", true_count=0)["action"], SPLIT)            # 8,8 splits (dealer stands soft 17)
+        self.assertEqual(self.action("A", "5", up="10", true_count=0)["action"], HIT)             # soft 16
 
     def test_falls_back_to_hit(self):
-        record = self.action("10", "4", "2", up="10")                              # 16 in 3 cards
+        record = self.action("10", "4", "2", up="10", true_count=0)                              # 16 in 3 cards
         self.assertEqual(record["action"], HIT)
         self.assertEqual(record["reason"], "hard 16 vs 10 -> hit (chart says surrender, but can't surrender this hand)")
         split_hand = make_hand("10", "6", bet=10)
@@ -416,7 +416,7 @@ class TestSurrender(unittest.TestCase):
         self.assertFalse(BasicStrategyBot("Bot", 1000).can_surrender(split_hand))
 
     def test_mimic_never_surrenders(self):
-        self.assertEqual(self.action("10", "6", up="10", bot_class=MimicBot)["action"], HIT)
+        self.assertEqual(self.action("10", "6", up="10", bot_class=MimicBot, true_count=0)["action"], HIT)
 
     # Fab 4: (hand, up card, index, chart play) -> surrender at or above the index
     FAB_4 = ((("10", "4"), "10", 3, HIT), (("10", "5"), "9", 2, HIT), (("10", "5"), "A", 1, HIT))

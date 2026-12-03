@@ -18,7 +18,7 @@ LEGEND = "solid = actual · dashed = expected (bet × edge)"
 NICE_STEPS = (1, 2, 5)          # y-axis steps are one of these x a power of 10
 
 
-def chart_range(histories, baseline=STARTING_BANKROLL, step=100, floor=0):
+def chart_range(histories, baseline=STARTING_BANKROLL, step=100, floor: int | None = 0):
     # (lowest, highest) value the y axis covers: every value plus the baseline, rounded out to `step`,
     # never a zero-height range. floor = the lowest it may go (None = no limit, e.g. a net that's negative)
     values = [value for history in histories for value in history] + [baseline]
@@ -87,7 +87,7 @@ def money_label(value):
     return f"{'-' if value < 0 else ''}${abs(value):,.0f}"
 
 
-def draw_ev_chart(surface, panel, chart, series, title, baseline, end_label, step=100, floor=0):
+def draw_ev_chart(surface, panel, chart, series, title, baseline, end_label, step=100, floor: int | None = 0):
     # The panel, its title and legend, axes with the low / high / baseline values, a dotted line at the
     # baseline (the start), then every series: dashed expected lines first, solid actual lines on top.
     # end_label names the right edge, e.g. 'round 12'. Returns False (and says so) if there's nothing to draw

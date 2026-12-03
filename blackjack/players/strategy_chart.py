@@ -83,18 +83,19 @@ PAIRS = {(value, up): _split(value, up) for value in range(2, 12) for up in UP_V
 CHARTS = {"pairs": PAIRS, "soft": SOFT, "hard": HARD}
 
 class Deviation(NamedTuple):
-    # One Hi-Lo index play: `play` at true count >= index, or (below=True) at true count < index
-    index: int
+    # One Hi-Lo index play: `play` at true count >= tc (its index), or (below=True) at true count < tc.
+    # Named tc, not index: a NamedTuple field can't be called index (it would hide tuple.index)
+    tc: int
     play: str
     below: bool = False
 
     def applies(self, true_count):
         # True when the count calls for this play
-        return true_count < self.index if self.below else true_count >= self.index
+        return true_count < self.tc if self.below else true_count >= self.tc
 
     def condition(self):
         # 'TC ≥ +4' / 'TC < 0' / 'TC < -2'
-        return f"TC {'<' if self.below else '≥'} {self.index:+d}".replace("+0", "0")
+        return f"TC {'<' if self.below else '≥'} {self.tc:+d}".replace("+0", "0")
 
 
 # Hi-Lo play deviations (BJ-45, BJ-66): chart key -> Deviation. Only the Hi-Lo bot uses these; when a
