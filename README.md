@@ -371,10 +371,20 @@ blackjack/
   game/                 Table (one round, one step at a time), Dealer, betting and payouts,
                         seating, simulation, scores.json, the count quiz
   players/              Player, the Bot base class, the four bots, the strategy chart
-  ui/                   everything pygame: the App and main loop, one screen per game state
-                        (screens/), the table view, count panel, edge panel, expected vs actual
-                        chart (ev_chart.py), decision log and decision view, widgets, settings
-                        (sizes, colors, delays); terminal.py is the text version
+  ui/                   everything pygame
+    app.py              the App and main loop: hands events / update / draw to the current screen
+    states.py           the game states, which screen each table phase shows, allowed moves
+    screens/            one file per screen (BJ-71), so screens can be worked on separately:
+      base.py           Screen (enter / handle_event / update / draw; app.change_state to move on)
+                        and TimedScreen (automatic states, one table step per delay)
+      setup.py, betting.py, round.py (dealing, insurance, your turn, bots, dealer), results.py,
+      summary.py, bot_info.py, settings.py, simulation.py
+    widgets.py          Button, TextBox
+    draw.py             drawing helpers (text, shapes, cards)
+    table_view.py       the table during a round; count_panel.py, edge_panel.py, ev_chart.py,
+                        decision_log.py, decision_view.py, bot_pages.py, toolbar.py, panel.py
+    settings.py         sizes, colors, delays
+    terminal.py         the text version
 tests/                  unittest tests, one file per area
 ```
 
