@@ -76,7 +76,7 @@ def draw_edge_panel(surface, table):
     area = draw_panel(surface, PANEL, "Shoe edge", "E")
     value = percent(edge)
     draw_text(surface, value, (area.left, area.top), BODY_SIZE + 6, edge_color(edge))
-    note = f"from true count {table.counter.trueCount(table.shoe):+.1f}"
+    note = f"from true count {table.counter.true_count(table.shoe):+.1f}"
     draw_text(surface, note, (area.right - text_size(note, CAPTION_SIZE)[0], area.top + 6), CAPTION_SIZE, GRAY)
     draw_centered_bar(surface, METER, edge, METER_MAX_EDGE)
     draw_text(surface, "house", (METER.left, METER.bottom + 6), CAPTION_SIZE, GRAY)

@@ -13,13 +13,13 @@ class Counter:
         self.cards_seen = 0
         self.ranks_seen = {}        # {rank: how many have shown since the shuffle}
 
-    def seeCard(self, card):
+    def see_card(self, card):
         # Call once for each face-up card (and the dealer's hole card when it's flipped)
         self.running_count += HI_LO_VALUES[card.rank]
         self.cards_seen += 1
         self.ranks_seen[card.rank] = self.ranks_seen.get(card.rank, 0) + 1
 
-    def trueCount(self, shoe):
+    def true_count(self, shoe):
         # Running count per deck left in the shoe (at least MIN_DECKS_LEFT so it can't divide by zero)
         return self.running_count / max(shoe.decks_left(), MIN_DECKS_LEFT)
 

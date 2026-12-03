@@ -22,7 +22,7 @@ class Dealer:
             return
         self.hole_revealed = True
         if self.counter is not None and len(self.hand.cards) >= 2:
-            self.counter.seeCard(self.hand.cards[1])
+            self.counter.see_card(self.hand.cards[1])
 
     def should_hit(self):
         # Hits on 16 or less, stands on all 17s

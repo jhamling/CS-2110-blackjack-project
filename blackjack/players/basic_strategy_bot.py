@@ -26,5 +26,5 @@ class BasicStrategyBot(Bot):
         if chart_play in (DOUBLE, SURRENDER) and action != chart_play:
             reason += f" (chart says {chart_play}, but can't {chart_play} this hand)"
         return self.make_record(action, reason, chart_key=key, tables_checked=checked,
-                                true_count=counter.trueCount(shoe), bet_units=hand.bet / MIN_BET,
+                                true_count=counter.true_count(shoe), bet_units=hand.bet / MIN_BET,
                                 total=hand.get_value())

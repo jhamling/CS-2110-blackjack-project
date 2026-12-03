@@ -35,13 +35,13 @@ class TestCounter(unittest.TestCase):
     def test_running_and_true_count(self):
         counter = Counter()
         for rank in ("2", "5", "K", "A", "9", "3"):
-            counter.seeCard(Card(rank, "Spades"))
+            counter.see_card(Card(rank, "Spades"))
         self.assertEqual(counter.running_count, 1)
         shoe = Shoe(6)
-        self.assertAlmostEqual(counter.trueCount(shoe), 1 / 6)
+        self.assertAlmostEqual(counter.true_count(shoe), 1 / 6)
         while shoe.cards_left() > 10:
             shoe.deal_out()
-        self.assertEqual(counter.trueCount(shoe), 2.0)      # under half a deck divides by 0.5
+        self.assertEqual(counter.true_count(shoe), 2.0)      # under half a deck divides by 0.5
         counter.reset()
         self.assertEqual(counter.running_count, 0)
 
