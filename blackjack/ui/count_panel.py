@@ -29,7 +29,7 @@ def count_stats(table):
     shoe = table.shoe
     return {
         "running": table.counter.running_count,
-        "true_count": table.counter.trueCount(shoe),
+        "true_count": table.counter.true_count(shoe),
         "decks_left": shoe.decks_left(),
         "dealt": shoe.dealt,
         "total": shoe.cards_left() + shoe.dealt,

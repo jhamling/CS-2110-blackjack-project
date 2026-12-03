@@ -127,7 +127,7 @@ class TestBankrollAndTableMax(unittest.TestCase):
         ko = KOBot("KO", 10_000)
         hot = Counter()
         for _ in range(30):
-            hot.seeCard(Card("2", "Clubs"))
+            hot.see_card(Card("2", "Clubs"))
         self.assertEqual(ko.choose_bet(hot, view, MIN_BET, 10_000)["amount"], KO_BIG_BET_UNITS * MIN_BET)
         self.assertEqual(ko.choose_bet(hot, view, MIN_BET, 30)["amount"], 30)     # a max under 5 units cuts it
 

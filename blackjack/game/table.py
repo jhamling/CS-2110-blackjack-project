@@ -42,7 +42,7 @@ class Table:
 
     def shoe_edge(self):
         # A basic-strategy player's estimated edge on the next round from the current true count (BJ-62)
-        return estimated_edge(self.counter.trueCount(self.shoe))
+        return estimated_edge(self.counter.true_count(self.shoe))
 
     def preview_bet_record(self, bot):
         # The bet record a bot would make if bets were taken now (BJ-62, BJ-56): asks it the same way
@@ -77,7 +77,7 @@ class Table:
         card = self.shoe.deal_out()
         hand.add_card(card)
         if face_up:
-            self.counter.seeCard(card)
+            self.counter.see_card(card)
         return card
 
     def _reshuffle_mid_round(self):
@@ -91,7 +91,7 @@ class Table:
         hole_card = dealer_cards[1] if len(dealer_cards) >= 2 and not self.dealer.hole_revealed else None
         for card in player_cards + dealer_cards:
             if card is not hole_card:
-                self.counter.seeCard(card)
+                self.counter.see_card(card)
 
     def waiting_for_input(self):
         # True when step() can't move on by itself

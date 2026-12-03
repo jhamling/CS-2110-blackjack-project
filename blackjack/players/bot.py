@@ -26,13 +26,13 @@ class Bot(Player):
         # max_bet = the table maximum; every bot stays at or under it
         amount = self.clamp_bet(min_bet, min_bet, max_bet)
         return self.make_record(BET, f"Flat bet: always the table minimum (${amount})",
-                                true_count=counter.trueCount(shoe),
+                                true_count=counter.true_count(shoe),
                                 amount=amount, bet_units=amount / min_bet)
 
     def choose_insurance(self, counter, shoe):
         # Returns an insurance record; record["action"] is INSURE or NO_INSURANCE. Default: never insures
         # (Mimic, Basic, KO: K-O Rookie has no insurance play)
-        return self.make_record(NO_INSURANCE, "Never takes insurance", true_count=counter.trueCount(shoe),
+        return self.make_record(NO_INSURANCE, "Never takes insurance", true_count=counter.true_count(shoe),
                                 amount=self.insurance_cost())
 
     def choose_action(self, hand, dealer_up_card, counter, shoe):

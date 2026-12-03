@@ -99,7 +99,7 @@ class TestRecords(unittest.TestCase):
 
     def test_hilo_deviation_record(self):
         for _ in range(6):
-            self.table.counter.seeCard(Card("3", "Clubs"))      # TC above 0: stand 16 vs 10
+            self.table.counter.see_card(Card("3", "Clubs"))      # TC above 0: stand 16 vs 10
         bot = self.table.players[2]                             # 3 cards: can't surrender (BJ-70)
         record = bot.choose_action(hand("10", "4", "2"), self.up, self.table.counter, self.table.shoe_view)
         self.assertTrue(record["deviation"])
@@ -121,7 +121,7 @@ class TestRecords(unittest.TestCase):
 
     def test_preview_bet_record_matches_the_bet(self):
         for _ in range(18):
-            self.table.counter.seeCard(Card("4", "Clubs"))
+            self.table.counter.see_card(Card("4", "Clubs"))
         records = {bot: self.table.preview_bet_record(bot) for bot in self.table.players}
         self.table.take_bets({})
         for bot, record in records.items():
